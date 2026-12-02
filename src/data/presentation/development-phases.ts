@@ -115,15 +115,15 @@ export const DEVELOPMENT_PHASES: readonly DevelopmentPhaseItem[] = [
   {
     id: "phase-3",
     phaseCode: "FASE 3",
-    title: `Polish UI/UX, Custom BOX Civec UNJ, AI 'Ucuy' & v${APP_VERSION}`,
+    title: `Polish UI/UX, Custom Parametric BOX, AI 'Ucuy' & v${APP_VERSION}`,
     period: "8 – 25 Nov 2026",
     gitRef: `web-v0.6.0 – web-v${APP_VERSION}`,
     focus:
-      "Migrasi Tailwind CSS v4 + shadcn/ui, Custom Parametric BOX (r=0) hasil kebutuhan Jembatan Padmadhara Civec UNJ, AI 'Ucuy' multi-key failover, Manual PDF 24-slide, Quest 9 Misi, upgrade Next.js 16.4.5, dan portal validasi /presentation 12-slide.",
+      "Migrasi Tailwind CSS v4 + shadcn/ui, Custom Parametric BOX (r=0) untuk Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m), AI 'Ucuy' multi-key failover, Manual PDF 24-slide, Quest 9 Misi, upgrade Next.js 16.4.5, dan portal presentasi /presentation 5-slide.",
     deliverables: [
-      "Custom Parametric BOX (r=0, t=20–35 mm) tervalidasi 0,00% terhadap SAP2000 Civec UNJ",
+      "Custom Parametric BOX (r=0, t=20–35 mm) tervalidasi 0,00% terhadap CSI SAP2000 v22.2.0",
       "Onboarding gamifikasi 9 misi (IBDS Engineer Quest) + manual 24-slide PDF",
-      "Portal presentasi 12-slide interaktif (3D Arch, Live Sandbox, Chart.js, IndexedDB Studio)",
+      "Portal presentasi 5-slide interaktif (3D Arch, Live Sandbox, Chart.js, IndexedDB Studio)",
     ],
     artifactPaths: [
       "src/config/tutorial-steps-config.ts",
@@ -131,6 +131,6 @@ export const DEVELOPMENT_PHASES: readonly DevelopmentPhaseItem[] = [
       "src/app/presentation/page.tsx",
     ],
     engineeringLesson:
-      "Validasi 3-arah nyata (IBDS × SAP2000 × Excel Civec UNJ) bersama 400+ automated unit tests membuktikan keandalan solver sekaligus memperjelas batas modul tervalidasi vs BETA.",
+      "Validasi 3-arah (IBDS × SAP2000 × Excel Manual) bersama 400+ automated unit tests membuktikan keandalan solver sekaligus memperjelas batas cakupan modul tervalidasi vs BETA.",
   },
 ];

@@ -54,7 +54,7 @@ function useReducedMotionFlag(): boolean {
 }
 
 /* ============================================================================
- * 1. ParametricArchChart — CIVEC UNJ Arch Rise Optimization (Model 1–4)
+ * 1. ParametricArchChart — Steel Arch Rise Optimization (Model 1–4)
  * ============================================================================ */
 
 export interface ParametricArchChartProps {
@@ -217,7 +217,7 @@ export function ParametricArchChart({ className }: ParametricArchChartProps): Re
       <div className="relative h-[200px] w-full shrink-0 sm:h-[220px]">
         <canvas
           ref={canvasRef}
-          aria-label="Grafik optimasi tinggi busur Model 1 sampai Model 4 Jembatan Padmadhara"
+          aria-label="Grafik optimasi tinggi busur Model 1 sampai Model 4 Jembatan Pelengkung Baja"
         />
       </div>
     </div>

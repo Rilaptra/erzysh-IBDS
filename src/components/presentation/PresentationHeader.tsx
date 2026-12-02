@@ -2,7 +2,6 @@
 
 import {
   ArrowLeftIcon,
-  AwardIcon,
   LayoutGridIcon,
   Maximize2Icon,
   MenuIcon,
@@ -11,6 +10,7 @@ import {
   PlayIcon,
   PrinterIcon,
   RulerIcon,
+  ShieldCheckIcon,
   SlidersHorizontalIcon,
   XIcon,
 } from "lucide-react";
@@ -20,7 +20,7 @@ import { type ReactElement, useState } from "react";
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
 import { Button } from "@/components/ui/button";
 import { APP_VERSION } from "@/config/version";
-import { PRESENTATION_CHAPTERS } from "@/data/presentation/chapters";
+import { PRESENTATION_CHAPTERS, TOTAL_PRESENTATION_SLIDES } from "@/data/presentation/chapters";
 import { cn } from "@/lib/utils";
 import type { PresentationViewMode } from "@/types/presentation-types";
 
@@ -86,9 +86,9 @@ export function PresentationHeader({
           <span className="hidden text-slate-600 md:inline" aria-hidden="true">
             ·
           </span>
-          <span className="hidden items-center gap-1 rounded border border-emerald-400/35 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-300 md:inline-flex">
-            <AwardIcon className="size-3" aria-hidden="true" />
-            <span>CIVEC UNJ #1</span>
+          <span className="hidden items-center gap-1 rounded border border-cyan-400/35 bg-cyan-500/10 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-200 md:inline-flex">
+            <ShieldCheckIcon className="size-3 text-cyan-300" aria-hidden="true" />
+            <span>SNI 1729:2020</span>
           </span>
         </div>
 
@@ -172,8 +172,8 @@ export function PresentationHeader({
             variant="ghost"
             size="sm"
             onClick={onOpenOverview}
-            title="Grid Ikhtisar 12 Slide (G)"
-            aria-label="Buka grid ikhtisar 12 slide"
+            title={`Grid Ikhtisar ${TOTAL_PRESENTATION_SLIDES} Slide (G)`}
+            aria-label={`Buka grid ikhtisar ${TOTAL_PRESENTATION_SLIDES} slide`}
             className="hidden h-7 cursor-pointer px-2 text-[11px] text-slate-300 hover:text-cyan-200 sm:inline-flex"
           >
             <LayoutGridIcon className="size-3.5" aria-hidden="true" />
@@ -206,7 +206,7 @@ export function PresentationHeader({
             variant="ghost"
             size="sm"
             onClick={onPrint}
-            title="Cetak atau Simpan PDF 12 Slide (Ctrl+P)"
+            title={`Cetak atau Simpan PDF ${TOTAL_PRESENTATION_SLIDES} Slide (Ctrl+P)`}
             className="hidden h-7 cursor-pointer px-2 text-[11px] text-slate-300 hover:text-cyan-200 lg:inline-flex"
           >
             <PrinterIcon className="size-3.5" aria-hidden="true" />
@@ -283,7 +283,7 @@ export function PresentationHeader({
             className="h-7 cursor-pointer border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
           >
             <LayoutGridIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
-            <span>Ikhtisar 12 Slide</span>
+            <span>Ikhtisar {TOTAL_PRESENTATION_SLIDES} Slide</span>
           </Button>
 
           <Button

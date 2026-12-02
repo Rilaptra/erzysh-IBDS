@@ -4,23 +4,28 @@ import gsap from "gsap";
 import {
   ActivityIcon,
   ArrowDownIcon,
+  BookOpenIcon,
   CheckCircle2Icon,
   ExternalLinkIcon,
+  FileTextIcon,
   LayersIcon,
+  MicIcon,
   PauseIcon,
   PlayIcon,
   RotateCcwIcon,
   ShieldAlertIcon,
   SparklesIcon,
   TrendingUpIcon,
+  XIcon,
 } from "lucide-react";
 import Link from "next/link";
-import type { ReactElement } from "react";
+import type { MouseEvent, ReactElement } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
 import { Button } from "@/components/ui/button";
 import type { DeflectionLimitKey } from "@/config/deflection-limits-config";
+import { TUTORIAL_QUEST_STEPS } from "@/config/tutorial-steps-config";
 import { solveEulerBernoulliDeflection } from "@/core/mechanics/euler-bernoulli-deflection-solver";
 import { optimizeSteelSection } from "@/core/steel/steel-section-optimizer";
 import { LIVE_DEMO_PRESETS } from "@/data/presentation/civec-case-study";
@@ -167,14 +172,44 @@ export function LiveDemoSandboxSection({
   const [activeLayer, setActiveLayer] = useState<DiagramLayerMode>("deflection");
   const [autoOscillate, setAutoOscillate] = useState<boolean>(false);
   const [hasInteracted, setHasInteracted] = useState<boolean>(false);
+  const [guideModalOpen, setGuideModalOpen] = useState<boolean>(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
 
   const dcrArcRef = useRef<SVGCircleElement | null>(null);
   const loadArrowGroupRef = useRef<SVGGElement | null>(null);
   const curveLineRef = useRef<SVGPathElement | null>(null);
   const curveAreaRef = useRef<SVGPathElement | null>(null);
+  const guideDialogRef = useRef<HTMLDialogElement | null>(null);
   const basePointLoadRef = useRef<number>(defaultPreset.pointLoadKn);
   const curveInitRef = useRef<boolean>(false);
+
+  useEffect(() => {
+    const dialog = guideDialogRef.current;
+    if (!dialog) return;
+    dialog.setAttribute("closedby", "any");
+    if (guideModalOpen) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [guideModalOpen]);
+
+  const handleGuideBackdrop = (event: MouseEvent<HTMLDialogElement>): void => {
+    if (typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype) {
+      return;
+    }
+    const dialog = guideDialogRef.current;
+    if (!dialog || event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    ) {
+      setGuideModalOpen(false);
+    }
+  };
 
   useEffect(() => {
     const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -554,6 +589,15 @@ export function LiveDemoSandboxSection({
             </button>
           ) : null}
 
+          <button
+            type="button"
+            onClick={() => setGuideModalOpen(true)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg border border-cyan-400/40 bg-[#050b16] px-2.5 py-1 font-mono text-[10px] font-semibold text-cyan-200 transition-all hover:-translate-y-0.5 hover:border-cyan-300/70 hover:bg-cyan-500/15 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]"
+          >
+            <BookOpenIcon className="size-3 text-cyan-300" aria-hidden="true" />
+            <span>Panduan 9 Misi &amp; PDF ↗</span>
+          </button>
+
           <Link
             href="/simulator?mode=steel-mode-a"
             prefetch={false}
@@ -588,7 +632,8 @@ export function LiveDemoSandboxSection({
                 <span className="rounded border border-cyan-400/30 bg-[#050b16] px-1.5 py-0.5 font-mono text-[8.5px] font-bold text-cyan-300">
                   {preset.badge}
                 </span>
-                {preset.caseOrigin === "civec-unj" ? (
+                {preset.caseOrigin === "steel-arch-case-study" ||
+                preset.caseOrigin === "civec-unj" ? (
                   <SparklesIcon className="size-3 text-emerald-400" aria-hidden="true" />
                 ) : null}
               </div>
@@ -617,6 +662,8 @@ export function LiveDemoSandboxSection({
               <button
                 type="button"
                 onClick={() => applyPreset(activePreset)}
+                title="Reset ke Preset Awal"
+                aria-label="Reset ke Preset Awal"
                 className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] text-slate-400 transition-colors hover:bg-cyan-500/10 hover:text-cyan-200"
               >
                 <RotateCcwIcon className="size-3" aria-hidden="true" />
@@ -1042,7 +1089,7 @@ export function LiveDemoSandboxSection({
                   className="h-8 bg-amber-400 text-xs font-bold text-slate-950 hover:bg-amber-300"
                 >
                   <RotateCcwIcon className="size-3.5" aria-hidden="true" />
-                  <span>Kembalikan ke Setelan Awal</span>
+                  <span>Reset ke Preset Awal</span>
                 </Button>
               </div>
             )}
@@ -1228,6 +1275,104 @@ export function LiveDemoSandboxSection({
           ) : null}
         </div>
       </div>
+
+      {/* Native <dialog>: Quick 9-Mission Tutorial Overview & PDF Manual Access */}
+      <dialog
+        ref={guideDialogRef}
+        aria-labelledby="sandbox-tutorial-guide-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          setGuideModalOpen(false);
+        }}
+        onClose={() => {
+          if (guideModalOpen) setGuideModalOpen(false);
+        }}
+        onClick={handleGuideBackdrop}
+        className={cn(
+          glassPanelClass,
+          "text-foreground m-auto max-h-[90dvh] w-[min(95vw,940px)] overflow-hidden overscroll-contain border-cyan-400/35 bg-[#071020]/96 p-0 shadow-2xl shadow-black/85 backdrop:bg-black/80 backdrop:backdrop-blur-sm",
+        )}
+      >
+        <div className="flex max-h-[90dvh] flex-col">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#0a162a]/90 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <BookOpenIcon className="size-4 text-cyan-400" aria-hidden="true" />
+              <div>
+                <h3 id="sandbox-tutorial-guide-title" className="text-sm font-bold text-slate-100">
+                  Panduan Interaktif 9 Misi (IBDS Engineer Quest) &amp; Manual PDF
+                </h3>
+                <p className="font-mono text-[10px] text-slate-400">
+                  Alur belajar terpandu dari pemilihan material SNI hingga ekspor gambar kerja
+                  AutoCAD DXF
+                </p>
+              </div>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setGuideModalOpen(false)}
+              aria-label="Tutup panduan 9 misi"
+              className="h-8 cursor-pointer px-2 text-slate-300 hover:bg-slate-800 hover:text-white"
+            >
+              <XIcon className="size-4" aria-hidden="true" />
+            </Button>
+          </header>
+
+          <div className="flex-1 overflow-y-auto p-4">
+            <div className="grid gap-2.5 sm:grid-cols-2 lg:grid-cols-3">
+              {TUTORIAL_QUEST_STEPS.map((step) => (
+                <div
+                  key={step.id}
+                  className="flex flex-col justify-between gap-1.5 rounded-xl border border-cyan-500/20 bg-[#050b16]/90 p-3"
+                >
+                  <div className="space-y-1">
+                    <div className="flex items-center justify-between gap-2">
+                      <span className="inline-flex size-5 items-center justify-center rounded-full bg-cyan-500/20 font-mono text-[10px] font-bold text-cyan-200 ring-1 ring-cyan-400/40">
+                        0{step.stepNumber}
+                      </span>
+                      <span className="truncate font-mono text-[9px] font-semibold text-emerald-300">
+                        {step.badgeLabel}
+                      </span>
+                    </div>
+                    <h4 className="text-xs font-bold text-slate-100">{step.title}</h4>
+                    <p className="line-clamp-2 text-[10.5px] leading-snug text-slate-400">
+                      {step.missionTitle}
+                    </p>
+                  </div>
+                  <div className="mt-1 flex items-center gap-1 rounded-md border border-cyan-500/15 bg-[#071224] px-2 py-1 font-mono text-[9px] text-cyan-200">
+                    <MicIcon className="size-2.5 shrink-0 text-cyan-400" aria-hidden="true" />
+                    <span className="truncate">&ldquo;{step.voiceCommandExample}&rdquo;</span>
+                  </div>
+                </div>
+              ))}
+            </div>
+          </div>
+
+          <footer className="flex flex-wrap items-center justify-between gap-2 border-t border-cyan-500/20 bg-[#0a162a]/90 px-4 py-3">
+            <a
+              href="/presentation/manual/Panduan_01_IBDS.pdf"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 rounded-lg border border-cyan-400/45 bg-cyan-500/15 px-3 py-1.5 font-mono text-[11px] font-bold text-cyan-100 transition-all hover:bg-cyan-500/25"
+            >
+              <FileTextIcon className="size-3.5" aria-hidden="true" />
+              <span>Buka Manual PDF (Panduan_01_IBDS.pdf)</span>
+              <ExternalLinkIcon className="size-3" aria-hidden="true" />
+            </a>
+
+            <Link
+              href="/simulator?tutorial=1"
+              prefetch={false}
+              onClick={() => setGuideModalOpen(false)}
+              className="inline-flex items-center gap-1.5 rounded-lg bg-linear-to-r from-cyan-400 via-sky-400 to-emerald-400 px-3.5 py-1.5 font-mono text-[11px] font-bold text-slate-950 shadow-md shadow-cyan-500/20 transition-all hover:brightness-110"
+            >
+              <span>Mulai Tutorial 9 Misi di Simulator</span>
+              <ExternalLinkIcon className="size-3" aria-hidden="true" />
+            </Link>
+          </footer>
+        </div>
+      </dialog>
     </div>
   );
 }

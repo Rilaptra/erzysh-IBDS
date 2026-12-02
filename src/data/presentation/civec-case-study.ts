@@ -9,18 +9,17 @@ import type {
 } from "@/types/presentation-types";
 
 export const CIVEC_PROJECT_IDENTITY: CivecProjectIdentity = {
-  bridgeName: "Jembatan Padmadhara",
-  competition:
-    "Bridge Design Competition (BDC) CIVEC ODYSCE 2026 — Universitas Negeri Jakarta (UNJ)",
-  teamName: "Tim Eljatar Voyager",
-  teamCode: "BDC-016",
+  bridgeName: "Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m)",
+  competition: "Studi Kasus Validasi Struktur Baja — Program Studi Teknik Sipil",
+  teamName: "Tim Pengembangan erzysh-IBDS",
+  teamCode: "ARCH-100M",
   university: "Universitas Tidar",
-  members: ["Farrell Shareef Ghandi", "Rizqi Lasheva", "Kintan Alifia"],
-  advisor: "Dr. Ir. Yudhi Arnandha, M.T.",
+  members: ["Rizqi Lasheva"],
+  advisor: "Dosen Pengampu Aplikasi Komputer & Struktur Baja",
   rankingSummary:
-    "Peringkat #1 Tahap Penyisihan (Skor Rata-Rata 81,50 · Juri 1: 91,0 · Juri 2: 72,0)",
-  juryAverageScore: 81.5,
-  location: "Sungai Progo (Redesain Jembatan Trinil), Kec. Secang, Kab. Magelang — Tanah Sedang",
+    "Validasi 3-Arah (erzysh-IBDS × CSI SAP2000 v22.2.0 × Excel Manual · Galat 0,00%)",
+  juryAverageScore: 0,
+  location: "Bentang Utama L = 100 m · Kondisi Tanah Sedang (Model Jembatan Pelengkung Baja)",
   structureType:
     "Tied Steel Arch Bridge (Pelengkung Baja Single Arch Rib + Kabel Penggantung Segitiga/W, Tanpa Pilar Tengah)",
   spanM: 100,
@@ -239,7 +238,7 @@ export const CIVEC_WORKED_CALCULATION_STEPS: readonly WorkedCalculationStep[] = 
     phaseLabel: "TAHAP 01 · GEOMETRI PENAMPANG",
     title: "Properti Custom BOX 800×600×35 (Pelengkung & Tied Beam)",
     summary:
-      "Lahir langsung dari kebutuhan optimasi profil pelat las non-standar (r = 0) pada Jembatan Padmadhara, IBDS menghitung luas bruto, inersia sumbu kuat/lemah, modulus plastis, dan konstanta torsi Bredt secara eksak.",
+      "Dikembangkan untuk kebutuhan optimasi profil pelat las non-standar (r = 0) pada Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m), IBDS menghitung luas bruto, inersia sumbu kuat/lemah, modulus plastis, dan konstanta torsi Bredt secara eksak.",
     inputs: [
       { label: "Tinggi Total", symbol: "H", value: "800", unit: "mm" },
       { label: "Lebar Sayap", symbol: "B", value: "600", unit: "mm" },
@@ -255,7 +254,7 @@ export const CIVEC_WORKED_CALCULATION_STEPS: readonly WorkedCalculationStep[] = 
     sniClause: "SNI 1729:2020 Tabel B4.1b & Pasal H3 (HSS Persegi)",
     codeRef: "src/core/steel/iwf-geometric-properties.ts",
     verificationNote:
-      "Galat 0,0000% (identik 10 digit pada J) terhadap SAP2000 v22.2.0 & Excel Civec UNJ.",
+      "Galat 0,0000% (identik 10 digit pada J) terhadap SAP2000 v22.2.0 & Excel Manual.",
   },
   {
     id: "calc-step-2-stringer-wasm",
@@ -278,7 +277,7 @@ export const CIVEC_WORKED_CALCULATION_STEPS: readonly WorkedCalculationStep[] = 
     resultValue: "Mmax = 408,291 kN·m · Δ = −2,682 mm (AMAN)",
     sniClause: "SNI 1725:2016 (Beban Truk 'T') & Euler-Bernoulli Orde-1",
     codeRef: "crates/mechanics-3d-wasm/src/deflection.rs",
-    verificationNote: "Galat 0,00005% pada M_max dan 0,00%–0,067% pada Δ terhadap Excel Civec UNJ.",
+    verificationNote: "Galat 0,00005% pada M_max dan 0,00%–0,067% pada Δ terhadap Excel Manual.",
   },
   {
     id: "calc-step-3-cross-girder",
@@ -337,13 +336,13 @@ export const CIVEC_WORKED_CALCULATION_STEPS: readonly WorkedCalculationStep[] = 
 
 export const LIVE_DEMO_PRESETS: readonly LiveDemoPreset[] = [
   {
-    id: "civec-gelagar-memanjang",
-    name: "Gelagar Memanjang Padmadhara",
-    badge: "CIVEC UNJ · WF 500×300×128",
+    id: "arch-gelagar-memanjang",
+    name: "Gelagar Memanjang WF 500×300",
+    badge: "STUDI KASUS · WF 500×300×128",
     subtitle: "Bentang 5,00 m · BJ 41 · Beban Mati q_DU + Gandar Truk T_u",
     description:
-      "Kasus nyata gelagar memanjang Jembatan Padmadhara di bawah kombinasi beban mati terfaktor q = 13,6532 kN/m dan beban truk terpusat P = 292,5 kN di tengah bentang.",
-    caseOrigin: "civec-unj",
+      "Kasus verifikasi gelagar memanjang Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m) di bawah kombinasi beban mati terfaktor q = 13,6532 kN/m dan beban truk terpusat P = 292,5 kN di tengah bentang.",
+    caseOrigin: "steel-arch-case-study",
     maturityStatus: "validated",
     supportOrientation: "PINNED_ROLLER",
     spanM: 5.0,
@@ -360,16 +359,16 @@ export const LIVE_DEMO_PRESETS: readonly LiveDemoPreset[] = [
     expectedMaxDeflectionMm: -6.1509,
     deflectionLimitDivisor: 800,
     sniNote:
-      "Beban truk layanan (P = 146,25 kN tanpa q_DU) menghasilkan Δ = −2,684 mm (< L/800 = 6,25 mm, galat 0,067% terhadap Excel).",
+      "Beban truk layanan (P = 146,25 kN tanpa q_DU) menghasilkan Δ = −2,684 mm (< L/800 = 6,25 mm, galat 0,067% terhadap Excel Manual).",
   },
   {
-    id: "civec-gelagar-melintang",
-    name: "Gelagar Melintang Pra-Komposit",
-    badge: "CIVEC UNJ · WF 800×300×241",
+    id: "arch-gelagar-melintang",
+    name: "Gelagar Melintang WF 800×300",
+    badge: "STUDI KASUS · WF 800×300×241",
     subtitle: "Bentang 10,00 m · BJ 41 · Tahap Konstruksi Pra-Komposit",
     description:
       "Verifikasi gelagar melintang selebar dek jembatan B = 10,00 m memikul beban merata tahap pra-komposit q_D1 = 38,117 kN/m sebelum pelat beton bekerja komposit.",
-    caseOrigin: "civec-unj",
+    caseOrigin: "steel-arch-case-study",
     maturityStatus: "validated",
     supportOrientation: "PINNED_ROLLER",
     spanM: 10.0,
@@ -446,13 +445,13 @@ export const IBDS_SCOPE_MATRIX: readonly ScopeMatrixItem[] = [
   {
     id: "scope-steel-sni1729",
     title: "Desain & Optimasi Profil Baja SNI 1729:2020 (IWF, BOX & Custom BOX r=0)",
-    category: "FOKUS UTAMA · TERVALIDASI",
+    category: "CAKUPAN TERVALIDASI",
     maturityStatus: "validated",
     standardOrEngine: "SNI 1729:2020 (AISC 360-16) · 90 IWF + 23 BOX + 2.500 Custom BOX",
     summary:
       "Evaluasi DFBT (LRFD) penuh untuk 5 mutu baja (BJ 34–55): kelangsingan Tabel B4.1b, LTB 3 zona Bab F, geser Bab G, interaksi biaksial H1-1a/b, dan torsi Bredt H3-6.",
     civecRelevance:
-      "Dipakai langsung untuk mengoptimasi profil pelat las BOX 800×600×35, BOX 450×200×20, BOX 150×150×9, WF 500×300×128, dan WF 800×300×241 pada Jembatan Padmadhara.",
+      "Digunakan untuk optimasi profil pelat las BOX 800×600×35, BOX 450×200×20, BOX 150×150×9, WF 500×300×128, dan WF 800×300×241 pada Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m).",
     codeRefs: [
       "src/core/steel/steel-section-optimizer.ts",
       "src/core/steel/iwf-geometric-properties.ts",
@@ -462,11 +461,11 @@ export const IBDS_SCOPE_MATRIX: readonly ScopeMatrixItem[] = [
   {
     id: "scope-mechanics-wasm",
     title: "Mekanika Balok 1D & Lendutan Euler-Bernoulli (Rust WASM Mode A & B)",
-    category: "FOKUS UTAMA · TERVALIDASI",
+    category: "CAKUPAN TERVALIDASI",
     maturityStatus: "validated",
     standardOrEngine: "Rust mechanics-3d-wasm (104,6 KB) · 256 Stasiun · 9 Orientasi Tumpuan",
     summary:
-      "Mode A menyelesaikan beban eksternal (reaksi, SFD, BMD, lendutan negatif Δ < 0); Mode B menerima gaya dalam Pu, Mux, Muy, Vu, Tu langsung dari SAP2000 untuk cek cepat elemen.",
+      "Mode A menyelesaikan beban eksternal (reaksi, SFD, BMD, lendutan negatif Δ < 0); Mode B menerima gaya dalam Pu, Mux, Muy, Vu, Tu langsung dari SAP2000 untuk verifikasi cepat elemen.",
     civecRelevance:
       "Memverifikasi reaksi, momen, dan lendutan layanan truk pada gelagar memanjang/melintang serta memeriksa elemen Tied Beam dari hasil SAP2000 dengan galat 0,00%.",
     codeRefs: [
@@ -477,13 +476,13 @@ export const IBDS_SCOPE_MATRIX: readonly ScopeMatrixItem[] = [
   {
     id: "scope-export-stable",
     title: "Visualisasi 3D WebGL2 & Ekspor CAD/BIM/CAE Inti (.dxf, .lsp, .s2k, .ifc, Nota A4)",
-    category: "FOKUS UTAMA · TERVALIDASI",
+    category: "CAKUPAN TERVALIDASI",
     maturityStatus: "validated",
     standardOrEngine: "Pure WebGL2 Extruder · AutoCAD AC1009 · SAP2000 .s2k · IFC4",
     summary:
       "Ekstrusi 3D penampang IWF/BOX, 3 mode diagram gaya dalam, serta ekspor stabil ke AutoCAD, SAP2000, IFC4 BIM, dan Nota Desain siap cetak PDF.",
     civecRelevance:
-      "Mempercepat transfer geometri penampang hasil optimasi dari IBDS ke SAP2000 dan gambar kerja CAD/BIM tim lomba jembatan.",
+      "Mempercepat transfer geometri penampang hasil optimasi dari IBDS ke SAP2000 dan dokumentasi gambar kerja CAD/BIM rekayasa jembatan.",
     codeRefs: [
       "src/components/canvas/Beam3DExtrudedViewport.tsx",
       "src/core/exporters/dxf-autocad-exporter.ts",
@@ -493,30 +492,30 @@ export const IBDS_SCOPE_MATRIX: readonly ScopeMatrixItem[] = [
   {
     id: "scope-beta-truss-global",
     title: "Rangka Batang (Truss), Analisis Global Pelengkung 3D, Komposit & Tekuk Bab E",
-    category: "MODUL BETA / ROADMAP",
+    category: "BATASAN CAKUPAN & MODUL BETA",
     maturityStatus: "beta",
     standardOrEngine:
       "Roadmap FEA Global · SNI 1729 Bab E (Tekuk Kolom Panjang) & Bab I (Komposit)",
     summary:
-      "IBDS saat ini berfokus pada verifikasi level elemen/member baja. Solver FEA rangka batang (Truss) global, analisis pelengkung 3D penuh, balok komposit pelat beton, dan tekuk kolom panjang Fcr Bab E belum terintegrasi penuh.",
+      "IBDS saat ini berfokus pada verifikasi level elemen/member baja. Solver FEA rangka batang (Truss) global, analisis pelengkung 3D penuh, balok komposit pelat beton, dan tekuk kolom panjang Fcr Bab E berada di luar cakupan inti saat ini.",
     civecRelevance:
-      "Pada Jembatan Padmadhara, analisis global 3D busur, kabel Macalloy, tekuk batang tekan 172 (Bab E), dan kapasitas setelah komposit tetap dikerjakan di SAP2000 v22.2.0 & Excel.",
+      "Pada Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m), analisis global 3D busur, kabel Macalloy, tekuk batang tekan 172 (Bab E), dan kapasitas komposit dikerjakan di SAP2000 v22.2.0 & Excel Manual.",
     limitationsOrRoadmap:
-      "Cek aksial di optimizer saat ini memakai pendekatan leleh penampang (0,9 Ag Fy); tekuk lentur Bab E & solver FEA rangka batang masuk peta pengembangan berikutnya.",
+      "Pemeriksaan aksial pada optimizer saat ini menggunakan pendekatan leleh penampang (0,9 Ag Fy); tekuk lentur Bab E & solver FEA rangka batang masuk peta pengembangan berikutnya.",
     codeRefs: ["src/core/steel/steel-section-optimizer.ts"],
   },
   {
     id: "scope-beta-concrete",
     title: "Desain Balok Beton Bertulang (SNI 2847:2019)",
-    category: "MODUL BETA",
+    category: "BATASAN CAKUPAN & MODUL BETA",
     maturityStatus: "beta",
     standardOrEngine: "SNI 2847:2019 (Blok Whitney 1–2 Lapis & Sengkang Geser)",
     summary:
-      "Sudah fungsional untuk lentur murni (Mu) dan geser (Vu) lengkap dengan X-Ray sangkar tulangan 3D, namun belum divalidasi 3-arah terhadap studi kasus proyek jembatan/gedung penuh.",
+      "Fungsional untuk lentur murni (Mu) dan geser (Vu) lengkap dengan X-Ray sangkar tulangan 3D, namun masih berstatus BETA karena belum divalidasi 3-arah terhadap studi kasus proyek penuh.",
     civecRelevance:
-      "Berstatus [BETA] secara eksplisit di antarmuka simulator dan halaman presentasi sebagai pembeda jujur dari fokus utama jembatan baja.",
+      "Ditandai secara eksplisit sebagai modul [BETA] pada antarmuka simulator dan halaman presentasi sebagai batasan cakupan di luar inti struktur baja tervalidasi.",
     limitationsOrRoadmap:
-      "Belum mencakup interaksi kolom P-M-M, torsi beton, atau validasi 3-arah lapangan terhadap SAP2000 Concrete Frame Design.",
+      "Belum mencakup interaksi kolom P-M-M, torsi beton, maupun validasi 3-arah terhadap SAP2000 Concrete Frame Design.",
     codeRefs: [
       "src/core/concrete/concrete-section-optimizer.ts",
       "src/core/concrete/whitney-flexural-designer.ts",
@@ -526,13 +525,13 @@ export const IBDS_SCOPE_MATRIX: readonly ScopeMatrixItem[] = [
     id: "scope-beta-advanced-exporters",
     title:
       "Ekspor Lanjutan (.txt Revit Catalog, .iom.xml IDEA StatiCa, .step, .stl) & Kontrol Gestur",
-    category: "MODUL BETA",
+    category: "BATASAN CAKUPAN & MODUL BETA",
     maturityStatus: "beta",
     standardOrEngine: "OpenBIM / STEP AP214 / MediaPipe Hand Tracking Eco-Mode",
     summary:
-      "Generator ekspor lanjutan bertanda isBeta di modal ekspor serta kontrol gestur kamera tangan 15–16 FPS tersedia untuk eksperimen dan demo kelas.",
+      "Generator ekspor lanjutan bertanda isBeta pada modal ekspor serta kontrol gestur kamera tangan 15–16 FPS tersedia sebagai fitur eksperimental.",
     civecRelevance:
-      "Disajikan transparan sebagai fitur pendukung eksperimental agar pengguna memahami batas kesiapan produksi tiap format.",
+      "Didokumentasikan secara transparan sebagai batasan cakupan modul BETA agar pengguna memahami tingkat kesiapan produksi setiap format ekspor.",
     limitationsOrRoadmap:
       "Uji interoperabilitas lintas versi perangkat lunak Revit/IDEA StatiCa/SolidWorks terus diperluas secara bertahap.",
     codeRefs: [
@@ -544,14 +543,14 @@ export const IBDS_SCOPE_MATRIX: readonly ScopeMatrixItem[] = [
 
 export const CIVEC_SEED_EVIDENCE_ITEMS: readonly IndependentEvidenceItem[] = [
   {
-    id: "seed-civec-3d-iso",
-    title: "Render 3D Isometrik — Jembatan Padmadhara (L = 100 m, f = 20 m)",
+    id: "seed-arch-3d-iso",
+    title: "Model 3D Isometrik — Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m)",
     source: "ibds",
     category: "BRIDGE_3D",
-    caseRef: "BDC-016 · Model 4",
+    caseRef: "VAL-ARCH-01 · Model 4",
     notes:
-      "Visualisasi isometrik 3D Jembatan Pelengkung Baja Single Arch Rib (Tim Eljatar Voyager, Universitas Tidar) dengan 72 kabel penggantung Macalloy M60 dan perletakan LRB/LUD.",
-    metricsSummary: "Bentang 100 m · Tinggi Busur 20 m · Baja BJ 41 · Peringkat #1 (81,50)",
+      "Visualisasi isometrik 3D Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m) tipe Single Arch Rib dengan 72 kabel penggantung Macalloy M60 dan perletakan LRB/LUD.",
+    metricsSummary: "Bentang 100 m · Tinggi Busur 20 m · Baja BJ 41 · δ = 7,03 cm < L/800",
     createdAt: "2026-11-20T07:34:00.000Z",
     width: 1040,
     height: 584,
@@ -559,14 +558,14 @@ export const CIVEC_SEED_EVIDENCE_ITEMS: readonly IndependentEvidenceItem[] = [
     sizeBytes: 305_766,
     dataUrl: "/presentation/validation/civec/padmadhara-3d-isometric.png",
     isSeed: true,
-    softwareVersion: "BIM Revit · Finalis BDC CIVEC UNJ 2026",
+    softwareVersion: "Model 3D BIM · Studi Kasus Pelengkung Baja",
   },
   {
-    id: "seed-civec-sap-deform",
+    id: "seed-arch-sap-deform",
     title: "SAP2000 Deformasi 3D & Lendutan Tengah Bentang (U3 = −7,028 cm)",
     source: "sap2000",
     category: "DEFLECTION_MECHANICS",
-    caseRef: "VAL-CIVEC-01 · Model 4",
+    caseRef: "VAL-ARCH-01 · Model 4",
     notes:
       "Output Deformed Shape 3D SAP2000 v22.2.0 pada Model 4 (f = 20 m) menunjukkan lendutan layanan tengah bentang 70,28 mm, jauh di bawah batas izin SNI/AASHTO L/800 = 125,0 mm.",
     metricsSummary: "U3 = −70,28 mm < L/800 (125,0 mm) · Efisiensi 1,284",
@@ -580,11 +579,11 @@ export const CIVEC_SEED_EVIDENCE_ITEMS: readonly IndependentEvidenceItem[] = [
     softwareVersion: "CSI SAP2000 v22.2.0",
   },
   {
-    id: "seed-civec-sap-axial",
+    id: "seed-arch-sap-axial",
     title: "SAP2000 Diagram Gaya Aksial 3D (Busur −10.169,8 kN & Tied Beam +5.947,5 kN)",
     source: "sap2000",
     category: "STEEL_SNI_1729",
-    caseRef: "VAL-CIVEC-01 · Batang 1 & 172",
+    caseRef: "VAL-ARCH-01 · Batang 1 & 172",
     notes:
       "Distribusi gaya aksial tekan pada busur utama BOX 800×600×35 dan gaya tarik pengikat pada Tied Beam Batang 1 yang menjadi input verifikasi Mode B di erzysh-IBDS.",
     metricsSummary: "Busur Pu = −10.169,81 kN · Tied Beam Pu = +5.947,45 kN",
@@ -598,13 +597,13 @@ export const CIVEC_SEED_EVIDENCE_ITEMS: readonly IndependentEvidenceItem[] = [
     softwareVersion: "CSI SAP2000 v22.2.0",
   },
   {
-    id: "seed-civec-sap-moment",
+    id: "seed-arch-sap-moment",
     title: "SAP2000 Diagram Momen Lentur M3-3 (Busur & Gelagar Dek)",
     source: "sap2000",
     category: "SHEAR_MOMENT_DIAGRAM",
-    caseRef: "VAL-CIVEC-02 / 03",
+    caseRef: "VAL-ARCH-02 / 03",
     notes:
-      "Distribusi momen lentur kuat M3-3 pada rangka pelengkung dan gelagar dek Jembatan Padmadhara untuk kombinasi pembebanan ultimit SNI 1725:2016.",
+      "Distribusi momen lentur kuat M3-3 pada rangka pelengkung dan gelagar dek Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m) untuk kombinasi pembebanan ultimit SNI 1725:2016.",
     metricsSummary: "Gelagar Memanjang 408,29 kNm · Melintang Pra-Komp 476,46 kNm",
     createdAt: "2026-11-11T14:55:00.000Z",
     width: 1280,
@@ -616,13 +615,13 @@ export const CIVEC_SEED_EVIDENCE_ITEMS: readonly IndependentEvidenceItem[] = [
     softwareVersion: "CSI SAP2000 v22.2.0",
   },
   {
-    id: "seed-civec-sap-shear",
+    id: "seed-arch-sap-shear",
     title: "SAP2000 Diagram Gaya Geser V2-2 Elemen Baja",
     source: "sap2000",
     category: "SHEAR_MOMENT_DIAGRAM",
-    caseRef: "VAL-CIVEC-02 / 03",
+    caseRef: "VAL-ARCH-02 / 03",
     notes:
-      "Output diagram gaya geser V2-2 pada elemen gelagar dan busur Jembatan Padmadhara sebagai referensi silang terhadap kapasitas geser Bab G SNI 1729:2020.",
+      "Output diagram gaya geser V2-2 pada elemen gelagar dan busur Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m) sebagai referensi silang terhadap kapasitas geser Bab G SNI 1729:2020.",
     metricsSummary: "Busur Vu = 426,21 kN · Gelagar Melintang Vu = 1.043,99 kN",
     createdAt: "2026-11-11T14:55:00.000Z",
     width: 1280,
@@ -634,13 +633,13 @@ export const CIVEC_SEED_EVIDENCE_ITEMS: readonly IndependentEvidenceItem[] = [
     softwareVersion: "CSI SAP2000 v22.2.0",
   },
   {
-    id: "seed-civec-sap-pmm",
+    id: "seed-arch-sap-pmm",
     title: "SAP2000 Steel Frame Design Check (PMM Ratio Colors AISC 360-16)",
     source: "sap2000",
     category: "STEEL_SNI_1729",
-    caseRef: "VAL-CIVEC-01 · PMM Check",
+    caseRef: "VAL-ARCH-01 · PMM Check",
     notes:
-      "Pemeriksaan rasio interaksi baja AISC 360-16 / SNI 1729:2020 seluruh batang Jembatan Padmadhara: seluruh elemen berada pada zona aman (PMM maks 0,762 pada Batang 172).",
+      "Pemeriksaan rasio interaksi baja AISC 360-16 / SNI 1729:2020 seluruh batang Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m): seluruh elemen berada pada zona aman (PMM maks 0,762 pada Batang 172).",
     metricsSummary: "Busur 0,762 · Tied Beam 0,328 · Ikatan Angin Bawah 0,173 (AMAN)",
     createdAt: "2026-11-11T14:55:00.000Z",
     width: 1280,

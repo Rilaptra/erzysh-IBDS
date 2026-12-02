@@ -463,13 +463,13 @@ export function IndependentScreenshotStudio({
   const zoomPercent = ZOOM_STEPS[zoomIndex] ?? 100;
 
   return (
-    <div ref={rootRef} className="space-y-3">
+    <div ref={rootRef} className="space-y-2">
       {/* Status Banner (Friendly messages + 1-click backup recovery on error) */}
       {statusBanner ? (
         <div
           role="status"
           className={cn(
-            "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-2 text-xs",
+            "flex flex-wrap items-center justify-between gap-2 rounded-lg border px-3 py-1.5 text-xs",
             statusBanner.tone === "success"
               ? "border-emerald-400/40 bg-emerald-500/15 text-emerald-200"
               : "border-amber-400/45 bg-amber-500/12 text-amber-100",
@@ -502,12 +502,12 @@ export function IndependentScreenshotStudio({
       ) : null}
 
       {/* Main 1-Viewport 35/65 Split Workspace */}
-      <div className="grid gap-3.5 lg:grid-cols-12">
+      <div className="grid gap-2.5 lg:grid-cols-12">
         {/* LEFT (35%): Animated Marching-Ants Dropzone + Compact Metadata + Backup */}
         <div
           className={cn(
             glassPanelClass,
-            "no-print flex flex-col justify-between gap-3 border-cyan-500/25 p-3.5 lg:col-span-4",
+            "no-print flex flex-col justify-between gap-2 border-cyan-500/25 p-3 lg:col-span-4",
           )}
         >
           {/* Marching-Ants Dashed Dropzone */}
@@ -519,7 +519,7 @@ export function IndependentScreenshotStudio({
             onDragLeave={() => setIsDragOver(false)}
             onDrop={handleDrop}
             className={cn(
-              "relative flex flex-col items-center justify-center gap-2.5 overflow-hidden rounded-xl p-4 text-center transition-colors",
+              "relative flex flex-col items-center justify-center gap-1.5 overflow-hidden rounded-xl p-3 text-center transition-colors",
               isDragOver
                 ? "bg-cyan-500/15 shadow-[0_0_24px_rgba(34,211,238,0.25)]"
                 : "bg-[#050b16]/90 hover:bg-[#071326]",
@@ -555,19 +555,19 @@ export function IndependentScreenshotStudio({
               className="hidden"
             />
 
-            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-[#050c18]/90 px-2.5 py-0.5 font-mono text-[9px] font-semibold text-cyan-200">
+            <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-[#050c18]/90 px-2 py-0.5 font-mono text-[8.5px] font-semibold text-cyan-200">
               <span aria-hidden="true">📋</span>
               <span>Seret / Ctrl+V / Pilih Gambar</span>
             </span>
 
             <div
               ref={uploadIconRef}
-              className="flex size-10 items-center justify-center rounded-full border border-cyan-400/40 bg-cyan-500/15 text-cyan-300 shadow-[0_0_16px_-4px_rgba(34,211,238,0.45)]"
+              className="flex size-8 items-center justify-center rounded-full border border-cyan-400/40 bg-cyan-500/15 text-cyan-300 shadow-[0_0_16px_-4px_rgba(34,211,238,0.45)]"
             >
-              <UploadCloudIcon className="size-5" aria-hidden="true" />
+              <UploadCloudIcon className="size-4" aria-hidden="true" />
             </div>
 
-            <p className="text-xs font-bold text-slate-100">
+            <p className="text-[11px] font-bold text-slate-100">
               {isUploading ? "Menyimpan gambar..." : "Tempel Screenshot SAP2000 / Excel"}
             </p>
 
@@ -576,20 +576,20 @@ export function IndependentScreenshotStudio({
               size="sm"
               disabled={isUploading}
               onClick={() => fileInputRef.current?.click()}
-              className="h-7 cursor-pointer bg-cyan-400 px-3 text-[11px] font-bold text-slate-950 hover:bg-cyan-300"
+              className="h-6.5 cursor-pointer bg-cyan-400 px-3 text-[10.5px] font-bold text-slate-950 hover:bg-cyan-300"
             >
-              <ImagePlusIcon className="size-3.5" aria-hidden="true" />
+              <ImagePlusIcon className="size-3" aria-hidden="true" />
               <span>Pilih Gambar</span>
             </Button>
           </div>
 
           {/* 3 Compact Metadata Fields */}
-          <div className="space-y-2">
+          <div className="space-y-1.5">
             <div className="flex items-center justify-between">
-              <span className="font-mono text-[9px] font-bold tracking-wider text-cyan-300 uppercase">
+              <span className="font-mono text-[8.5px] font-bold tracking-wider text-cyan-300 uppercase">
                 LABEL SCREENSHOT BARU
               </span>
-              <span className="font-mono text-[9px] text-slate-400 tabular-nums">
+              <span className="font-mono text-[8.5px] text-slate-400 tabular-nums">
                 Mandiri: {userItems.length} ({formatFileSize(userTotalBytes)})
               </span>
             </div>
@@ -600,7 +600,7 @@ export function IndependentScreenshotStudio({
               onChange={(e) => setFormTitle(e.target.value)}
               placeholder="Judul (mis. Deformasi SAP2000 Model 4)"
               aria-label="Judul bukti screenshot"
-              className={inputClass}
+              className={cn(inputClass, "py-1 text-[11px]")}
             />
 
             <div className="grid grid-cols-3 gap-1">
@@ -610,7 +610,7 @@ export function IndependentScreenshotStudio({
                   type="button"
                   onClick={() => setFormSource(src)}
                   className={cn(
-                    "cursor-pointer rounded-md border py-1 font-mono text-[10px] font-semibold transition-all active:scale-[0.97]",
+                    "cursor-pointer rounded-md border py-0.5 font-mono text-[9.5px] font-semibold transition-all active:scale-[0.97]",
                     formSource === src
                       ? "border-cyan-400/70 bg-cyan-500/20 text-cyan-100"
                       : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:text-slate-200",
@@ -627,12 +627,12 @@ export function IndependentScreenshotStudio({
               onChange={(e) => setFormMetrics(e.target.value)}
               placeholder="Catatan nilai (mis. δ = 7,03 cm · DCR = 0,762)"
               aria-label="Catatan nilai kunci"
-              className={cn(inputClass, "font-mono")}
+              className={cn(inputClass, "py-1 font-mono text-[11px]")}
             />
           </div>
 
           {/* Compact Backup JSON Footer */}
-          <div className="flex items-center justify-between gap-1.5 border-t border-cyan-500/15 pt-2">
+          <div className="flex items-center justify-between gap-1.5 border-t border-cyan-500/15 pt-1.5">
             <input
               ref={importInputRef}
               type="file"
@@ -643,7 +643,7 @@ export function IndependentScreenshotStudio({
             <button
               type="button"
               onClick={() => importInputRef.current?.click()}
-              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-cyan-500/25 bg-[#050b16] py-1.5 font-mono text-[10px] font-semibold text-slate-200 transition-colors hover:border-cyan-400/60 hover:text-cyan-100"
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-cyan-500/25 bg-[#050b16] py-1 font-mono text-[9.5px] font-semibold text-slate-200 transition-colors hover:border-cyan-400/60 hover:text-cyan-100"
             >
               <UploadIcon className="size-3" aria-hidden="true" />
               <span>Impor JSON</span>
@@ -651,7 +651,7 @@ export function IndependentScreenshotStudio({
             <button
               type="button"
               onClick={handleExportJson}
-              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-cyan-500/25 bg-[#050b16] py-1.5 font-mono text-[10px] font-semibold text-slate-200 transition-colors hover:border-cyan-400/60 hover:text-cyan-100"
+              className="inline-flex flex-1 cursor-pointer items-center justify-center gap-1 rounded-lg border border-cyan-500/25 bg-[#050b16] py-1 font-mono text-[9.5px] font-semibold text-slate-200 transition-colors hover:border-cyan-400/60 hover:text-cyan-100"
             >
               <DownloadIcon className="size-3" aria-hidden="true" />
               <span>Backup JSON</span>
@@ -663,11 +663,11 @@ export function IndependentScreenshotStudio({
         <div
           className={cn(
             glassPanelClass,
-            "flex flex-col gap-3 border-cyan-500/20 p-3.5 lg:col-span-8",
+            "flex flex-col gap-2 border-cyan-500/20 p-3 lg:col-span-8",
           )}
         >
           {/* Top Mode Switcher + Filter Pills */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/15 pb-2.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/15 pb-2">
             <div className="inline-flex rounded-lg border border-cyan-500/25 bg-[#050b16] p-0.5">
               <button
                 type="button"
@@ -823,7 +823,7 @@ export function IndependentScreenshotStudio({
             </div>
           ) : (
             /* COMPACT GALLERY GRID (Scrolls cleanly inside 1 viewport!) */
-            <div className="grid max-h-[385px] grid-cols-2 gap-2.5 overflow-y-auto pr-1 sm:grid-cols-3">
+            <div className="grid max-h-[320px] grid-cols-2 gap-2 overflow-y-auto pr-1 sm:grid-cols-3">
               {filteredItems.map((item) => {
                 const sourceStyle = SOURCE_META[item.source];
                 return (

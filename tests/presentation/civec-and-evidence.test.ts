@@ -17,6 +17,8 @@ import {
   IBDS_SCOPE_MATRIX,
   LIVE_DEMO_PRESETS,
 } from "@/data/presentation/civec-case-study";
+import { DEVELOPMENT_PHASES } from "@/data/presentation/development-phases";
+import { UPDATE_HIGHLIGHT_MAP } from "@/data/presentation/update-highlights";
 import { VALIDATION_CASE_CARDS } from "@/data/presentation/validation-cases";
 import {
   clearUserEvidenceItems,
@@ -36,23 +38,30 @@ import {
 import { kilonewton, kilonewtonPerMeter, megapascal, meter } from "@/types/branded-units";
 import type { IndependentEvidenceItem } from "@/types/presentation-types";
 
-describe("12-Slide Presentation Chapters & Civec UNJ Dataset", () => {
-  test("defines exactly 12 sequential slides with valid lookup helpers", () => {
-    expect(TOTAL_PRESENTATION_SLIDES).toBe(12);
-    expect(PRESENTATION_CHAPTERS.length).toBe(12);
-    expect(PRESENTATION_CHAPTERS[0]?.id).toBe("slide-01-hero");
-    expect(PRESENTATION_CHAPTERS[11]?.id).toBe("slide-12-feedback-closing");
+describe("5-Slide Presentation Chapters & Steel Arch Case Study Dataset", () => {
+  test("defines exactly 5 sequential slides with valid lookup helpers", () => {
+    expect(TOTAL_PRESENTATION_SLIDES).toBe(5);
+    expect(PRESENTATION_CHAPTERS.length).toBe(5);
+    expect(PRESENTATION_CHAPTERS.map((c) => c.id)).toEqual([
+      "slide-01-hero",
+      "slide-02-scope-morph",
+      "slide-03-live-demo",
+      "slide-04-validation",
+      "slide-05-closing-demo",
+    ]);
 
     expect(getChapterBySlideNumber(0).id).toBe("slide-01-hero");
-    expect(getChapterBySlideNumber(99).id).toBe("slide-12-feedback-closing");
-    expect(getChapterById("slide-07-evidence-studio").slideNumber).toBe(7);
+    expect(getChapterBySlideNumber(99).id).toBe("slide-05-closing-demo");
+    expect(getChapterById("slide-04-validation").slideNumber).toBe(4);
   });
 
-  test("encodes verified Jembatan Padmadhara Civec UNJ specs and parametric arch study", () => {
-    expect(CIVEC_PROJECT_IDENTITY.bridgeName).toBe("Jembatan Padmadhara");
+  test("encodes verified Steel Arch Bridge (L = 100 m, f = 20 m) specs and parametric study", () => {
+    expect(CIVEC_PROJECT_IDENTITY.bridgeName).toBe(
+      "Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m)",
+    );
     expect(CIVEC_PROJECT_IDENTITY.spanM).toBe(100);
     expect(CIVEC_PROJECT_IDENTITY.archRiseM).toBe(20);
-    expect(CIVEC_PROJECT_IDENTITY.juryAverageScore).toBe(81.5);
+    expect(CIVEC_PROJECT_IDENTITY.steelGrade).toBe("BJ 41");
 
     const selected = CIVEC_ARCH_PARAMETRIC_MODELS.filter((m) => m.isSelected);
     expect(selected.length).toBe(1);
@@ -75,7 +84,15 @@ describe("12-Slide Presentation Chapters & Civec UNJ Dataset", () => {
     expect(concreteSource?.maturityStatus).toBe("beta");
   });
 
-  test("all VERIFIED Civec UNJ & analytical validation cards pass within strict error tolerances", () => {
+  test("all VERIFIED steel arch & analytical validation cards pass within strict error tolerances", () => {
+    expect(VALIDATION_CASE_CARDS.map((c) => c.code)).toEqual([
+      "VAL-ARCH-01",
+      "VAL-ARCH-02",
+      "VAL-ARCH-03",
+      "VAL-BEAM-01",
+      "VAL-BETA-01",
+    ]);
+
     const verifiedCards = VALIDATION_CASE_CARDS.filter((c) => c.verificationStatus === "VERIFIED");
     expect(verifiedCards.length).toBeGreaterThanOrEqual(4);
 
@@ -142,6 +159,52 @@ describe("12-Slide Presentation Chapters & Civec UNJ Dataset", () => {
       expect(result.maxDeflectionMm).toBeCloseTo(preset.expectedMaxDeflectionMm, 1);
     }
   });
+
+  test("contains zero competition/CIVEC/ranking mentions in all user-facing presentation copy", () => {
+    const forbiddenPattern =
+      /\b(civec|unj|odysce|bdc|peringkat|eljatar|voyager|lomba|kompetisi|finalis|juri|ugm|its|padmadhara|trinil|magelang)\b|#1|81[,.]50?/i;
+
+    const collectUserFacingStrings = (value: unknown, keyPath = ""): string[] => {
+      if (typeof value === "string") {
+        // Ignore existing static asset URLs on disk and repository file paths
+        if (
+          value.startsWith("/presentation/validation/civec/") ||
+          keyPath.endsWith(".artifactPaths") ||
+          keyPath.endsWith(".codeRefs")
+        ) {
+          return [];
+        }
+        return [value];
+      }
+      if (Array.isArray(value)) {
+        return value.flatMap((entry) => collectUserFacingStrings(entry, keyPath));
+      }
+      if (value && typeof value === "object") {
+        return Object.entries(value).flatMap(([k, v]) =>
+          collectUserFacingStrings(v, keyPath ? `${keyPath}.${k}` : k),
+        );
+      }
+      return [];
+    };
+
+    const allStrings = collectUserFacingStrings({
+      PRESENTATION_CHAPTERS,
+      CIVEC_PROJECT_IDENTITY,
+      CIVEC_ARCH_PARAMETRIC_MODELS,
+      CIVEC_CRITICAL_MEMBERS,
+      CIVEC_WORKED_CALCULATION_STEPS,
+      LIVE_DEMO_PRESETS,
+      IBDS_SCOPE_MATRIX,
+      CIVEC_SEED_EVIDENCE_ITEMS,
+      VALIDATION_CASE_CARDS,
+      CALCULATION_SOURCES,
+      DEVELOPMENT_PHASES,
+      UPDATE_HIGHLIGHT_MAP,
+    });
+
+    const offending = allStrings.filter((text) => forbiddenPattern.test(text));
+    expect(offending).toEqual([]);
+  });
 });
 
 describe("Independent Evidence Studio Storage & Bundle Helpers", () => {
@@ -155,7 +218,7 @@ describe("Independent Evidence Studio Storage & Bundle Helpers", () => {
       title: "SAP2000 PMM Ratio Batang 172",
       source: "sap2000",
       category: "STEEL_SNI_1729",
-      caseRef: "VAL-CIVEC-01",
+      caseRef: "VAL-ARCH-01",
       notes: "Tangkap layar SAP2000 v22.2.0",
       metricsSummary: "PMM = 0.762 (AMAN)",
       createdAt: "2026-12-01T10:00:00.000Z",

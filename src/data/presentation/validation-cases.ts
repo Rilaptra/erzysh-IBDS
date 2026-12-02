@@ -22,16 +22,16 @@ export const VALIDATION_SOURCE_LABELS: Readonly<Record<ValidationBenchmarkSource
 
 export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
   {
-    id: "val-civec-01-custom-box-tied-beam",
-    code: "VAL-CIVEC-01",
-    title: "Custom BOX 800×600×35 — Tied Beam & Geometri Pelengkung (Civec UNJ)",
+    id: "val-arch-01-custom-box-tied-beam",
+    code: "VAL-ARCH-01",
+    title: "Custom BOX 800×600×35 — Tied Beam & Geometri Pelengkung",
     summary:
-      "Validasi 3-arah langsung pada profil pelat las BOX 800×600×35 (BJ 41, r = 0) Batang 1 Jembatan Padmadhara: luas bruto, inersia, torsi Bredt 10 digit identik SAP2000, serta kapasitas tarik, lentur, dan torsi SNI 1729:2020.",
+      "Validasi 3-arah langsung pada profil pelat las BOX 800×600×35 (BJ 41, r = 0) Batang 1 Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m): luas bruto, inersia, torsi Bredt 10 digit identik SAP2000, serta kapasitas tarik, lentur, dan torsi SNI 1729:2020.",
     category: "STEEL_SNI_1729",
     benchmarkSource: "SAP2000_AND_EXCEL",
     verificationStatus: "VERIFIED",
     maturityStatus: "validated",
-    projectTag: "BDC CIVEC UNJ 2026 · Jembatan Padmadhara",
+    projectTag: "Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m)",
     origin: "REPO_SEED",
     modelInputs: [
       { label: "Elemen & Profil", value: "Tied Beam (Batang 1) · BOX 800×600×35 (r = 0)" },
@@ -41,7 +41,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     ],
     comparisonRows: [
       {
-        id: "civec01-ag",
+        id: "arch01-ag",
         parameter: "Luas Penampang Bruto (BOX 800×600×35)",
         symbol: "A_g",
         unit: "cm²",
@@ -51,7 +51,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec01-ix",
+        id: "arch01-ix",
         parameter: "Momen Inersia Sumbu Kuat",
         symbol: "I_x",
         unit: "cm⁴",
@@ -61,7 +61,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec01-iy",
+        id: "arch01-iy",
         parameter: "Momen Inersia Sumbu Lemah",
         symbol: "I_y",
         unit: "cm⁴",
@@ -71,7 +71,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec01-zx",
+        id: "arch01-zx",
         parameter: "Modulus Plastis Sumbu Kuat",
         symbol: "Z_x",
         unit: "cm³",
@@ -80,7 +80,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec01-j",
+        id: "arch01-j",
         parameter: "Konstanta Torsi Bredt (÷10⁶)",
         symbol: "J",
         unit: "10⁶ mm⁴",
@@ -89,7 +89,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec01-phipn",
+        id: "arch01-phipn",
         parameter: "Kapasitas Tarik Leleh Bruto (Pasal D2)",
         symbol: "φ_t P_n",
         unit: "kN",
@@ -98,7 +98,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec01-phimn",
+        id: "arch01-phimn",
         parameter: "Kapasitas Lentur Desain (Pasal F7)",
         symbol: "φ_b M_n",
         unit: "kNm",
@@ -107,7 +107,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec01-phitn",
+        id: "arch01-phitn",
         parameter: "Kapasitas Torsi Desain HSS (Pasal H3)",
         symbol: "φ_T T_n",
         unit: "kNm",
@@ -118,22 +118,22 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     ],
     evidenceMedia: [
       {
-        id: "civec01-img-sap-axial",
+        id: "arch01-img-sap-axial",
         kind: "SAP2000",
         src: "/presentation/validation/civec/sap2000-axial-force.png",
-        alt: "Diagram gaya aksial 3D SAP2000 Jembatan Padmadhara",
+        alt: "Diagram gaya aksial 3D SAP2000 Studi Kasus Jembatan Pelengkung Baja",
         caption:
           "Diagram Gaya Aksial 3D SAP2000 v22.2.0 — Tied Beam Batang 1 (Pu = +5.947,45 kN) & Busur Utama",
         width: 1280,
         height: 689,
         softwareVersion: "CSI SAP2000 v22.2.0",
-        sheetOrModelRef: "Analisis_Eljatar Voyager_BDC 016.sdb",
+        sheetOrModelRef: "Model_Pelengkung_Baja_100m.sdb",
       },
       {
-        id: "civec01-img-sap-pmm",
+        id: "arch01-img-sap-pmm",
         kind: "SAP2000",
         src: "/presentation/validation/civec/sap2000-steel-pmm-check.png",
-        alt: "Steel Frame Design Check PMM Ratio SAP2000 Jembatan Padmadhara",
+        alt: "Steel Frame Design Check PMM Ratio SAP2000 Studi Kasus Jembatan Pelengkung Baja",
         caption:
           "Visualisasi Steel Design Check (PMM Ratio AISC 360-16) seluruh rangka pelengkung baja",
         width: 1280,
@@ -142,7 +142,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         sheetOrModelRef: "Steel Frame Design AISC 360-16",
       },
       {
-        id: "civec01-img-ibds",
+        id: "arch01-img-ibds",
         kind: "IBDS",
         src: "/presentation/manual/screenshots/06-steel-results.png",
         alt: "Hasil evaluasi SNI 1729:2020 di erzysh-IBDS",
@@ -163,16 +163,16 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
       "DCR Tied Beam di IBDS = 0,337 (biaksial H1-1a lengkap dengan Muy = 76,64 kNm) vs Excel = 0,328 (uniaxial). Untuk Busur Utama tekan (Batang 172), tekuk lentur Bab E Fcr tetap diverifikasi di SAP2000/Excel (PMM 0,762).",
   },
   {
-    id: "val-civec-02-stringer-wf500",
-    code: "VAL-CIVEC-02",
+    id: "val-arch-02-stringer-wf500",
+    code: "VAL-ARCH-02",
     title: "Gelagar Memanjang WF 500×300×128 — Rust WASM Mode A & SNI 1729",
     summary:
-      "Validasi mekanika balok Mode A (Rust WASM 256 stasiun) dan katalog baja JIS G 3192 pada Gelagar Memanjang Jembatan Padmadhara (L = 5,00 m, BJ 41) di bawah kombinasi beban mati q_DU + beban truk tengah bentang.",
+      "Validasi mekanika balok Mode A (Rust WASM 256 stasiun) dan katalog baja JIS G 3192 pada Gelagar Memanjang Studi Kasus Jembatan Pelengkung Baja (L = 5,00 m, BJ 41) di bawah kombinasi beban mati q_DU + beban truk tengah bentang.",
     category: "DEFLECTION_MECHANICS",
     benchmarkSource: "SAP2000_AND_EXCEL",
     verificationStatus: "VERIFIED",
     maturityStatus: "validated",
-    projectTag: "BDC CIVEC UNJ 2026 · Jembatan Padmadhara",
+    projectTag: "Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m)",
     origin: "REPO_SEED",
     modelInputs: [
       { label: "Profil & Bentang", value: "WF 500×300×128 (BJ 41) · L = 5,00 m (Sendi-Rol)" },
@@ -182,7 +182,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     ],
     comparisonRows: [
       {
-        id: "civec02-ra",
+        id: "arch02-ra",
         parameter: "Reaksi Tumpuan Ultimit (RA = RB)",
         symbol: "R_A",
         unit: "kN",
@@ -192,7 +192,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec02-mmax",
+        id: "arch02-mmax",
         parameter: "Momen Lentur Maksimum Ultimit",
         symbol: "M_max",
         unit: "kNm",
@@ -202,7 +202,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec02-defl-truck",
+        id: "arch02-defl-truck",
         parameter: "Lendutan Layanan Truk (Ix katalog JIS)",
         symbol: "|Δ_truk|",
         unit: "mm",
@@ -211,7 +211,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec02-defl-btr",
+        id: "arch02-defl-btr",
         parameter: "Lendutan Layanan BTR + BGT",
         symbol: "|Δ_BTR|",
         unit: "mm",
@@ -220,7 +220,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec02-ag",
+        id: "arch02-ag",
         parameter: "Luas Penampang Katalog WF 500×300×128",
         symbol: "A_g",
         unit: "cm²",
@@ -229,7 +229,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec02-lp",
+        id: "arch02-lp",
         parameter: "Batas Panjang Tekuk Plastis LTB",
         symbol: "L_p",
         unit: "cm",
@@ -240,10 +240,10 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     ],
     evidenceMedia: [
       {
-        id: "civec02-img-sap-moment",
+        id: "arch02-img-sap-moment",
         kind: "SAP2000",
         src: "/presentation/validation/civec/sap2000-moment-m33.png",
-        alt: "Diagram momen lentur M3-3 SAP2000 Jembatan Padmadhara",
+        alt: "Diagram momen lentur M3-3 SAP2000 Studi Kasus Jembatan Pelengkung Baja",
         caption: "Diagram Momen Lentur (M3-3) SAP2000 v22.2.0 pada sistem gelagar lantai & busur",
         width: 1280,
         height: 689,
@@ -251,10 +251,10 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         sheetOrModelRef: "Gelagar Memanjang L = 5 m",
       },
       {
-        id: "civec02-img-sap-deform",
+        id: "arch02-img-sap-deform",
         kind: "SAP2000",
         src: "/presentation/validation/civec/sap2000-deformasi-3d.png",
-        alt: "Deformasi 3D SAP2000 Jembatan Padmadhara",
+        alt: "Deformasi 3D SAP2000 Studi Kasus Jembatan Pelengkung Baja",
         caption:
           "Verifikasi Deformasi Global & Gelagar SAP2000 (Δ_truk = 2,68 mm < L/800 = 6,25 mm)",
         width: 1280,
@@ -262,7 +262,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         softwareVersion: "CSI SAP2000 v22.2.0",
       },
       {
-        id: "civec02-img-ibds",
+        id: "arch02-img-ibds",
         kind: "IBDS",
         src: "/presentation/manual/screenshots/09-diagrams-window.png",
         alt: "Diagram gaya dalam SFD/BMD di erzysh-IBDS",
@@ -283,8 +283,8 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
       "Jika memakai nilai Ix Excel persis, lendutan IBDS WASM tepat −2,6821 mm dan −2,4056 mm (galat 0,0000%). Selisih 0,067% berasal dari ketelitian 4 fillet katalog JIS G 3192 (70.952 cm⁴).",
   },
   {
-    id: "val-civec-03-cross-girder-wf800",
-    code: "VAL-CIVEC-03",
+    id: "val-arch-03-cross-girder-wf800",
+    code: "VAL-ARCH-03",
     title: "Gelagar Melintang Pra-Komposit WF 800×300×241 & Ikatan Angin BOX 150×150×9",
     summary:
       "Validasi reaksi, momen pra-komposit, kapasitas lentur baja murni WF 800×300×241 (B = 10 m) serta kapasitas tarik dan geometri 3-arah Ikatan Angin Bawah BOX 150×150×9 (Batang 511) dengan galat 0,00%.",
@@ -292,7 +292,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     benchmarkSource: "SAP2000_AND_EXCEL",
     verificationStatus: "VERIFIED",
     maturityStatus: "validated",
-    projectTag: "BDC CIVEC UNJ 2026 · Jembatan Padmadhara",
+    projectTag: "Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m)",
     origin: "REPO_SEED",
     modelInputs: [
       { label: "Gelagar Melintang", value: "WF 800×300×241 · B = 10,00 m · q_D1 = 38,117 kN/m" },
@@ -301,7 +301,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     ],
     comparisonRows: [
       {
-        id: "civec03-ra",
+        id: "arch03-ra",
         parameter: "Reaksi Pra-Komposit Gelagar Melintang",
         symbol: "R_A",
         unit: "kN",
@@ -311,7 +311,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec03-md1",
+        id: "arch03-md1",
         parameter: "Momen Pra-Komposit Gelagar Melintang",
         symbol: "M_D1",
         unit: "kNm",
@@ -321,7 +321,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec03-zx800",
+        id: "arch03-zx800",
         parameter: "Modulus Plastis WF 800×300×241",
         symbol: "Z_x",
         unit: "cm³",
@@ -330,7 +330,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec03-phimn800",
+        id: "arch03-phimn800",
         parameter: "Kapasitas Lentur Baja Murni (Pra-Komposit)",
         symbol: "φ_b M_n",
         unit: "kNm",
@@ -339,7 +339,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec03-box150-ag",
+        id: "arch03-box150-ag",
         parameter: "Luas Bruto BOX 150×150×9 (Batang 511)",
         symbol: "A_g",
         unit: "cm²",
@@ -349,7 +349,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec03-box150-ix",
+        id: "arch03-box150-ix",
         parameter: "Inersia BOX 150×150×9 (Ix = Iy)",
         symbol: "I_x",
         unit: "cm⁴",
@@ -359,7 +359,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         tolerancePercent: 0.5,
       },
       {
-        id: "civec03-box150-phipn",
+        id: "arch03-box150-phipn",
         parameter: "Kapasitas Tarik Desain BOX 150×150×9",
         symbol: "φ_t P_n",
         unit: "kN",
@@ -371,10 +371,10 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     ],
     evidenceMedia: [
       {
-        id: "civec03-img-sap-shear",
+        id: "arch03-img-sap-shear",
         kind: "SAP2000",
         src: "/presentation/validation/civec/sap2000-shear-v22.png",
-        alt: "Diagram gaya geser V2-2 SAP2000 Jembatan Padmadhara",
+        alt: "Diagram gaya geser V2-2 SAP2000 Studi Kasus Jembatan Pelengkung Baja",
         caption:
           "Diagram Gaya Geser (V2-2) SAP2000 v22.2.0 pada sistem gelagar melintang & rangka lantai",
         width: 1280,
@@ -382,15 +382,15 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
         softwareVersion: "CSI SAP2000 v22.2.0",
       },
       {
-        id: "civec03-img-iso",
+        id: "arch03-img-iso",
         kind: "IBDS",
         src: "/presentation/validation/civec/padmadhara-3d-isometric.png",
-        alt: "Render 3D Isometrik Jembatan Padmadhara",
+        alt: "Model 3D Isometrik Studi Kasus Jembatan Pelengkung Baja",
         caption:
           "Tata letak struktural Gelagar Melintang WF 800×300×241 & Ikatan Angin Bawah BOX 150×150×9",
         width: 1040,
         height: 584,
-        softwareVersion: "BIM Revit · Tim Eljatar Voyager",
+        softwareVersion: "Model 3D BIM · Studi Kasus Pelengkung Baja",
       },
     ],
     sniClauses: [
@@ -507,7 +507,7 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     projectTag: "MODUL BETA · Belum Tervalidasi 3-Arah Lapangan",
     origin: "REPO_SEED",
     modelInputs: [
-      { label: "Status Modul", value: "BETA — Di luar fokus utama lomba jembatan baja" },
+      { label: "Status Modul", value: "BETA — Di luar cakupan utama struktur baja tervalidasi" },
       { label: "Penampang Uji", value: "bw = 300 mm · h = 500 mm · d = 440 mm" },
       { label: "Mutu Beton & Baja", value: "f'c = 25 MPa · BJTS 40 (fy = 400 MPa)" },
     ],

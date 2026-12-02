@@ -7,7 +7,7 @@ export const CALCULATION_SOURCES: readonly CalculationSourceItem[] = [
     standard: "Euler-Bernoulli Orde-1 · Macaulay · Kompatibilitas Mohr (M = 256)",
     maturityStatus: "validated",
     summary:
-      "Integrasi trapesium ganda pada 256 stasiun diskrit di Rust WASM dengan konvensi lendutan gravitasi negatif (Δ < 0) dan superposisi momen ujung statis tak tentu — tervalidasi pada gelagar Jembatan Padmadhara.",
+      "Integrasi trapesium ganda pada 256 stasiun diskrit di Rust WASM dengan konvensi lendutan gravitasi negatif (Δ < 0) dan superposisi momen ujung statis tak tentu — tervalidasi pada gelagar Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m).",
     equations: [
       {
         label: "Persamaan Garis Elastis & Momen Ujung Statis Tak Tentu",
@@ -58,7 +58,7 @@ export const CALCULATION_SOURCES: readonly CalculationSourceItem[] = [
     standard: "SNI 1729:2020 (Adopsi ANSI/AISC 360-16) · Bab B4, D, F, G, H",
     maturityStatus: "validated",
     summary:
-      "Evaluasi DFBT (LRFD) untuk 5 mutu baja (BJ 34–55, E = 200.000 MPa) mencakup kelangsingan Tabel B4.1b, 3 zona LTB Bab F, geser Bab G, interaksi biaksial H1-1a/b, dan torsi H3-6. Catatan jujur: tekuk tekan panjang Bab E Fcr masih ditangani di SAP2000/Excel.",
+      "Evaluasi DFBT (LRFD) untuk 5 mutu baja (BJ 34–55, E = 200.000 MPa) mencakup kelangsingan Tabel B4.1b, 3 zona LTB Bab F, geser Bab G, interaksi biaksial H1-1a/b, dan torsi H3-6. Batasan cakupan: tekuk tekan panjang Bab E Fcr masih ditangani di SAP2000/Excel.",
     equations: [
       {
         label: "Kapasitas Plastis & Batas Panjang LTB (Pasal F2, φb = 0.90)",

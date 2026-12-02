@@ -3,11 +3,13 @@
 import gsap from "gsap";
 import {
   ArrowUpRightIcon,
-  AwardIcon,
   CheckCircle2Icon,
+  ChevronDownIcon,
   ChevronLeftIcon,
   ChevronRightIcon,
+  ChevronUpIcon,
   FlaskConicalIcon,
+  LayersIcon,
   ShieldCheckIcon,
   TablePropertiesIcon,
   XIcon,
@@ -29,6 +31,7 @@ export interface ExactCalculationWalkthroughProps {
   readonly steps: readonly WorkedCalculationStep[];
   readonly motionPaused?: boolean;
   readonly isDeckSingleStage?: boolean;
+  readonly embeddedInModal?: boolean;
 }
 
 const STEP_SHORT_LABELS = ["Geometri", "Profil BOX", "Kapasitas SNI", "Cek Lendutan"] as const;
@@ -36,10 +39,12 @@ const STEP_SHORT_LABELS = ["Geometri", "Profil BOX", "Kapasitas SNI", "Cek Lendu
 export function ExactCalculationWalkthrough({
   steps,
   motionPaused = false,
+  embeddedInModal = false,
 }: ExactCalculationWalkthroughProps): ReactElement {
   const [activeIndex, setActiveIndex] = useState(0);
   const [hasInteracted, setHasInteracted] = useState(false);
   const [isMembersModalOpen, setIsMembersModalOpen] = useState(false);
+  const [inlineMembersExpanded, setInlineMembersExpanded] = useState(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
 
   const cardRef = useRef<HTMLDivElement | null>(null);
@@ -307,7 +312,7 @@ export function ExactCalculationWalkthrough({
             )}
           >
             <div className="flex items-center gap-2">
-              <AwardIcon className="size-4 shrink-0 text-emerald-400" aria-hidden="true" />
+              <LayersIcon className="size-4 shrink-0 text-emerald-400" aria-hidden="true" />
               <div className="leading-tight">
                 <p className="font-mono text-[10px] font-bold text-emerald-200 uppercase">
                   {CIVEC_PROJECT_IDENTITY.bridgeName} · BJ 41
@@ -320,21 +325,114 @@ export function ExactCalculationWalkthrough({
 
             <button
               type="button"
-              onClick={() => setIsMembersModalOpen(true)}
+              onClick={() => {
+                if (embeddedInModal) {
+                  setInlineMembersExpanded((prev) => !prev);
+                } else {
+                  setIsMembersModalOpen(true);
+                }
+              }}
               className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-cyan-400/45 bg-cyan-500/15 px-3 py-1.5 font-mono text-[10px] font-bold text-cyan-100 transition-all hover:-translate-y-0.5 hover:border-cyan-300/75 hover:bg-cyan-500/25 hover:shadow-[0_0_16px_-4px_rgba(34,211,238,0.45)] focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]"
             >
               <TablePropertiesIcon className="size-3.5" aria-hidden="true" />
-              <span>Lihat Tabel 7 Elemen Kritis</span>
-              <ArrowUpRightIcon className="size-3" aria-hidden="true" />
+              <span>
+                {embeddedInModal
+                  ? inlineMembersExpanded
+                    ? "Sembunyikan 7 Elemen Kritis"
+                    : "Lihat Tabel 7 Elemen Kritis"
+                  : "Lihat Tabel 7 Elemen Kritis"}
+              </span>
+              {embeddedInModal ? (
+                inlineMembersExpanded ? (
+                  <ChevronUpIcon className="size-3" aria-hidden="true" />
+                ) : (
+                  <ChevronDownIcon className="size-3" aria-hidden="true" />
+                )
+              ) : (
+                <ArrowUpRightIcon className="size-3" aria-hidden="true" />
+              )}
             </button>
           </div>
         </div>
       </div>
 
-      {/* Native <dialog> Modal for 7 Critical Members (Progressive Disclosure) */}
+      {/* Inline expandable 7 Critical Members table when embedded inside a modal */}
+      {embeddedInModal && inlineMembersExpanded ? (
+        <div className="space-y-2.5 rounded-xl border border-cyan-500/20 bg-[#050b16]/95 p-3">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-300 uppercase">
+              REKAP 7 ELEMEN KRITIS PELENGKUNG BAJA (BJ 41)
+            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              <span className="rounded border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[9px] font-bold text-emerald-200">
+                TERVALIDASI IBDS
+              </span>
+              <span className="inline-flex items-center gap-1 rounded border border-amber-400/35 bg-amber-500/15 px-2 py-0.5 font-mono text-[9px] font-bold text-amber-200">
+                <FlaskConicalIcon className="size-2.5" aria-hidden="true" />
+                GLOBAL SAP2000 + CUSTOM BOX
+              </span>
+            </div>
+          </div>
+          <div className="overflow-x-auto rounded-lg border border-cyan-500/15 bg-[#040914]">
+            <table className="w-full border-collapse text-left text-xs">
+              <thead>
+                <tr className="border-b border-cyan-500/15 bg-[#091426] font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
+                  <th className="px-3 py-2">Elemen &amp; Profil</th>
+                  <th className="px-2.5 py-2 text-right">Pu (kN)</th>
+                  <th className="px-2.5 py-2 text-right">Mux (kN·m)</th>
+                  <th className="px-2.5 py-2 text-right">DCR</th>
+                  <th className="px-3 py-2 text-center">Cakupan</th>
+                </tr>
+              </thead>
+              <tbody className="divide-y divide-cyan-500/10">
+                {CIVEC_CRITICAL_MEMBERS.map((member) => {
+                  const isGlobalOnly =
+                    member.id === "member-hanger" || member.id === "member-arch-rib";
+                  return (
+                    <tr key={member.id} className="hover:bg-cyan-500/5">
+                      <td className="px-3 py-2">
+                        <span className="block font-semibold text-slate-100">
+                          {member.elementName}
+                        </span>
+                        <span className="font-mono text-[10px] text-cyan-300/90">
+                          {member.profileName} · {member.sapMemberRef}
+                        </span>
+                      </td>
+                      <td className="px-2.5 py-2 text-right font-mono text-slate-300 tabular-nums">
+                        {member.puKn !== 0 ? member.puKn.toLocaleString("id-ID") : "—"}
+                      </td>
+                      <td className="px-2.5 py-2 text-right font-mono text-slate-300 tabular-nums">
+                        {member.muxKnm !== 0 ? member.muxKnm.toLocaleString("id-ID") : "—"}
+                      </td>
+                      <td className="px-2.5 py-2 text-right font-mono font-bold text-emerald-300 tabular-nums">
+                        {member.dcrRatio.toFixed(3)}
+                      </td>
+                      <td className="px-3 py-2 text-center">
+                        <span
+                          title={member.ibdsRoleNote}
+                          className={cn(
+                            "inline-block rounded border px-2 py-0.5 font-mono text-[9px] font-bold",
+                            isGlobalOnly
+                              ? "border-amber-400/35 bg-amber-500/15 text-amber-200"
+                              : "border-emerald-400/35 bg-emerald-500/15 text-emerald-200",
+                          )}
+                        >
+                          {isGlobalOnly ? "SAP2000 + BOX" : "TERVALIDASI"}
+                        </span>
+                      </td>
+                    </tr>
+                  );
+                })}
+              </tbody>
+            </table>
+          </div>
+        </div>
+      ) : null}
+
+      {/* Native <dialog> Modal for 7 Critical Members (Progressive Disclosure when standalone) */}
       <dialog
         ref={membersDialogRef}
-        aria-labelledby="civec-critical-members-title"
+        aria-labelledby="arch-critical-members-title"
         onCancel={(event) => {
           event.preventDefault();
           setIsMembersModalOpen(false);
@@ -352,9 +450,9 @@ export function ExactCalculationWalkthrough({
           <header className="flex items-center justify-between gap-3 border-b border-cyan-500/20 bg-[#0a162a]/90 px-4 py-3">
             <div>
               <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-300 uppercase">
-                REKAP 7 ELEMEN KRITIS JEMBATAN PADMADHARA (BJ 41)
+                REKAP 7 ELEMEN KRITIS PELENGKUNG BAJA (BJ 41)
               </p>
-              <h3 id="civec-critical-members-title" className="text-sm font-bold text-slate-100">
+              <h3 id="arch-critical-members-title" className="text-sm font-bold text-slate-100">
                 Pemetaan Elemen Tervalidasi IBDS vs Analisis Global SAP2000 v22.2.0
               </h3>
             </div>

@@ -4,18 +4,20 @@ import {
   AlertTriangleIcon,
   ArrowLeftIcon,
   ArrowRightIcon,
-  ArrowUpRightIcon,
-  AwardIcon,
   BugIcon,
   CheckIcon,
   CopyIcon,
   DownloadIcon,
   ExternalLinkIcon,
+  GitBranchIcon,
   HelpCircleIcon,
+  InfoIcon,
   LightbulbIcon,
+  MessageSquarePlusIcon,
   RocketIcon,
   ScaleIcon,
   SendIcon,
+  ShieldCheckIcon,
   XIcon,
 } from "lucide-react";
 import Link from "next/link";
@@ -26,8 +28,6 @@ import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { APP_VERSION, WASM_VERSION } from "@/config/version";
-import { CIVEC_PROJECT_IDENTITY } from "@/data/presentation/civec-case-study";
-import { GITHUB_REPO_URL } from "@/data/presentation/github-fallback-snapshot";
 import {
   buildGitHubIssueUrl,
   FEEDBACK_CATEGORY_META,
@@ -48,6 +48,7 @@ export interface GitHubFeedbackComposerProps {
   readonly className?: string;
 }
 
+const DIRECT_GITHUB_REPO_URL = "https://github.com/Rilaptra/erzysh-ibds";
 const MAX_TITLE_LENGTH = 120;
 
 const CATEGORY_PILLS: ReadonlyArray<{
@@ -58,21 +59,21 @@ const CATEGORY_PILLS: ReadonlyArray<{
   { id: "bug_report", shortLabel: "Bug", icon: BugIcon },
   { id: "feature_request", shortLabel: "Saran", icon: LightbulbIcon },
   { id: "validation_feedback", shortLabel: "Validasi", icon: ScaleIcon },
-  { id: "ux_question", shortLabel: "Dosen", icon: HelpCircleIcon },
+  { id: "ux_question", shortLabel: "Evaluasi", icon: HelpCircleIcon },
 ];
 
 const CATEGORY_PLACEHOLDERS: Readonly<Record<FeedbackIssueCategory, string>> = {
   bug_report: "Jelaskan masalah & kondisi beban/tumpuan secara singkat...",
   feature_request: "Usulkan fitur baru untuk alur desain struktur...",
   validation_feedback: "Cantumkan kasus uji, nilai IBDS vs SAP2000/Excel, & catatan...",
-  ux_question: "Tulis catatan evaluasi dosen atau pertanyaan sidang...",
+  ux_question: "Tulis catatan evaluasi dosen atau pertanyaan presentasi...",
 };
 
 const FOUR_STEPS_GUIDE = [
   {
     step: "01",
     title: "Pilih Kategori & Tulis Masukan",
-    desc: "Pilih Bug, Saran, Validasi, atau Dosen lalu isi judul singkat dan catatan.",
+    desc: "Pilih Bug, Saran, Validasi, atau Evaluasi lalu isi judul singkat dan catatan.",
   },
   {
     step: "02",
@@ -104,17 +105,19 @@ const fieldClass =
 
 export function GitHubFeedbackComposer({
   validationCases = [],
+  isDeckSingleStage = false,
   onNavigateToSlide,
   className,
 }: GitHubFeedbackComposerProps): ReactElement {
   const [category, setCategory] = useState<FeedbackIssueCategory>("ux_question");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
+  const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
-  const [isGuideOpen, setIsGuideOpen] = useState(false);
+  const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [clientDiagnostics, setClientDiagnostics] =
     useState<FeedbackClientDiagnostics>(DEFAULT_DIAGNOSTICS);
-  const guideDialogRef = useRef<HTMLDialogElement | null>(null);
+  const feedbackDialogRef = useRef<HTMLDialogElement | null>(null);
 
   useEffect(() => {
     const viewport = `${window.innerWidth}x${window.innerHeight}`;
@@ -131,15 +134,15 @@ export function GitHubFeedbackComposer({
   }, []);
 
   useEffect(() => {
-    const dialog = guideDialogRef.current;
+    const dialog = feedbackDialogRef.current;
     if (!dialog) return;
     dialog.setAttribute("closedby", "any");
-    if (isGuideOpen && !dialog.open) dialog.showModal();
-    else if (!isGuideOpen && dialog.open) dialog.close();
-  }, [isGuideOpen]);
+    if (isFeedbackOpen && !dialog.open) dialog.showModal();
+    else if (!isFeedbackOpen && dialog.open) dialog.close();
+  }, [isFeedbackOpen]);
 
   const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>): void => {
-    const dialog = guideDialogRef.current;
+    const dialog = feedbackDialogRef.current;
     if (!dialog || event.target !== dialog) return;
     if (event.clientX === 0 && event.clientY === 0) return;
     const rect = dialog.getBoundingClientRect();
@@ -149,7 +152,7 @@ export function GitHubFeedbackComposer({
       event.clientY < rect.top ||
       event.clientY > rect.bottom
     ) {
-      setIsGuideOpen(false);
+      setIsFeedbackOpen(false);
     }
   };
 
@@ -165,7 +168,7 @@ export function GitHubFeedbackComposer({
           stepsOrContext: "",
           validationCaseCode:
             category === "validation_feedback"
-              ? (validationCases[0]?.code ?? "VAL-CIVEC-01")
+              ? (validationCases[0]?.code ?? "VAL-ARCH-01")
               : undefined,
           includeClientDiagnostics: true,
         },
@@ -178,6 +181,16 @@ export function GitHubFeedbackComposer({
     event.preventDefault();
     if (!title.trim()) return;
     window.open(issuePayload.url, "_blank", "noopener,noreferrer");
+  };
+
+  const handleCopyRepoUrl = async (): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(DIRECT_GITHUB_REPO_URL);
+      setCopiedUrl(true);
+      window.setTimeout(() => setCopiedUrl(false), 2000);
+    } catch {
+      setCopiedUrl(false);
+    }
   };
 
   const handleCopyMarkdown = async (): Promise<void> => {
@@ -194,64 +207,60 @@ export function GitHubFeedbackComposer({
 
   return (
     <div className={cn("w-full", className)}>
-      {/* 1-Viewport High-Impact Climax Split (58% / 42%) */}
-      <div className="grid items-stretch gap-5 lg:grid-cols-[1.38fr_1fr]">
-        {/* LEFT (58%): Climax Keynote Finale → Live Simulator Launch */}
+      {/* 1-Viewport Closing Climax (46%) + Direct GitHub Repository Iframe (54%) */}
+      <div className="grid items-stretch gap-5 lg:grid-cols-[0.92fr_1.08fr]">
+        {/* LEFT (46%): Positive Unambiguous Closing + Live Demo Climax */}
         <div
           data-slide-anim
           className={cn(
             glassPanelClass,
-            "relative flex flex-col justify-between gap-6 overflow-hidden border-cyan-400/35 bg-linear-to-br from-[#071528]/96 via-[#081224]/95 to-[#150e2e]/95 p-6 sm:p-7",
+            "relative flex flex-col justify-between gap-5 overflow-hidden border-cyan-400/35 bg-linear-to-br from-[#071528]/96 via-[#081224]/95 to-[#150e2e]/95 p-5 sm:p-6",
           )}
         >
-          {/* Slow Rotating Blueprint Orbital Ring Behind Content */}
+          {/* Subtle Rotating Blueprint Orbital Rings */}
           <div
             aria-hidden="true"
-            className="erzysh-spin-slow pointer-events-none absolute -right-24 -bottom-24 size-80 rounded-full border border-dashed border-cyan-400/20"
+            className="erzysh-spin-slow pointer-events-none absolute -right-24 -bottom-24 size-72 rounded-full border border-dashed border-cyan-400/20"
           />
           <div
             aria-hidden="true"
-            className="erzysh-spin-slow pointer-events-none absolute -right-12 -bottom-12 size-56 rounded-full border border-violet-400/20"
+            className="erzysh-spin-slow pointer-events-none absolute -right-12 -bottom-12 size-52 rounded-full border border-violet-400/20"
             style={{ animationDirection: "reverse" }}
           />
 
-          <div className="relative z-10 space-y-4">
+          <div className="relative z-10 space-y-3.5">
             <div className="flex flex-wrap items-center gap-2">
               <Badge
                 variant="outline"
-                className="border-emerald-400/45 bg-emerald-500/12 font-mono text-[10px] font-bold text-emerald-200"
+                className="h-auto border-emerald-400/45 bg-emerald-500/12 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200"
               >
-                <AwardIcon className="mr-1 size-3 text-emerald-300" aria-hidden="true" />
-                PENUTUP OPENING DECK · LANJUT LIVE DEMO
+                <ShieldCheckIcon className="mr-1 size-3 text-emerald-300" aria-hidden="true" />
+                <span>AKURASI BAJA ≥ 99,45% (GALAT ≤ 0,55%) · v{APP_VERSION}</span>
               </Badge>
-              <span className="font-mono text-[10px] text-slate-400">
-                v{APP_VERSION} · WASM v{WASM_VERSION}
-              </span>
             </div>
 
             {/* Giant 3-Line Display Punchline */}
-            <h3 className="text-3xl font-black tracking-tight text-white sm:text-4xl lg:text-[2.65rem] lg:leading-[1.08]">
-              <span className="block">Validasi 0,00%.</span>
-              <span className="block">100% Lokal di Browser.</span>
+            <h3 className="text-2xl font-black tracking-tight text-white sm:text-3xl lg:text-[2.1rem] lg:leading-[1.12]">
+              <span className="block">Tervalidasi SAP2000 &amp; Excel.</span>
+              <span className="block">100% Berjalan Lokal di Browser.</span>
               <span className="erzysh-gradient-text block bg-linear-to-r from-cyan-300 via-sky-400 to-violet-400 bg-clip-text text-transparent">
-                Siap Demonstrasi Langsung.
+                Siap Demonstrasi Aplikasi.
               </span>
             </h3>
 
-            <p className="max-w-lg text-xs leading-relaxed text-slate-300 sm:text-sm">
+            <p className="max-w-md text-xs leading-relaxed text-slate-300 sm:text-[13px]">
               Rizqi Lasheva Purnama Putra (
-              <span className="font-mono text-cyan-300">@Rilaptra</span>) · Teknik Sipil{" "}
-              {CIVEC_PROJECT_IDENTITY.university} ·{" "}
-              <strong className="text-emerald-300">{CIVEC_PROJECT_IDENTITY.bridgeName}</strong>.
+              <span className="font-mono text-cyan-300">Erzy.sh / @Rilaptra</span>) — Teknik Sipil
+              Universitas Tidar · Rust WASM v{WASM_VERSION} &amp; SNI 1729:2020.
             </p>
           </div>
 
-          {/* Giant Shimmering Primary Demo Launch CTA + Secondary Actions */}
-          <div className="no-print relative z-10 space-y-3 pt-2">
+          {/* Primary Shimmering CTA + Crisp Secondary Actions */}
+          <div className="no-print relative z-10 space-y-3 pt-1">
             <Button
               asChild
               size="lg"
-              className="erzysh-cta-sheen h-12 w-full cursor-pointer bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 px-6 text-sm font-black text-slate-950 shadow-xl shadow-cyan-500/30 transition-all hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98] sm:w-auto"
+              className="erzysh-cta-sheen h-11 w-full cursor-pointer bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 px-5 text-sm font-black text-slate-950 shadow-xl shadow-cyan-500/30 transition-all hover:-translate-y-0.5 hover:brightness-110 active:scale-[0.98]"
             >
               <Link href="/simulator?mode=steel-mode-a" prefetch={false}>
                 <RocketIcon className="size-4" aria-hidden="true" />
@@ -267,243 +276,332 @@ export function GitHubFeedbackComposer({
                   size="sm"
                   variant="outline"
                   onClick={() => onNavigateToSlide(1)}
-                  className="erzysh-interactive-card h-8 border-cyan-500/30 bg-[#060d19]/90 px-3 text-xs text-cyan-200"
+                  className="erzysh-interactive-card h-8 border-cyan-500/30 bg-[#060d19]/90 px-2.5 text-[11px] text-cyan-200"
                 >
                   <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
                   <span>Kembali ke Slide 01</span>
                 </Button>
               ) : null}
+
               <Button
                 asChild
                 size="sm"
                 variant="outline"
-                className="erzysh-interactive-card h-8 border-slate-700 bg-[#060d19]/90 px-3 text-xs text-slate-200"
+                className="erzysh-interactive-card h-8 border-slate-700 bg-[#060d19]/90 px-2.5 text-[11px] text-slate-200"
               >
                 <a href="/presentation/manual/Panduan_01_IBDS.pdf" download>
                   <DownloadIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
                   <span>Manual PDF</span>
                 </a>
               </Button>
+
+              <Button
+                type="button"
+                size="sm"
+                variant="outline"
+                onClick={() => setIsFeedbackOpen(true)}
+                className="erzysh-interactive-card h-8 border-violet-400/40 bg-violet-500/12 px-2.5 text-[11px] font-semibold text-violet-200 hover:bg-violet-500/20"
+              >
+                <MessageSquarePlusIcon className="size-3.5 text-violet-300" aria-hidden="true" />
+                <span>Kotak Masukan GitHub Issues ↗</span>
+              </Button>
             </div>
           </div>
         </div>
 
-        {/* RIGHT (42%): Compact Kotak Masukan Cepat (GitHub Issues) */}
-        <form
+        {/* RIGHT (54%): Direct GitHub Repository Iframe */}
+        <div
           data-slide-anim
-          onSubmit={handleSubmit}
           className={cn(
             glassPanelClass,
-            "flex flex-col justify-between gap-3.5 border-cyan-500/25 p-5",
+            "flex flex-col overflow-hidden border-cyan-500/25 shadow-2xl shadow-black/40",
           )}
         >
-          <div className="space-y-3">
-            <div className="flex items-center justify-between gap-2 border-b border-cyan-500/15 pb-2.5">
-              <div>
-                <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-300">
-                  EVALUASI &amp; MASUKAN CEPAT
-                </p>
-                <h4 className="text-sm font-bold text-white">Kotak Masukan GitHub Issues</h4>
+          {/* Sleek 1-Line Browser Chrome Bar */}
+          <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#081224]/95 px-3 py-2">
+            <div className="flex min-w-0 flex-1 items-center gap-2">
+              <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
+                <span className="size-2.5 rounded-full bg-red-500/70" />
+                <span className="size-2.5 rounded-full bg-amber-400/70" />
+                <span className="size-2.5 rounded-full bg-emerald-400/70" />
               </div>
+
+              <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-cyan-500/20 bg-[#050b16] px-2.5 py-1">
+                <GitBranchIcon className="size-3 shrink-0 text-cyan-400" aria-hidden="true" />
+                <span className="truncate font-mono text-[11px] text-slate-200">
+                  {DIRECT_GITHUB_REPO_URL}
+                </span>
+              </div>
+            </div>
+
+            <div className="flex shrink-0 items-center gap-1.5">
               <Button
                 type="button"
                 variant="outline"
                 size="sm"
-                onClick={() => setIsGuideOpen(true)}
-                className="erzysh-interactive-card no-print h-7 border-cyan-400/35 bg-cyan-500/10 px-2 text-[10px] font-semibold text-cyan-200"
+                onClick={() => void handleCopyRepoUrl()}
+                className="h-7 cursor-pointer border-cyan-500/25 bg-[#060d19] px-2 text-[11px] text-slate-200 hover:border-cyan-400/60"
               >
-                <span>Panduan 4 Langkah</span>
-                <ArrowUpRightIcon className="size-3" aria-hidden="true" />
+                {copiedUrl ? (
+                  <CheckIcon className="size-3 text-emerald-400" aria-hidden="true" />
+                ) : (
+                  <CopyIcon className="size-3 text-cyan-400" aria-hidden="true" />
+                )}
+                <span>{copiedUrl ? "Disalin!" : "Salin URL"}</span>
+              </Button>
+
+              <Button
+                asChild
+                size="sm"
+                className="h-7 cursor-pointer bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 px-2.5 text-[11px] font-bold text-slate-950 hover:brightness-110"
+              >
+                <a href={DIRECT_GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
+                  <span>Buka di Tab Baru ↗</span>
+                </a>
               </Button>
             </div>
-
-            {/* 4 Category Pills */}
-            <fieldset>
-              <legend className="sr-only">Pilih Kategori Masukan</legend>
-              <div className="grid grid-cols-4 gap-1.5">
-                {CATEGORY_PILLS.map((pill) => {
-                  const Icon = pill.icon;
-                  const isSelected = pill.id === category;
-                  return (
-                    <button
-                      key={pill.id}
-                      type="button"
-                      onClick={() => setCategory(pill.id)}
-                      aria-pressed={isSelected}
-                      className={cn(
-                        "erzysh-interactive-card flex flex-col items-center justify-center gap-1 rounded-lg border py-2 text-[11px] font-semibold focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
-                        isSelected
-                          ? "border-cyan-400/75 bg-cyan-500/18 text-white"
-                          : "border-cyan-500/15 bg-[#060d19]/80 text-slate-300",
-                      )}
-                    >
-                      <Icon
-                        className={cn("size-3.5", isSelected ? "text-cyan-300" : "text-slate-400")}
-                        aria-hidden="true"
-                      />
-                      <span>{pill.shortLabel}</span>
-                    </button>
-                  );
-                })}
-              </div>
-            </fieldset>
-
-            {/* Title Input */}
-            <div className="space-y-1">
-              <label htmlFor="feedback-title" className="text-[11px] font-semibold text-slate-200">
-                Judul Singkat *
-              </label>
-              <div className="flex items-center gap-1.5">
-                <span className="shrink-0 rounded border border-cyan-500/25 bg-cyan-500/10 px-2 py-2 font-mono text-[10px] font-bold text-cyan-300">
-                  {activeCategoryMeta.titlePrefix}
-                </span>
-                <input
-                  id="feedback-title"
-                  type="text"
-                  required
-                  maxLength={MAX_TITLE_LENGTH}
-                  value={title}
-                  onChange={(e) => setTitle(e.target.value)}
-                  placeholder="Mis. Catatan evaluasi dosen / uji profil..."
-                  className={fieldClass}
-                />
-              </div>
-            </div>
-
-            {/* Short Note */}
-            <label className="block space-y-1">
-              <span className="text-[11px] font-semibold text-slate-200">Catatan Singkat</span>
-              <textarea
-                rows={3}
-                value={description}
-                onChange={(e) => setDescription(e.target.value)}
-                placeholder={CATEGORY_PLACEHOLDERS[category]}
-                className={fieldClass}
-              />
-            </label>
-
-            {issuePayload.isTruncated ? (
-              <div
-                role="alert"
-                className="flex items-start gap-2 rounded-md border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 text-[10px] text-amber-200"
-              >
-                <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                <span>
-                  Teks mendekati batas URL ({MAX_ISSUE_URL_LENGTH} karakter) — gunakan Salin
-                  Markdown.
-                </span>
-              </div>
-            ) : null}
           </div>
 
-          <div className="no-print flex flex-wrap items-center justify-between gap-2 border-t border-cyan-500/15 pt-3">
-            <Button
-              type="button"
-              variant="outline"
-              size="sm"
-              onClick={() => void handleCopyMarkdown()}
-              className="h-8 cursor-pointer border-cyan-500/25 bg-[#060d19] px-2.5 text-[11px] text-slate-200 hover:border-cyan-400/60"
-            >
-              {copiedMarkdown ? (
-                <CheckIcon className="size-3.5 text-emerald-400" aria-hidden="true" />
-              ) : (
-                <CopyIcon className="size-3.5" aria-hidden="true" />
-              )}
-              <span>{copiedMarkdown ? "Disalin!" : "Salin MD"}</span>
-            </Button>
-
-            <Button
-              type="submit"
-              disabled={!title.trim()}
-              size="sm"
-              className="erzysh-interactive-card h-8 bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 px-3.5 text-xs font-bold text-slate-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
-            >
-              <SendIcon className="size-3.5" aria-hidden="true" />
-              <span>Kirim ke GitHub Issues</span>
-              <ExternalLinkIcon className="size-3" aria-hidden="true" />
-            </Button>
+          {/* Direct GitHub Iframe */}
+          <div
+            className={cn(
+              "no-print relative flex-1 bg-[#0d1117]",
+              isDeckSingleStage
+                ? "min-h-[340px] lg:min-h-[375px]"
+                : "min-h-[400px] sm:min-h-[430px]",
+            )}
+          >
+            <iframe
+              src={DIRECT_GITHUB_REPO_URL}
+              title="GitHub Repository Rilaptra/erzysh-IBDS"
+              className="h-full w-full border-0 bg-[#0d1117]"
+              loading="lazy"
+              referrerPolicy="no-referrer"
+            />
           </div>
-        </form>
+
+          {/* Polite 1-Line X-Frame-Options Notice */}
+          <div className="no-print flex items-start gap-2 border-t border-cyan-500/15 bg-[#060d19]/95 px-3 py-2 text-[11px] leading-snug text-slate-400">
+            <InfoIcon className="mt-0.5 size-3.5 shrink-0 text-cyan-400" aria-hidden="true" />
+            <p>
+              Catatan: GitHub menerapkan kebijakan keamanan{" "}
+              <code className="font-mono text-cyan-300">X-Frame-Options: DENY</code> pada sebagian
+              browser — klik <strong className="text-slate-200">Buka di Tab Baru ↗</strong> apabila
+              pratinjau langsung diblokir browser.
+            </p>
+          </div>
+
+          {/* Print Summary */}
+          <div className="print-only hidden p-4 text-slate-900">
+            <p className="text-xs font-bold uppercase">Repositori Open-Source GitHub</p>
+            <p className="mt-1 font-mono text-sm font-bold">{DIRECT_GITHUB_REPO_URL}</p>
+            <p className="mt-1 text-xs">
+              Rilaptra/erzysh-IBDS · MIT License · App v{APP_VERSION} · Rust WASM v{WASM_VERSION}
+            </p>
+          </div>
+        </div>
       </div>
 
-      {/* Native <dialog> Modal: Panduan 4 Langkah Ramah Non-GitHub */}
+      {/* Native <dialog> Modal: Kotak Masukan GitHub Issues + Panduan 4 Langkah */}
       <dialog
-        ref={guideDialogRef}
-        aria-labelledby="feedback-guide-dialog-title"
+        ref={feedbackDialogRef}
+        aria-labelledby="feedback-composer-dialog-title"
         onCancel={(event) => {
           event.preventDefault();
-          setIsGuideOpen(false);
+          setIsFeedbackOpen(false);
         }}
-        onClose={() => setIsGuideOpen(false)}
+        onClose={() => setIsFeedbackOpen(false)}
         onClick={handleBackdropClick}
         className="erzysh-native-dialog no-print"
       >
         <div
           className={cn(
             glassPanelClass,
-            "w-[min(94vw,44rem)] border-cyan-400/30 bg-[#060f1e]/97 p-4 shadow-2xl sm:p-6",
+            "w-[min(94vw,56rem)] border-cyan-400/30 bg-[#060f1e]/97 p-4 shadow-2xl sm:p-6",
           )}
         >
           <div className="flex items-center justify-between border-b border-cyan-500/20 pb-3">
             <div>
               <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-300">
-                PANDUAN 4 LANGKAH (RAMAH NON-GITHUB)
+                EVALUASI &amp; MASUKAN TERSTRUKTUR · GITHUB ISSUES
               </p>
-              <h3 id="feedback-guide-dialog-title" className="text-base font-bold text-white">
-                Cara Mengirim Masukan &amp; Evaluasi via GitHub Issues
+              <h3 id="feedback-composer-dialog-title" className="text-base font-bold text-white">
+                Kotak Masukan GitHub Issues &amp; Panduan 4 Langkah
               </h3>
             </div>
             <Button
               type="button"
               variant="ghost"
               size="sm"
-              onClick={() => setIsGuideOpen(false)}
-              aria-label="Tutup panduan GitHub Issues"
+              onClick={() => setIsFeedbackOpen(false)}
+              aria-label="Tutup kotak masukan GitHub Issues"
               className="cursor-pointer"
             >
               <XIcon className="size-4" aria-hidden="true" />
             </Button>
           </div>
 
-          <ol className="mt-4 space-y-2.5">
-            {FOUR_STEPS_GUIDE.map((item) => (
-              <li
-                key={item.step}
-                className="flex gap-3 rounded-lg border border-cyan-500/15 bg-[#060d19]/85 p-3"
-              >
-                <span className="flex size-6 shrink-0 items-center justify-center rounded-full border border-cyan-400/40 bg-cyan-500/15 font-mono text-[10px] font-bold text-cyan-300">
-                  {item.step}
-                </span>
-                <div className="space-y-0.5">
-                  <p className="text-xs font-semibold text-slate-100">{item.title}</p>
-                  <p className="text-[11px] leading-relaxed text-slate-400">{item.desc}</p>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <div className="mt-4 grid max-h-[72dvh] gap-5 overflow-y-auto pr-1 lg:grid-cols-[1.15fr_0.85fr]">
+            {/* Compact 4-Category Feedback Composer Form */}
+            <form onSubmit={handleSubmit} className="flex flex-col justify-between gap-3.5">
+              <div className="space-y-3">
+                <fieldset>
+                  <legend className="mb-1.5 text-[11px] font-semibold text-slate-200">
+                    Pilih Kategori Masukan
+                  </legend>
+                  <div className="grid grid-cols-4 gap-1.5">
+                    {CATEGORY_PILLS.map((pill) => {
+                      const Icon = pill.icon;
+                      const isSelected = pill.id === category;
+                      return (
+                        <button
+                          key={pill.id}
+                          type="button"
+                          onClick={() => setCategory(pill.id)}
+                          aria-pressed={isSelected}
+                          className={cn(
+                            "erzysh-interactive-card flex flex-col items-center justify-center gap-1 rounded-lg border py-2 text-[11px] font-semibold focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+                            isSelected
+                              ? "border-cyan-400/75 bg-cyan-500/18 text-white"
+                              : "border-cyan-500/15 bg-[#060d19]/80 text-slate-300",
+                          )}
+                        >
+                          <Icon
+                            className={cn(
+                              "size-3.5",
+                              isSelected ? "text-cyan-300" : "text-slate-400",
+                            )}
+                            aria-hidden="true"
+                          />
+                          <span>{pill.shortLabel}</span>
+                        </button>
+                      );
+                    })}
+                  </div>
+                </fieldset>
 
-          <div className="mt-4 flex flex-wrap items-center justify-between gap-2 border-t border-cyan-500/15 pt-3">
-            <Button
-              asChild
-              variant="outline"
-              size="sm"
-              className="cursor-pointer border-cyan-500/30 bg-[#060d19] text-xs text-slate-200"
-            >
-              <a href={`${GITHUB_REPO_URL}/issues`} target="_blank" rel="noopener noreferrer">
-                <span>Lihat Daftar Issues</span>
-                <ExternalLinkIcon className="size-3" aria-hidden="true" />
-              </a>
-            </Button>
-            <Button
-              asChild
-              variant="ghost"
-              size="sm"
-              className="cursor-pointer text-xs text-cyan-300 hover:text-cyan-200"
-            >
-              <a href="https://github.com/signup" target="_blank" rel="noopener noreferrer">
-                <span>Daftar GitHub Gratis ↗</span>
-              </a>
-            </Button>
+                <div className="space-y-1">
+                  <label
+                    htmlFor="feedback-title"
+                    className="text-[11px] font-semibold text-slate-200"
+                  >
+                    Judul Singkat *
+                  </label>
+                  <div className="flex items-center gap-1.5">
+                    <span className="shrink-0 rounded border border-cyan-500/25 bg-cyan-500/10 px-2 py-2 font-mono text-[10px] font-bold text-cyan-300">
+                      {activeCategoryMeta.titlePrefix}
+                    </span>
+                    <input
+                      id="feedback-title"
+                      type="text"
+                      required
+                      maxLength={MAX_TITLE_LENGTH}
+                      value={title}
+                      onChange={(e) => setTitle(e.target.value)}
+                      placeholder="Mis. Catatan evaluasi dosen / uji profil..."
+                      className={fieldClass}
+                    />
+                  </div>
+                </div>
+
+                <label className="block space-y-1">
+                  <span className="text-[11px] font-semibold text-slate-200">Catatan Singkat</span>
+                  <textarea
+                    rows={4}
+                    value={description}
+                    onChange={(e) => setDescription(e.target.value)}
+                    placeholder={CATEGORY_PLACEHOLDERS[category]}
+                    className={fieldClass}
+                  />
+                </label>
+
+                {issuePayload.isTruncated ? (
+                  <div
+                    role="alert"
+                    className="flex items-start gap-2 rounded-md border border-amber-400/40 bg-amber-500/10 px-2.5 py-1.5 text-[10px] text-amber-200"
+                  >
+                    <AlertTriangleIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
+                    <span>
+                      Teks mendekati batas URL ({MAX_ISSUE_URL_LENGTH} karakter) — gunakan Salin
+                      Markdown.
+                    </span>
+                  </div>
+                ) : null}
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cyan-500/15 pt-3">
+                <Button
+                  type="button"
+                  variant="outline"
+                  size="sm"
+                  onClick={() => void handleCopyMarkdown()}
+                  className="h-8 cursor-pointer border-cyan-500/25 bg-[#060d19] px-2.5 text-[11px] text-slate-200 hover:border-cyan-400/60"
+                >
+                  {copiedMarkdown ? (
+                    <CheckIcon className="size-3.5 text-emerald-400" aria-hidden="true" />
+                  ) : (
+                    <CopyIcon className="size-3.5" aria-hidden="true" />
+                  )}
+                  <span>{copiedMarkdown ? "Disalin!" : "Salin MD"}</span>
+                </Button>
+
+                <Button
+                  type="submit"
+                  disabled={!title.trim()}
+                  size="sm"
+                  className="erzysh-interactive-card h-8 bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 px-3.5 text-xs font-bold text-slate-950 hover:brightness-110 disabled:cursor-not-allowed disabled:opacity-50"
+                >
+                  <SendIcon className="size-3.5" aria-hidden="true" />
+                  <span>Kirim ke GitHub Issues</span>
+                  <ExternalLinkIcon className="size-3" aria-hidden="true" />
+                </Button>
+              </div>
+            </form>
+
+            {/* 4-Step Guide */}
+            <div className="flex flex-col justify-between gap-3 rounded-xl border border-cyan-500/15 bg-[#050b16]/85 p-3.5">
+              <div>
+                <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-300">
+                  PANDUAN 4 LANGKAH (RAMAH NON-GITHUB)
+                </p>
+                <ol className="mt-2.5 space-y-2">
+                  {FOUR_STEPS_GUIDE.map((item) => (
+                    <li
+                      key={item.step}
+                      className="flex gap-2.5 rounded-lg border border-cyan-500/12 bg-[#071122]/85 p-2.5"
+                    >
+                      <span className="flex size-5 shrink-0 items-center justify-center rounded-full border border-cyan-400/40 bg-cyan-500/15 font-mono text-[10px] font-bold text-cyan-300">
+                        {item.step}
+                      </span>
+                      <div className="space-y-0.5">
+                        <p className="text-[11px] font-semibold text-slate-100">{item.title}</p>
+                        <p className="text-[10px] leading-snug text-slate-400">{item.desc}</p>
+                      </div>
+                    </li>
+                  ))}
+                </ol>
+              </div>
+
+              <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cyan-500/15 pt-2.5">
+                <a
+                  href={`${DIRECT_GITHUB_REPO_URL}/issues`}
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="inline-flex items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200"
+                >
+                  <span>Lihat Daftar Issues</span>
+                  <ExternalLinkIcon className="size-3" aria-hidden="true" />
+                </a>
+                <a
+                  href="https://github.com/signup"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="text-[11px] text-slate-400 hover:text-slate-200"
+                >
+                  Daftar GitHub Gratis ↗
+                </a>
+              </div>
+            </div>
           </div>
         </div>
       </dialog>

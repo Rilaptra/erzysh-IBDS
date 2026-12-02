@@ -17,20 +17,11 @@ import { useCallback, useEffect, useRef, useState } from "react";
 
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
 import { AppIdentityAndFeaturesSection } from "@/components/presentation/AppIdentityAndFeaturesSection";
-import { DevelopmentProcessTimeline } from "@/components/presentation/DevelopmentProcessTimeline";
-import { ExactCalculationWalkthrough } from "@/components/presentation/ExactCalculationWalkthrough";
 import { GitHubFeedbackComposer } from "@/components/presentation/GitHubFeedbackComposer";
-import { GitHubIframePreviewSection } from "@/components/presentation/GitHubIframePreviewSection";
 import { HeroExecutiveSection } from "@/components/presentation/HeroExecutiveSection";
-import { IndependentScreenshotStudio } from "@/components/presentation/IndependentScreenshotStudio";
-import { InteractiveManualSection } from "@/components/presentation/InteractiveManualSection";
 import { LiveDemoSandboxSection } from "@/components/presentation/LiveDemoSandboxSection";
 import { PresentationDeckHud } from "@/components/presentation/PresentationDeckHud";
 import { PresentationHeader } from "@/components/presentation/PresentationHeader";
-import { PurposeAndObjectivesSection } from "@/components/presentation/PurposeAndObjectivesSection";
-import { QualityAttributesSection } from "@/components/presentation/QualityAttributesSection";
-import { ShippedUpdatesSection } from "@/components/presentation/ShippedUpdatesSection";
-import { TargetUsersSection } from "@/components/presentation/TargetUsersSection";
 import { ValidationProofSection } from "@/components/presentation/ValidationProofSection";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
@@ -60,14 +51,16 @@ export interface PresentationShellProps {
   readonly seedValidationCards?: readonly ValidationCaseCard[];
 }
 
+const TOTAL_SLIDES_PADDED = String(TOTAL_PRESENTATION_SLIDES).padStart(2, "0");
+
 const KEYBOARD_SHORTCUTS = [
   { keys: "→ / PageDown", desc: "Pindah ke slide berikutnya (Mode Slide Deck)" },
   { keys: "← / PageUp", desc: "Pindah ke slide sebelumnya (Mode Slide Deck)" },
   { keys: "Space", desc: "Slide berikutnya di Deck Mode (di luar tombol/input)" },
-  { keys: "Home / End", desc: "Lompat ke Slide 01 atau Slide 12" },
+  { keys: "Home / End", desc: `Lompat ke Slide 01 atau Slide ${TOTAL_SLIDES_PADDED}` },
   { keys: "D", desc: "Beralih antara Mode Scroll dan Mode Slide Deck" },
   { keys: "F", desc: "Masuk Mode Slide Deck + Layar Penuh (Fullscreen)" },
-  { keys: "G", desc: "Buka Grid Ikhtisar 12 Slide (Scroll & Deck)" },
+  { keys: "G", desc: `Buka Grid Ikhtisar ${TOTAL_PRESENTATION_SLIDES} Slide (Scroll & Deck)` },
   { keys: "P", desc: "Jeda / Putar semua animasi latar & 3D (WCAG 2.2.2)" },
   { keys: "?", desc: "Buka / tutup panduan pintasan keyboard" },
   { keys: "Esc", desc: "Tutup dialog aktif atau keluar dari Layar Penuh" },
@@ -117,7 +110,7 @@ function DeckSwissHeader({
           </span>
         ) : null}
         <span className="shrink-0 font-bold text-cyan-300 tabular-nums">
-          {chapter.code} / {TOTAL_PRESENTATION_SLIDES}
+          {chapter.code} / {TOTAL_SLIDES_PADDED}
         </span>
       </div>
       {showCompactTitle ? (
@@ -149,7 +142,7 @@ function ChapterHeading({
           variant="outline"
           className="border-cyan-400/35 bg-cyan-500/12 font-mono text-[10px] font-bold text-cyan-300"
         >
-          SLIDE {chapter.code} / {TOTAL_PRESENTATION_SLIDES}
+          SLIDE {chapter.code} / {TOTAL_SLIDES_PADDED}
         </Badge>
         {chapter.focusBadge ? (
           <Badge
@@ -170,73 +163,6 @@ function ChapterHeading({
   );
 }
 
-interface Slide08CombinedProps {
-  readonly releases: readonly ChangelogRelease[];
-  readonly motionPaused: boolean;
-  readonly isDeckSingleStage: boolean;
-}
-
-function Slide08ProcessAndUpdates({
-  releases,
-  motionPaused,
-  isDeckSingleStage,
-}: Slide08CombinedProps): ReactElement {
-  return (
-    <div className={cn("flex flex-col", isDeckSingleStage ? "gap-3.5" : "gap-5")}>
-      <DevelopmentProcessTimeline
-        motionPaused={motionPaused}
-        isDeckSingleStage={isDeckSingleStage}
-      />
-      <ShippedUpdatesSection
-        releases={releases}
-        defaultVisibleCount={isDeckSingleStage ? 3 : 6}
-        isDeckSingleStage={isDeckSingleStage}
-      />
-    </div>
-  );
-}
-
-interface Slide10CombinedProps {
-  readonly isMobileLite: boolean;
-  readonly motionPaused: boolean;
-  readonly isDeckSingleStage: boolean;
-  readonly onNavigateToSlide: (slideNumber: number) => void;
-  readonly onStartDeckMode: (slideNumber?: number) => void;
-}
-
-function Slide10UsersAndQuality({
-  isMobileLite,
-  motionPaused,
-  isDeckSingleStage,
-  onNavigateToSlide,
-  onStartDeckMode,
-}: Slide10CombinedProps): ReactElement {
-  if (isDeckSingleStage) {
-    return (
-      <QualityAttributesSection
-        isMobileLite={isMobileLite}
-        motionPaused={motionPaused}
-        isDeckSingleStage
-        onNavigateToSlide={onNavigateToSlide}
-        onStartDeckMode={onStartDeckMode}
-      />
-    );
-  }
-
-  return (
-    <div className="space-y-5">
-      <QualityAttributesSection
-        isMobileLite={isMobileLite}
-        motionPaused={motionPaused}
-        isDeckSingleStage={false}
-        onNavigateToSlide={onNavigateToSlide}
-        onStartDeckMode={onStartDeckMode}
-      />
-      <TargetUsersSection onNavigateToSlide={onNavigateToSlide} onStartDeckMode={onStartDeckMode} />
-    </div>
-  );
-}
-
 export function PresentationShell({
   releases,
   calculationSources,
@@ -250,8 +176,6 @@ export function PresentationShell({
   const shortcutsDialogRef = useRef<HTMLDialogElement | null>(null);
   const slideDirectionRef = useRef<"forward" | "backward">("forward");
   const initialScrollHandledRef = useRef(false);
-
-  const isCleanPresenterMode = searchParams.get("presenter") === "clean";
 
   const [viewMode, setViewMode] = useState<PresentationViewMode>(() =>
     parseViewFromParams(searchParams),
@@ -323,7 +247,7 @@ export function PresentationShell({
     return () => mobileQuery.removeEventListener("change", syncMobile);
   }, []);
 
-  // Print Mode Fix: Printing from Deck Mode switches to full 12-slide print view seamlessly
+  // Print Mode Fix: Printing from Deck Mode switches to full 5-slide print view seamlessly
   useEffect(() => {
     const onBeforePrint = (): void => setIsPrinting(true);
     const onAfterPrint = (): void => setIsPrinting(false);
@@ -712,104 +636,42 @@ export function PresentationShell({
             />
           </>
         );
-      case "slide-02-identity-scope":
+      case "slide-02-scope-morph":
         return (
           <>
             <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
             <AppIdentityAndFeaturesSection
+              changelogReleases={releases}
               motionPaused={motionPaused}
               isDeckSingleStage={isDeckSingleStage}
             />
           </>
         );
-      case "slide-03-purpose-workflow":
+      case "slide-03-live-demo":
         return (
           <>
-            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
-            <PurposeAndObjectivesSection
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} showDeckTitle />
+            <LiveDemoSandboxSection
               motionPaused={motionPaused}
+              isMobileLite={isMobileLite}
               isDeckSingleStage={isDeckSingleStage}
             />
           </>
         );
-      case "slide-04-live-demo":
-        return (
-          <>
-            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} showDeckTitle />
-            <LiveDemoSandboxSection motionPaused={motionPaused} isMobileLite={isMobileLite} />
-          </>
-        );
-      case "slide-05-exact-calc":
-        return (
-          <>
-            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} showDeckTitle />
-            <ExactCalculationWalkthrough
-              steps={workedCalculationSteps}
-              motionPaused={motionPaused}
-            />
-          </>
-        );
-      case "slide-06-validation-data":
+      case "slide-04-validation":
         return (
           <>
             <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} showDeckTitle />
             <ValidationProofSection
               renderedSources={calculationSources}
               initialCards={seedValidationCards}
-              isCleanPresenterMode={isCleanPresenterMode}
-              onJumpToEvidenceStudio={() => handleJumpToSlide(7)}
-            />
-          </>
-        );
-      case "slide-07-evidence-studio":
-        return (
-          <>
-            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} showDeckTitle />
-            <IndependentScreenshotStudio isMobileLite={isMobileLite} />
-          </>
-        );
-      case "slide-08-process-updates":
-        return (
-          <>
-            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
-            <Slide08ProcessAndUpdates
-              releases={releases}
-              motionPaused={motionPaused}
-              isDeckSingleStage={isDeckSingleStage}
-            />
-          </>
-        );
-      case "slide-09-manual-tutorial":
-        return (
-          <>
-            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
-            <InteractiveManualSection
-              motionPaused={motionPaused}
-              isDeckSingleStage={isDeckSingleStage}
-            />
-          </>
-        );
-      case "slide-10-users-quality":
-        return (
-          <>
-            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
-            <Slide10UsersAndQuality
+              workedSteps={workedCalculationSteps}
               isMobileLite={isMobileLite}
               motionPaused={motionPaused}
-              isDeckSingleStage={isDeckSingleStage}
-              onNavigateToSlide={handleJumpToSlide}
-              onStartDeckMode={(slide) => handleChangeViewMode("deck", slide ?? 1)}
             />
           </>
         );
-      case "slide-11-github-preview":
-        return (
-          <>
-            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
-            <GitHubIframePreviewSection isDeckSingleStage={isDeckSingleStage} />
-          </>
-        );
-      case "slide-12-feedback-closing":
+      case "slide-05-closing-demo":
         return (
           <>
             <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
@@ -1001,9 +863,9 @@ export function PresentationShell({
                 : "xl:grid xl:grid-cols-[248px_minmax(0,1fr)] xl:items-start xl:gap-8",
             )}
           >
-            {/* Collapsible Desktop Left Chapter Rail (01–12) */}
+            {/* Collapsible Desktop Left Chapter Rail (01–05) */}
             <aside
-              aria-label="Daftar 12 slide presentasi"
+              aria-label={`Daftar ${TOTAL_PRESENTATION_SLIDES} slide presentasi`}
               className={cn(
                 glassPanelClass,
                 "no-print sticky top-20 hidden max-h-[calc(100dvh-6.5rem)] overflow-y-auto p-2.5 transition-all xl:block",
@@ -1105,7 +967,7 @@ export function PresentationShell({
                 className="flex cursor-pointer items-center gap-1.5 rounded px-2 py-0.5 text-[11px] text-slate-200"
               >
                 <span className="font-mono font-bold text-cyan-300 tabular-nums">
-                  {activeChapter.code}/{TOTAL_PRESENTATION_SLIDES}
+                  {activeChapter.code}/{TOTAL_SLIDES_PADDED}
                 </span>
                 <span className="max-w-36 truncate">{activeChapter.shortTitle}</span>
               </button>

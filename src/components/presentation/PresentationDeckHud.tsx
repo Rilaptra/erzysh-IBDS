@@ -55,6 +55,7 @@ export function PresentationDeckHud({
 }: PresentationDeckHudProps): ReactElement {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const currentChapter = getChapterBySlideNumber(activeSlide);
+  const totalSlidesLabel = String(TOTAL_PRESENTATION_SLIDES).padStart(2, "0");
 
   useEffect(() => {
     const dialog = dialogRef.current;
@@ -90,11 +91,11 @@ export function PresentationDeckHud({
           className="no-print relative z-30 shrink-0 border-t border-cyan-500/18 bg-[#050b16]/94 px-3 py-1.5 backdrop-blur-md sm:px-6"
         >
           <div className="mx-auto flex max-w-6xl flex-col gap-1.5">
-            {/* 12-Segment Clickable Progress Strip */}
+            {/* 5-Segment Clickable Progress Strip */}
             <div
-              className="flex w-full items-center gap-1"
+              className="flex w-full items-center gap-1.5"
               role="group"
-              aria-label="Indikator progres 12 slide"
+              aria-label={`Indikator progres ${TOTAL_PRESENTATION_SLIDES} slide`}
             >
               {PRESENTATION_CHAPTERS.map((chapter) => {
                 const isCurrent = chapter.slideNumber === activeSlide;
@@ -140,10 +141,10 @@ export function PresentationDeckHud({
                   type="button"
                   onClick={() => onToggleJump(true)}
                   className="flex cursor-pointer items-center gap-2 rounded-md border border-cyan-500/25 bg-[#060d19]/90 px-2.5 py-1 text-xs transition-all hover:border-cyan-400/65 hover:bg-cyan-500/10 active:scale-[0.97]"
-                  title="Buka Grid Ikhtisar 12 Slide (G)"
+                  title={`Buka Grid Ikhtisar ${TOTAL_PRESENTATION_SLIDES} Slide (G)`}
                 >
                   <span className="font-mono font-bold text-cyan-300 tabular-nums">
-                    {String(activeSlide).padStart(2, "0")} / {TOTAL_PRESENTATION_SLIDES}
+                    {String(activeSlide).padStart(2, "0")} / {totalSlidesLabel}
                   </span>
                   <span className="hidden text-slate-600 sm:inline">•</span>
                   <span className="hidden max-w-44 truncate text-slate-200 sm:inline">
@@ -222,7 +223,7 @@ export function PresentationDeckHud({
         </footer>
       ) : null}
 
-      {/* 12-Slide Visual Overview Grid Dialog (Works in BOTH Scroll & Deck Modes) */}
+      {/* 5-Slide Visual Overview Grid Dialog (Works in BOTH Scroll & Deck Modes) */}
       <dialog
         ref={dialogRef}
         className="erzysh-native-dialog no-print"
@@ -243,10 +244,11 @@ export function PresentationDeckHud({
           <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3">
             <div>
               <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-400">
-                IKHTISAR 12 SLIDE (G) · MODE {viewMode === "deck" ? "SLIDE DECK" : "SMOOTH SCROLL"}
+                IKHTISAR {TOTAL_PRESENTATION_SLIDES} SLIDE (G) · MODE{" "}
+                {viewMode === "deck" ? "SLIDE DECK" : "SMOOTH SCROLL"}
               </p>
               <h2 id="quick-jump-dialog-title" className="text-sm font-bold text-slate-100">
-                Pilih Bab / Slide Presentasi erzysh-IBDS × Civec UNJ
+                Pilih Bab / Slide Presentasi erzysh-IBDS
               </h2>
             </div>
             <Button

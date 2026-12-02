@@ -12,6 +12,149 @@ export interface SectionMorphSvgProps {
   readonly className?: string;
 }
 
+const MORPH_VERTEX_COUNT = 64;
+
+type Point2D = readonly [number, number];
+
+/** Formats an array of 2D points into a closed SVG path string with fixed precision. */
+function pointsToClosedPath(points: readonly Point2D[]): string {
+  if (points.length === 0) return "";
+  const [first, ...rest] = points;
+  const start = `M ${first![0].toFixed(2)} ${first![1].toFixed(2)}`;
+  const segs = rest.map(([x, y]) => `L ${x.toFixed(2)} ${y.toFixed(2)}`).join(" ");
+  return `${start} ${segs} Z`;
+}
+
+/**
+ * Evenly resamples a closed polygon perimeter into exactly `vertexCount` vertices
+ * by cumulative arc length, guaranteeing identical SVG path topology for silky GSAP morphs.
+ */
+function sampleClosedPolygon(corners: readonly Point2D[], vertexCount: number): string {
+  const n = corners.length;
+  const edgeLengths: number[] = [];
+  let totalPerimeter = 0;
+
+  for (let i = 0; i < n; i++) {
+    const a = corners[i]!;
+    const b = corners[(i + 1) % n]!;
+    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
+    edgeLengths.push(len);
+    totalPerimeter += len;
+  }
+
+  const sampled: Point2D[] = [];
+  for (let k = 0; k < vertexCount; k++) {
+    let targetDist = (k / vertexCount) * totalPerimeter;
+    let edgeIdx = 0;
+    while (edgeIdx < n - 1 && targetDist > edgeLengths[edgeIdx]!) {
+      targetDist -= edgeLengths[edgeIdx]!;
+      edgeIdx++;
+    }
+    const a = corners[edgeIdx]!;
+    const b = corners[(edgeIdx + 1) % n]!;
+    const edgeLen = edgeLengths[edgeIdx] || 1;
+    const t = Math.max(0, Math.min(1, targetDist / edgeLen));
+    sampled.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+  }
+
+  return pointsToClosedPath(sampled);
+}
+
+/**
+ * Generates a razor-smooth 64-vertex closed parabolic arch rib path:
+ * 33 extrados vertices (32 smooth parabolic segments) + 31 intrados vertices (30 smooth parabolic segments),
+ * ordered clockwise from the left springing so it morphs cleanly with IWF and BOX loops.
+ */
+function buildSmoothParabolicArchPath(): string {
+  const points: Point2D[] = [];
+  const yBase = 208;
+
+  // Extrados (outer parabola): 33 points left -> right (t in [0, 1])
+  const outerCount = 33;
+  const xOuterStart = 34;
+  const xOuterSpan = 272;
+  const riseOuter = 148; // peak at y = 60
+  for (let i = 0; i < outerCount; i++) {
+    const t = i / (outerCount - 1);
+    const x = xOuterStart + xOuterSpan * t;
+    const y = yBase - 4 * riseOuter * t * (1 - t);
+    points.push([x, y]);
+  }
+
+  // Intrados (inner parabola): 31 points right -> left (u in [1, 0])
+  const innerCount = MORPH_VERTEX_COUNT - outerCount; // 31 points -> total 64
+  const xInnerStart = 58;
+  const xInnerSpan = 224;
+  const riseInner = 124; // peak at y = 84
+  for (let j = 0; j < innerCount; j++) {
+    const u = 1 - j / (innerCount - 1);
+    const x = xInnerStart + xInnerSpan * u;
+    const y = yBase - 4 * riseInner * u * (1 - u);
+    points.push([x, y]);
+  }
+
+  return pointsToClosedPath(points);
+}
+
+/** Collapsed 64-vertex loop at centroid for profiles without an inner cavity. */
+function buildCollapsedPath(cx: number, cy: number): string {
+  const pts: Point2D[] = Array.from({ length: MORPH_VERTEX_COUNT }, () => [cx, cy] as const);
+  return pointsToClosedPath(pts);
+}
+
+// All 3 outer paths start at bottom-left and traverse clockwise with EXACTLY 64 vertices
+const IWF_OUTER_PATH = sampleClosedPolygon(
+  [
+    [110, 224],
+    [110, 202],
+    [158, 202],
+    [158, 68],
+    [110, 68],
+    [110, 46],
+    [230, 46],
+    [230, 68],
+    [182, 68],
+    [182, 202],
+    [230, 202],
+    [230, 224],
+  ],
+  MORPH_VERTEX_COUNT,
+);
+
+const BOX_OUTER_PATH = sampleClosedPolygon(
+  [
+    [102, 224],
+    [102, 46],
+    [238, 46],
+    [238, 224],
+  ],
+  MORPH_VERTEX_COUNT,
+);
+
+const BOX_INNER_PATH = sampleClosedPolygon(
+  [
+    [124, 202],
+    [124, 68],
+    [216, 68],
+    [216, 202],
+  ],
+  MORPH_VERTEX_COUNT,
+);
+
+const ARCH_OUTER_PATH = buildSmoothParabolicArchPath();
+
+const ARCH_TIE_BEAM_PATH = sampleClosedPolygon(
+  [
+    [48, 216],
+    [48, 204],
+    [292, 204],
+    [292, 216],
+  ],
+  MORPH_VERTEX_COUNT,
+);
+
+const COLLAPSED_INNER_PATH = buildCollapsedPath(170, 135);
+
 interface StructuralProfileSpec {
   readonly id: "iwf" | "box" | "arch";
   readonly shortLabel: string;
@@ -23,9 +166,9 @@ interface StructuralProfileSpec {
   readonly metricA: string;
   readonly metricB: string;
   readonly dcrLabel: string;
-  /** 12-vertex closed SVG path normalized to identical command topology for smooth GSAP morphing. */
+  /** 64-vertex closed SVG path normalized to identical command topology for razor-smooth GSAP morphing. */
   readonly outerPath: string;
-  /** Optional inner cavity path (collapsed at center for solid IWF/Arch). */
+  /** 64-vertex inner cavity / tie-beam path (collapsed at center for solid IWF). */
   readonly innerPath: string;
   readonly innerOpacity: number;
   readonly stressTopLabel: string;
@@ -44,11 +187,8 @@ const PROFILE_SPECS: readonly StructuralProfileSpec[] = [
     metricA: "Zx = 9.286,7 cm³",
     metricB: "φbMn = 2.089,5 kN·m",
     dcrLabel: "Galat 0,00% vs Excel",
-    // 12-vertex I-section polygon
-    outerPath:
-      "M 110 46 L 230 46 L 230 68 L 182 68 L 182 202 L 230 202 L 230 224 L 110 224 L 110 202 L 158 202 L 158 68 L 110 68 Z",
-    innerPath:
-      "M 170 135 L 170 135 L 170 135 L 170 135 L 170 135 L 170 135 L 170 135 L 170 135 L 170 135 L 170 135 L 170 135 L 170 135 Z",
+    outerPath: IWF_OUTER_PATH,
+    innerPath: COLLAPSED_INNER_PATH,
     innerOpacity: 0,
     stressTopLabel: "SERAT TEKAN (−σ)",
     stressBottomLabel: "SERAT TARIK (+σ)",
@@ -64,11 +204,8 @@ const PROFILE_SPECS: readonly StructuralProfileSpec[] = [
     metricA: "Ag = 931,00 cm²",
     metricB: "J = 9,8326×10⁹ mm⁴",
     dcrLabel: "DCR Biaksial 0,337 (AMAN)",
-    // 12-vertex outer rectangle matching exact 12-point topology
-    outerPath:
-      "M 102 46 L 238 46 L 238 78 L 238 110 L 238 160 L 238 192 L 238 224 L 102 224 L 102 192 L 102 160 L 102 110 L 102 78 Z",
-    innerPath:
-      "M 124 68 L 216 68 L 216 92 L 216 118 L 216 152 L 216 178 L 216 202 L 124 202 L 124 178 L 124 152 L 124 118 L 124 92 Z",
+    outerPath: BOX_OUTER_PATH,
+    innerPath: BOX_INNER_PATH,
     innerOpacity: 1,
     stressTopLabel: "TARIK + LENTUR + TORSI H3",
     stressBottomLabel: "Pu = +5.947,45 kN",
@@ -76,20 +213,17 @@ const PROFILE_SPECS: readonly StructuralProfileSpec[] = [
   {
     id: "arch",
     shortLabel: "Arch Rib f=20m",
-    title: "Busur Pelengkung Parabolik (Arch Rib)",
-    role: "Z(X) = 4f/L²·X(L−X) · Model 4 TERPILIH",
+    title: "Busur Pelengkung Parabolik (L = 100 m, f = 20 m)",
+    role: "Z(X) = 4f/L²·X(L−X) · Model 4 Optimum",
     accentHex: "#38bdf8",
     dimH: "f = 20 m (f/L = 1/5)",
-    dimB: "L = 100 m · 72 Hanger M60",
+    dimB: "L = 100 m · Twin Rib",
     metricA: "δ = 7,03 cm < 12,5 cm",
     metricB: "Pu = −10.169,8 kN",
     dcrLabel: "PMM 0,762 (AMAN)",
-    // 12-vertex parabolic arch elevation silhouette
-    outerPath:
-      "M 42 204 L 84 128 L 126 78 L 170 56 L 214 78 L 256 128 L 298 204 L 274 204 L 238 140 L 170 84 L 102 140 L 66 204 Z",
-    innerPath:
-      "M 70 204 L 270 204 L 270 208 L 270 212 L 270 214 L 270 216 L 270 218 L 70 218 L 70 216 L 70 214 L 70 212 L 70 208 Z",
-    innerOpacity: 0.72,
+    outerPath: ARCH_OUTER_PATH,
+    innerPath: ARCH_TIE_BEAM_PATH,
+    innerOpacity: 0.78,
     stressTopLabel: "AKSIAL TEKAN BUSUR (−Pu)",
     stressBottomLabel: "TIED BEAM PENGIKAT (+Tu)",
   },

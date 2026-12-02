@@ -38,29 +38,42 @@ export function DevelopmentProcessTimeline({
   const [isDetailOpen, setIsDetailOpen] = useState(false);
   const panelRef = useRef<HTMLElement | null>(null);
   const beamFillRef = useRef<HTMLDivElement | null>(null);
+  const isBarInitializedRef = useRef(false);
   const dialogRef = useRef<HTMLDialogElement | null>(null);
   const tabRefs = useRef<Array<HTMLButtonElement | null>>([]);
   const activePhase = DEVELOPMENT_PHASES[selectedIndex] ?? DEVELOPMENT_PHASES[0]!;
   const progressRatio =
     DEVELOPMENT_PHASES.length > 1 ? selectedIndex / (DEVELOPMENT_PHASES.length - 1) : 1;
 
-  // GSAP animated horizontal progress beam drawing left-to-right
+  // Smooth GSAP progress bar tween WITHOUT ctx.revert() so scaleX never snaps/flashes to 100%
   useEffect(() => {
     const fill = beamFillRef.current;
     if (!fill || typeof window === "undefined") return;
+    const targetScale = Math.max(0.06, progressRatio);
     const disableAnim =
       motionPaused || window.matchMedia("(prefers-reduced-motion: reduce)").matches;
 
-    const ctx = gsap.context(() => {
-      gsap.to(fill, {
-        scaleX: Math.max(0.06, progressRatio),
-        duration: disableAnim ? 0 : 0.45,
-        ease: "power3.out",
-      });
-    }, fill);
+    if (!isBarInitializedRef.current || disableAnim) {
+      isBarInitializedRef.current = true;
+      gsap.set(fill, { scaleX: targetScale });
+      return;
+    }
 
-    return () => ctx.revert();
+    gsap.to(fill, {
+      scaleX: targetScale,
+      duration: 0.42,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
   }, [motionPaused, progressRatio]);
+
+  // Clean up any active progress bar tween only on unmount
+  useEffect(() => {
+    const fill = beamFillRef.current;
+    return () => {
+      if (fill) gsap.killTweensOf(fill);
+    };
+  }, []);
 
   // GSAP active phase summary transition
   useEffect(() => {
@@ -141,7 +154,7 @@ export function DevelopmentProcessTimeline({
             </span>
           </h3>
           <p className="mt-0.5 text-xs text-slate-300/85">
-            Dari Spec-First &amp; Rust WASM hingga validasi Jembatan Padmadhara.
+            Dari Spec-First &amp; Rust WASM hingga validasi studi kasus jembatan pelengkung baja.
           </p>
         </div>
 
@@ -175,8 +188,8 @@ export function DevelopmentProcessTimeline({
           <div className="h-1 w-full rounded-full bg-slate-800/90" />
           <div
             ref={beamFillRef}
-            className="absolute top-0 left-6 h-1 w-[calc(100%-3rem)] origin-left rounded-full bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 shadow-[0_0_12px_rgba(34,211,238,0.65)]"
-            style={{ transform: `scaleX(${Math.max(0.06, progressRatio)})` }}
+            className="absolute top-0 left-6 h-1 w-[calc(100%-3rem)] rounded-full bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 shadow-[0_0_12px_rgba(34,211,238,0.65)]"
+            style={{ transformOrigin: "left center" }}
           />
           <div className="pointer-events-none absolute inset-x-6 -top-1.5 flex justify-between">
             {DEVELOPMENT_PHASES.map((phase, idx) => {

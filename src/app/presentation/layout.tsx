@@ -5,19 +5,19 @@ import type { ReactElement, ReactNode } from "react";
 import { APP_VERSION, WASM_VERSION } from "@/config/version";
 
 export const metadata: Metadata = {
-  title: `Presentasi Interaktif IBDS v${APP_VERSION} — Jembatan Pelengkung Baja Civec UNJ`,
-  description: `Dek presentasi rekayasa interaktif 12-slide IBDS v${APP_VERSION} (Rust WASM v${WASM_VERSION}): studi kasus Jembatan Pelengkung Baja Padmadhara (Peringkat #1 Penyisihan BDC CIVEC ODYSCE 2026 UNJ), Live Sandbox Rust WASM, validasi 3-arah SAP2000 & Excel Manual (0,00% galat baja), dan Evidence Studio IndexedDB.`,
+  title: `Presentasi Interaktif erzysh-IBDS v${APP_VERSION} — 5-Slide Keynote Deck`,
+  description: `Dek presentasi rekayasa interaktif 5-slide erzysh-IBDS v${APP_VERSION} (Rust WASM v${WASM_VERSION}): simulasi balok & optimasi baja SNI 1729:2020, cakupan & batasan aplikasi, Live Sandbox Rust WASM, validasi 3-arah SAP2000 & Excel Manual (akurasi ≥ 99,45%), serta repositori open-source.`,
   openGraph: {
-    title: `Presentasi Interaktif IBDS v${APP_VERSION} — Studi Kasus Civec UNJ`,
+    title: `Presentasi Interaktif erzysh-IBDS v${APP_VERSION} — 5-Slide Interactive Deck`,
     description:
-      "Interactive 3D Beam Deflection & Structural Design Simulator — Rust WASM + Next.js 16 + SNI 1729:2020 × Validasi Jembatan Padmadhara.",
+      "Interactive 3D Beam & Steel Simulator — Rust WASM + Next.js 16 + SNI 1729:2020 dengan validasi 3-arah SAP2000 & Excel Manual.",
     type: "website",
   },
   twitter: {
     card: "summary_large_image",
-    title: `Presentasi Interaktif IBDS v${APP_VERSION}`,
+    title: `Presentasi Interaktif erzysh-IBDS v${APP_VERSION}`,
     description:
-      "Dek 12-slide interaktif: 3D Steel Arch Bridge, Live Sandbox Rust WASM, validasi 3-arah SAP2000 & Excel, dan 6 pilar kualitas sistem.",
+      "Dek 5-slide interaktif: Model 3D Jembatan Pelengkung Baja, Cakupan & Batasan Aplikasi, Live Sandbox Rust WASM, Validasi 3-Arah SAP2000 & Excel, serta GitHub & Live Demo.",
   },
 };
 

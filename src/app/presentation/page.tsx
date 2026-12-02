@@ -55,7 +55,7 @@ function PresentationLoadingFallback(): ReactElement {
           erzysh-IBDS · PRESENTATION DECK
         </p>
         <p className="text-xs text-slate-400">
-          Menyiapkan 12 slide interaktif &amp; studi kasus Jembatan Padmadhara...
+          Menyiapkan 5 slide presentasi interaktif erzysh-IBDS...
         </p>
       </div>
     </div>

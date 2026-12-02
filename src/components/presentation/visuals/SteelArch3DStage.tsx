@@ -39,9 +39,10 @@ const CAMERA_PRESETS: Readonly<Record<CameraPresetKey, OrbitTargetState>> = {
 const BRIDGE_SPAN = 10.0; // 100 m -> 10 units
 const HALF_SPAN = BRIDGE_SPAN / 2;
 const ARCH_RISE = 2.0; // 20 m -> 2.0 units
-const DECK_WIDTH = 1.04; // 10 m -> ~1.04 units
-const HALF_WIDTH = DECK_WIDTH / 2;
+const DECK_WIDTH = 1.24; // 10 m clear carriageway + twin outer ribs
+const HALF_WIDTH = DECK_WIDTH / 2; // ±0.62 -> outer edge planes for twin arch ribs & hangers
 const DECK_Y = 0.0;
+const UPPER_CLEARANCE_Y = 0.78; // Minimum vertical clearance height for overhead wind bracing
 
 /** Parabolic arch profile Z(X) = (4f/L^2) * X * (L - X) centered on [-L/2, L/2]. */
 function archHeightAt(x: number): number {
@@ -243,35 +244,77 @@ export function SteelArch3DStage({
       heatFactor: number;
     }> = [];
     const hangerMeshes: THREE.Mesh[] = [];
+    const upperBracingMeshes: THREE.Mesh[] = [];
 
-    // 1. Parabolic Single Arch Rib (BOX 800x600x35) — 20 structural segments
-    const archSteps = 20;
+    // 1. Twin Parallel Parabolic Arch Ribs (BOX 800x600x35) along LEFT & RIGHT outer edges (z = ±HALF_WIDTH)
+    //    Keeps the entire center roadway deck 100% open & unobstructed!
+    const archSteps = 28;
     const archBaseColor = new THREE.Color(0x38bdf8);
-    for (let i = 0; i < archSteps; i++) {
-      const x0 = -HALF_SPAN + (i / archSteps) * BRIDGE_SPAN;
-      const x1 = -HALF_SPAN + ((i + 1) / archSteps) * BRIDGE_SPAN;
-      const midX = (x0 + x1) * 0.5;
-      const p0 = new THREE.Vector3(x0, DECK_Y + archHeightAt(x0), 0);
-      const p1 = new THREE.Vector3(x1, DECK_Y + archHeightAt(x1), 0);
+    for (const side of [-1, 1] as const) {
+      const zRib = side * HALF_WIDTH;
+      for (let i = 0; i < archSteps; i++) {
+        const x0 = -HALF_SPAN + (i / archSteps) * BRIDGE_SPAN;
+        const x1 = -HALF_SPAN + ((i + 1) / archSteps) * BRIDGE_SPAN;
+        const midX = (x0 + x1) * 0.5;
+        const p0 = new THREE.Vector3(x0, DECK_Y + archHeightAt(x0), zRib);
+        const p1 = new THREE.Vector3(x1, DECK_Y + archHeightAt(x1), zRib);
 
-      // Axial thrust peaks near springing legs, crown deflection peaks near center
-      const springingFactor = Math.abs(midX) / HALF_SPAN;
-      const heatFactor = 0.25 + 0.72 * (1 - Math.abs(springingFactor - 0.5) * 0.8);
+        // Axial thrust peaks near springing legs, crown deflection peaks near center
+        const springingFactor = Math.abs(midX) / HALF_SPAN;
+        const heatFactor = 0.25 + 0.72 * (1 - Math.abs(springingFactor - 0.5) * 0.8);
 
-      const mat = new THREE.MeshStandardMaterial({
-        color: archBaseColor.clone(),
-        metalness: 0.62,
-        roughness: 0.28,
-        emissive: new THREE.Color(0x082f49),
-        emissiveIntensity: 0.35,
-      });
+        const mat = new THREE.MeshStandardMaterial({
+          color: archBaseColor.clone(),
+          metalness: 0.62,
+          roughness: 0.28,
+          emissive: new THREE.Color(0x082f49),
+          emissiveIntensity: 0.35,
+        });
 
-      const seg = createBeamSegment(p0, p1, 0.14, 0.18, mat);
-      bridgeGroup.add(seg);
-      archSegments.push({ mesh: seg, baseColor: archBaseColor.clone(), heatFactor });
+        const seg = createBeamSegment(p0, p1, 0.125, 0.115, mat);
+        bridgeGroup.add(seg);
+        archSegments.push({ mesh: seg, baseColor: archBaseColor.clone(), heatFactor });
+      }
     }
 
-    // 2. Twin Tie Girders (BOX 800x600x35) segmented so heatmap & breathing deflection deform smoothly
+    // 1b. Overhead Upper Portal & Lateral Wind-Bracing Struts (ikatan angin atas)
+    //     Placed strictly above vehicle clearance zone (y > UPPER_CLEARANCE_Y)
+    const upperBracingMat = new THREE.MeshStandardMaterial({
+      color: 0x7dd3fc,
+      metalness: 0.6,
+      roughness: 0.32,
+      emissive: new THREE.Color(0x0c4a6e),
+      emissiveIntensity: 0.28,
+    });
+    const bracingStations: number[] = [];
+    for (let x = -3.5; x <= 3.501; x += 1.0) {
+      const yArch = DECK_Y + archHeightAt(x);
+      if (yArch >= UPPER_CLEARANCE_Y) {
+        bracingStations.push(x);
+        const leftPt = new THREE.Vector3(x, yArch, -HALF_WIDTH);
+        const rightPt = new THREE.Vector3(x, yArch, HALF_WIDTH);
+        const portalStrut = createBeamSegment(leftPt, rightPt, 0.055, 0.055, upperBracingMat);
+        bridgeGroup.add(portalStrut);
+        upperBracingMeshes.push(portalStrut);
+      }
+    }
+    // Diagonal X-wind bracing between adjacent overhead portal struts
+    for (let i = 0; i < bracingStations.length - 1; i++) {
+      const xA = bracingStations[i]!;
+      const xB = bracingStations[i + 1]!;
+      const yA = DECK_Y + archHeightAt(xA);
+      const yB = DECK_Y + archHeightAt(xB);
+      const aL = new THREE.Vector3(xA, yA, -HALF_WIDTH);
+      const aR = new THREE.Vector3(xA, yA, HALF_WIDTH);
+      const bL = new THREE.Vector3(xB, yB, -HALF_WIDTH);
+      const bR = new THREE.Vector3(xB, yB, HALF_WIDTH);
+      const diag1 = createBeamSegment(aL, bR, 0.032, 0.032, upperBracingMat);
+      const diag2 = createBeamSegment(aR, bL, 0.032, 0.032, upperBracingMat);
+      bridgeGroup.add(diag1, diag2);
+      upperBracingMeshes.push(diag1, diag2);
+    }
+
+    // 2. Twin Outer Tie Girders (BOX 800x600x35) along z = ±HALF_WIDTH
     const tieSteps = 20;
     const tieBaseColor = new THREE.Color(0x0ea5e9);
     for (const side of [-1, 1] as const) {
@@ -289,7 +332,7 @@ export function SteelArch3DStage({
           emissive: new THREE.Color(0x082f49),
           emissiveIntensity: 0.25,
         });
-        const geom = new THREE.BoxGeometry(BRIDGE_SPAN / tieSteps + 0.005, 0.12, 0.1);
+        const geom = new THREE.BoxGeometry(BRIDGE_SPAN / tieSteps + 0.005, 0.125, 0.11);
         const mesh = new THREE.Mesh(geom, mat);
         mesh.position.set(midX, DECK_Y, z);
         bridgeGroup.add(mesh);
@@ -301,7 +344,7 @@ export function SteelArch3DStage({
       }
     }
 
-    // 3. 21 Crossbeams (WF 800x300x241 @ every 5m = 0.5 units)
+    // 3. 21 Crossbeams (WF 800x300x241 @ every 5m = 0.5 units) tucked beneath deck
     const crossBeamBaseColor = new THREE.Color(0x64748b);
     for (let i = 0; i <= 20; i++) {
       const x = -HALF_SPAN + (i / 20) * BRIDGE_SPAN;
@@ -313,32 +356,32 @@ export function SteelArch3DStage({
       });
       const geom = new THREE.BoxGeometry(0.055, 0.085, DECK_WIDTH + 0.04);
       const mesh = new THREE.Mesh(geom, mat);
-      mesh.position.set(x, DECK_Y - 0.03, 0);
+      mesh.position.set(x, DECK_Y - 0.04, 0);
       bridgeGroup.add(mesh);
       crossBeamMeshes.push({
         mesh,
-        baseY: DECK_Y - 0.03,
+        baseY: DECK_Y - 0.04,
         spanFactor,
         heatFactor: Math.max(0.08, spanFactor),
       });
     }
 
-    // 4. Longitudinal Stringers (WF 500x300x128 — 3 interior lines)
+    // 4. Longitudinal Stringers (WF 500x300x128 — 3 interior lines under deck slab)
     const stringerMat = new THREE.MeshStandardMaterial({
       color: 0x475569,
       metalness: 0.48,
       roughness: 0.45,
     });
-    for (const zFrac of [-0.26, 0, 0.26]) {
+    for (const zFrac of [-0.32, 0, 0.32]) {
       const geom = new THREE.BoxGeometry(BRIDGE_SPAN, 0.045, 0.038);
       const mesh = new THREE.Mesh(geom, stringerMat);
-      mesh.position.set(0, DECK_Y - 0.015, zFrac);
+      mesh.position.set(0, DECK_Y - 0.025, zFrac);
       bridgeGroup.add(mesh);
     }
 
-    // 5. Concrete Deck Slab (with vertex colors for heatmap deflection visualization!)
+    // 5. Open Clear Roadway Concrete Deck Slab (spanning clearly between twin ribs)
     const deckSegsX = 32;
-    const deckGeom = new THREE.BoxGeometry(BRIDGE_SPAN, 0.036, DECK_WIDTH - 0.12, deckSegsX, 1, 2);
+    const deckGeom = new THREE.BoxGeometry(BRIDGE_SPAN, 0.036, DECK_WIDTH - 0.14, deckSegsX, 1, 2);
     const posAttr = deckGeom.attributes.position;
     const baseDeckY = new Float32Array(posAttr ? posAttr.count : 0);
     const deckColors = new Float32Array((posAttr ? posAttr.count : 0) * 3);
@@ -359,49 +402,69 @@ export function SteelArch3DStage({
     const deckSolidMat = new THREE.MeshStandardMaterial({
       color: 0x1e293b,
       metalness: 0.22,
-      roughness: 0.65,
+      roughness: 0.68,
       transparent: true,
-      opacity: 0.86,
+      opacity: 0.9,
     });
     const deckHeatMat = new THREE.MeshStandardMaterial({
       vertexColors: true,
       metalness: 0.25,
       roughness: 0.42,
       transparent: true,
-      opacity: 0.92,
+      opacity: 0.94,
     });
     const deckMesh = new THREE.Mesh(deckGeom, deckSolidMat);
-    deckMesh.position.y = DECK_Y + 0.035;
+    deckMesh.position.y = DECK_Y + 0.032;
     bridgeGroup.add(deckMesh);
 
-    // 6. 72 Diagonal / W-Pattern Macalloy M60 Cable Hangers (36 per side = 18 V-pairs)
+    // 5b. Subtle Roadway Lane Markings on the 100% open deck surface
+    const laneMarkingMat = new THREE.MeshBasicMaterial({
+      color: 0xe2e8f0,
+      transparent: true,
+      opacity: 0.55,
+    });
+    const shoulderMarkingMat = new THREE.MeshBasicMaterial({
+      color: 0x38bdf8,
+      transparent: true,
+      opacity: 0.35,
+    });
+    // Dashed centerline along z = 0
+    for (let x = -HALF_SPAN + 0.45; x <= HALF_SPAN - 0.45; x += 0.65) {
+      const dashGeom = new THREE.BoxGeometry(0.32, 0.004, 0.022);
+      const dash = new THREE.Mesh(dashGeom, laneMarkingMat);
+      dash.position.set(x, DECK_Y + 0.052, 0);
+      bridgeGroup.add(dash);
+    }
+    // Outer shoulder lane lines
+    for (const side of [-1, 1] as const) {
+      const edgeGeom = new THREE.BoxGeometry(BRIDGE_SPAN - 0.2, 0.004, 0.016);
+      const edgeLine = new THREE.Mesh(edgeGeom, shoulderMarkingMat);
+      edgeLine.position.set(0, DECK_Y + 0.052, side * (HALF_WIDTH - 0.14));
+      bridgeGroup.add(edgeLine);
+    }
+
+    // 6. Outer-Edge Vertical Cable Hangers ONLY along BOTH outer planes (z = ±HALF_WIDTH)
+    //    ZERO hangers or poles ever cross into the center roadway!
     const hangerMat = new THREE.MeshStandardMaterial({
       color: 0xbae6fd,
       metalness: 0.78,
       roughness: 0.18,
       emissive: new THREE.Color(0x0369a1),
-      emissiveIntensity: 0.22,
+      emissiveIntensity: 0.24,
     });
-    const wNodeCount = 18; // 18 nodes -> 36 inclined cables per side -> 72 total
     for (const side of [-1, 1] as const) {
-      const zDeck = side * HALF_WIDTH;
-      for (let i = 1; i <= wNodeCount; i++) {
-        const xArch = -HALF_SPAN + (i / (wNodeCount + 1)) * BRIDGE_SPAN;
-        const yArch = DECK_Y + archHeightAt(xArch);
-        if (yArch < 0.18) continue;
+      const zEdge = side * HALF_WIDTH;
+      for (let i = 1; i <= 19; i++) {
+        const xNode = -HALF_SPAN + (i / 20) * BRIDGE_SPAN;
+        const yArch = DECK_Y + archHeightAt(xNode);
+        if (yArch < 0.16) continue;
 
-        const dx = 0.24;
-        const xDeckLeft = Math.max(-HALF_SPAN + 0.2, xArch - dx);
-        const xDeckRight = Math.min(HALF_SPAN - 0.2, xArch + dx);
+        const topNode = new THREE.Vector3(xNode, yArch - 0.03, zEdge);
+        const bottomNode = new THREE.Vector3(xNode, DECK_Y + 0.05, zEdge);
 
-        const topNode = new THREE.Vector3(xArch, yArch - 0.04, 0);
-        const leftBottom = new THREE.Vector3(xDeckLeft, DECK_Y + 0.04, zDeck);
-        const rightBottom = new THREE.Vector3(xDeckRight, DECK_Y + 0.04, zDeck);
-
-        const cableL = createCableSegment(leftBottom, topNode, 0.011, hangerMat);
-        const cableR = createCableSegment(rightBottom, topNode, 0.011, hangerMat);
-        bridgeGroup.add(cableL, cableR);
-        hangerMeshes.push(cableL, cableR);
+        const hanger = createCableSegment(bottomNode, topNode, 0.013, hangerMat);
+        bridgeGroup.add(hanger);
+        hangerMeshes.push(hanger);
       }
     }
 
@@ -434,8 +497,8 @@ export function SteelArch3DStage({
       }
     }
 
-    // 8. Moving Live-Load Pulse Orbs along the deck centerline
-    const loadPulseGeom = new THREE.SphereGeometry(0.068, 12, 12);
+    // 8. Moving Live-Load Pulse Orbs along the open 2-lane roadway
+    const loadPulseGeom = new THREE.SphereGeometry(0.062, 12, 12);
     const loadPulseMat = new THREE.MeshBasicMaterial({
       color: 0x22d3ee,
       transparent: true,
@@ -443,8 +506,8 @@ export function SteelArch3DStage({
     });
     const loadPulseA = new THREE.Mesh(loadPulseGeom, loadPulseMat);
     const loadPulseB = new THREE.Mesh(loadPulseGeom, loadPulseMat);
-    loadPulseA.position.set(0, DECK_Y + 0.14, 0.16);
-    loadPulseB.position.set(-2.5, DECK_Y + 0.14, -0.16);
+    loadPulseA.position.set(0, DECK_Y + 0.12, 0.24);
+    loadPulseB.position.set(-2.5, DECK_Y + 0.12, -0.24);
     bridgeGroup.add(loadPulseA, loadPulseB);
 
     const applyMode = (mode: DisplayModeKey): void => {
@@ -487,9 +550,13 @@ export function SteelArch3DStage({
 
       stringerMat.wireframe = isWire;
       hangerMat.wireframe = isWire;
+      upperBracingMat.wireframe = isWire;
+      laneMarkingMat.visible = !isWire;
+      shoulderMarkingMat.visible = !isWire;
       deckSolidMat.wireframe = isWire;
       deckHeatMat.wireframe = isWire;
       deckMesh.material = isHeat ? deckHeatMat : deckSolidMat;
+      void upperBracingMeshes;
     };
 
     applyDisplayModeFnRef.current = applyMode;
@@ -650,7 +717,7 @@ export function SteelArch3DStage({
       >
         <div className="flex items-center justify-between gap-2">
           <span className="font-mono text-[10px] font-bold tracking-wider text-cyan-300 uppercase">
-            JEMBATAN PADMADHARA · FALLBACK STATIS
+            3D TIED ARCH · FALLBACK STATIS
           </span>
           <span className="rounded border border-emerald-400/35 bg-emerald-500/15 px-2 py-0.5 font-mono text-[10px] text-emerald-200">
             L = 100 m · f = 20 m
@@ -659,7 +726,7 @@ export function SteelArch3DStage({
         <div className="my-3 overflow-hidden rounded-lg border border-cyan-500/20 bg-[#030712]">
           <img
             src="/presentation/validation/civec/padmadhara-3d-isometric.png"
-            alt="Render 3D Isometrik Jembatan Padmadhara"
+            alt="Render 3D Isometrik Jembatan Pelengkung Baja Bentang 100 Meter"
             width={1040}
             height={584}
             className="h-auto w-full object-cover"
@@ -701,7 +768,7 @@ export function SteelArch3DStage({
             )}
           />
           <span className="font-mono text-[10px] font-bold tracking-wider text-cyan-200 uppercase">
-            3D TIED ARCH · L=100m · f=20m · 72 HANGER
+            3D TIED ARCH · L=100M · F=20M · TWIN RIB
           </span>
         </div>
 
@@ -741,7 +808,7 @@ export function SteelArch3DStage({
       <div
         ref={containerRef}
         role="img"
-        aria-label="Model 3D interaktif Jembatan Pelengkung Baja Padmadhara bentang 100 meter tinggi busur 20 meter"
+        aria-label="Model 3D interaktif Jembatan Pelengkung Baja Twin-Rib bentang 100 meter tinggi busur 20 meter"
         onPointerDown={handlePointerDown}
         onPointerMove={handlePointerMove}
         onPointerUp={handlePointerUp}

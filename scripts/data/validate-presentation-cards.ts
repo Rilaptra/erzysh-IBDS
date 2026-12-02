@@ -73,9 +73,9 @@ function validatePresentationCards(): void {
     }
   }
 
-  // Validate 12-slide chapter sequencing
-  if (PRESENTATION_CHAPTERS.length !== 12) {
-    errors.push(`Expected 12 PRESENTATION_CHAPTERS, found ${PRESENTATION_CHAPTERS.length}.`);
+  // Validate 5-slide chapter sequencing
+  if (PRESENTATION_CHAPTERS.length !== 5) {
+    errors.push(`Expected 5 PRESENTATION_CHAPTERS, found ${PRESENTATION_CHAPTERS.length}.`);
   }
   const seenChapterIds = new Set<string>();
   PRESENTATION_CHAPTERS.forEach((chapter, idx) => {
@@ -90,17 +90,30 @@ function validatePresentationCards(): void {
     }
   });
 
-  // Validate Civec seed evidence image paths on disk
+  // Validate required validation card codes (VAL-ARCH-01..03, VAL-BEAM-01, VAL-BETA-01)
+  for (const requiredCode of [
+    "VAL-ARCH-01",
+    "VAL-ARCH-02",
+    "VAL-ARCH-03",
+    "VAL-BEAM-01",
+    "VAL-BETA-01",
+  ]) {
+    if (!seenCodes.has(requiredCode)) {
+      errors.push(`Missing required validation card code: "${requiredCode}".`);
+    }
+  }
+
+  // Validate seed evidence image paths on disk
   for (const item of CIVEC_SEED_EVIDENCE_ITEMS) {
     if (item.dataUrl?.startsWith("/")) {
       const diskPath = path.join(publicDir, item.dataUrl.replace(/^\/+/, ""));
       if (!existsSync(diskPath)) {
-        errors.push(`Civec seed evidence "${item.id}" image missing at public${item.dataUrl}`);
+        errors.push(`Seed evidence "${item.id}" image missing at public${item.dataUrl}`);
       }
     }
   }
 
-  // Validate Civec parametric arch models & live demo presets
+  // Validate steel arch parametric models & live demo presets
   const selectedModels = CIVEC_ARCH_PARAMETRIC_MODELS.filter((m) => m.isSelected);
   if (selectedModels.length !== 1) {
     errors.push(
@@ -126,7 +139,7 @@ function validatePresentationCards(): void {
   }
 
   console.log(
-    `[validate-presentation-cards] OK: ${VALIDATION_CASE_CARDS.length} validation cards, ${PRESENTATION_CHAPTERS.length} slides, and ${CIVEC_SEED_EVIDENCE_ITEMS.length} Civec proof assets verified.`,
+    `[validate-presentation-cards] OK: ${VALIDATION_CASE_CARDS.length} validation cards, ${PRESENTATION_CHAPTERS.length} slides, and ${CIVEC_SEED_EVIDENCE_ITEMS.length} steel arch proof assets verified.`,
   );
 }
 

@@ -7,17 +7,10 @@ export type FeatureMaturityStatus = "validated" | "beta";
 
 export type PresentationSlideId =
   | "slide-01-hero"
-  | "slide-02-identity-scope"
-  | "slide-03-purpose-workflow"
-  | "slide-04-live-demo"
-  | "slide-05-exact-calc"
-  | "slide-06-validation-data"
-  | "slide-07-evidence-studio"
-  | "slide-08-process-updates"
-  | "slide-09-manual-tutorial"
-  | "slide-10-users-quality"
-  | "slide-11-github-preview"
-  | "slide-12-feedback-closing";
+  | "slide-02-scope-morph"
+  | "slide-03-live-demo"
+  | "slide-04-validation"
+  | "slide-05-closing-demo";
 
 export type PresentationChapterId = PresentationSlideId;
 
@@ -287,7 +280,7 @@ export interface LiveDemoPreset {
   readonly badge: string;
   readonly subtitle: string;
   readonly description: string;
-  readonly caseOrigin: "civec-unj" | "analytical-benchmark";
+  readonly caseOrigin: "steel-arch-case-study" | "analytical-benchmark" | "civec-unj";
   readonly maturityStatus: FeatureMaturityStatus;
   readonly supportOrientation: SupportOrientation;
   readonly spanM: number;
