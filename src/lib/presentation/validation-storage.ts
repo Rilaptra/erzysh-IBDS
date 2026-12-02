@@ -45,7 +45,10 @@ export function saveLocalValidationDrafts(drafts: readonly ValidationCaseCard[])
   readonly error?: string;
 } {
   if (typeof window === "undefined") {
-    return { ok: false, error: "Storage browser tidak tersedia." };
+    return {
+      ok: false,
+      error: "Penyimpanan browser sedang tidak tersedia. Silakan muat ulang halaman.",
+    };
   }
   try {
     const serialized = JSON.stringify(drafts);
@@ -54,7 +57,7 @@ export function saveLocalValidationDrafts(drafts: readonly ValidationCaseCard[])
       return {
         ok: false,
         error:
-          "Ukuran draft melebihi batas 4 MB. Kurangi jumlah gambar lokal atau ekspor JSON terlebih dahulu.",
+          "Penyimpanan browser mendekati batas (4 MB) — ekspor cadangan JSON terlebih dahulu atau hapus sebagian gambar lama.",
       };
     }
     window.localStorage.setItem(VALIDATION_DRAFTS_STORAGE_KEY, serialized);
@@ -62,7 +65,8 @@ export function saveLocalValidationDrafts(drafts: readonly ValidationCaseCard[])
   } catch {
     return {
       ok: false,
-      error: "Gagal menyimpan ke localStorage (kuota browser penuh atau mode privat).",
+      error:
+        "Penyimpanan browser penuh atau sedang dalam mode privat — ekspor cadangan JSON agar data tetap aman.",
     };
   }
 }
@@ -94,7 +98,7 @@ export function parseValidationCardsFromJson(rawJson: string): {
     if (!Array.isArray(candidateList)) {
       return {
         cards: [],
-        error: "Format JSON harus berupa array card atau objek dengan properti 'cards'.",
+        error: "File tidak cocok. Pilih file cadangan (.json) yang diekspor dari IBDS.",
       };
     }
 
@@ -108,12 +112,18 @@ export function parseValidationCardsFromJson(rawJson: string): {
     }));
 
     if (validCards.length === 0) {
-      return { cards: [], error: "Tidak ditemukan card validasi yang valid di dalam JSON." };
+      return {
+        cards: [],
+        error: "File cadangan tidak berisi data kartu validasi yang lengkap.",
+      };
     }
 
     return { cards: validCards };
   } catch {
-    return { cards: [], error: "Berkas JSON tidak valid atau gagal diparsing." };
+    return {
+      cards: [],
+      error: "File tidak cocok atau rusak. Pilih file cadangan (.json) yang diekspor dari IBDS.",
+    };
   }
 }
 
@@ -124,16 +134,18 @@ export async function compressEvidenceImageFile(
 ): Promise<{ readonly dataUrl: string; readonly width: number; readonly height: number }> {
   return new Promise((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Gagal membaca berkas gambar."));
+    reader.onerror = () =>
+      reject(new Error("Gambar tidak dapat dibaca. Coba pilih file PNG, JPG, atau WebP lain."));
     reader.onload = () => {
       const result = typeof reader.result === "string" ? reader.result : "";
       if (!result) {
-        reject(new Error("Data gambar kosong."));
+        reject(new Error("File gambar kosong. Silakan pilih file gambar yang lain."));
         return;
       }
 
       const img = new Image();
-      img.onerror = () => reject(new Error("Format gambar tidak dapat dimuat."));
+      img.onerror = () =>
+        reject(new Error("Format gambar tidak didukung. Gunakan gambar PNG, JPG, atau WebP."));
       img.onload = () => {
         const scale = img.width > maxWidth ? maxWidth / img.width : 1;
         const targetWidth = Math.max(1, Math.round(img.width * scale));

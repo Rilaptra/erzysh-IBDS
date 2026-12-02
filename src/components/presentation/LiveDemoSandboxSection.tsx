@@ -3,8 +3,8 @@
 import gsap from "gsap";
 import {
   ActivityIcon,
+  ArrowDownIcon,
   CheckCircle2Icon,
-  CpuIcon,
   ExternalLinkIcon,
   LayersIcon,
   PauseIcon,
@@ -12,13 +12,13 @@ import {
   RotateCcwIcon,
   ShieldAlertIcon,
   SparklesIcon,
+  TrendingUpIcon,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement } from "react";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
-import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import type { DeflectionLimitKey } from "@/config/deflection-limits-config";
 import { solveEulerBernoulliDeflection } from "@/core/mechanics/euler-bernoulli-deflection-solver";
@@ -33,6 +33,7 @@ import type { SteelGrade, SteelProfileType } from "@/types/steel-sni1729-types";
 export interface LiveDemoSandboxSectionProps {
   readonly motionPaused?: boolean;
   readonly isMobileLite?: boolean;
+  readonly isDeckSingleStage?: boolean;
 }
 
 type DiagramLayerMode = "deflection" | "bmd" | "sfd";
@@ -57,12 +58,11 @@ interface SandboxSolvedState {
   readonly optimizedPhiMnKnm: number | null;
   readonly optimizedCompactness: string | null;
   readonly dcrValue: number;
-  readonly optimizerError: string | null;
+  readonly catalogExceeded: boolean;
 }
 
 interface SandboxErrorState {
   readonly ok: false;
-  readonly message: string;
 }
 
 type SandboxResult = SandboxSolvedState | SandboxErrorState;
@@ -72,17 +72,18 @@ const SELECTABLE_GRADES: ReadonlyArray<{
   readonly label: string;
   readonly fy: string;
 }> = [
-  { grade: "BJ_37", label: "BJ 37", fy: "Fy 240 MPa" },
-  { grade: "BJ_41", label: "BJ 41", fy: "Fy 250 MPa" },
-  { grade: "BJ_50", label: "BJ 50", fy: "Fy 290 MPa" },
+  { grade: "BJ_37", label: "BJ 37", fy: "240 MPa" },
+  { grade: "BJ_41", label: "BJ 41", fy: "250 MPa" },
+  { grade: "BJ_50", label: "BJ 50", fy: "290 MPa" },
 ];
 
 const SVG_W = 640;
-const SVG_H = 268;
-const PLOT_X0 = 58;
+const SVG_H = 232;
+const PLOT_X0 = 56;
 const PLOT_X1 = 594;
 const PLOT_W = PLOT_X1 - PLOT_X0;
-const BEAM_BASE_Y = 92;
+const BEAM_BASE_Y = 78;
+const CURVE_SAMPLE_COUNT = 64;
 
 function resolveDeflectionKey(divisor: number): DeflectionLimitKey {
   if (divisor <= 180) return "L_180";
@@ -91,7 +92,7 @@ function resolveDeflectionKey(divisor: number): DeflectionLimitKey {
   return "L_480";
 }
 
-/** Downsamples 256-station array into clean SVG coordinates. */
+/** Uniformly samples exactly CURVE_SAMPLE_COUNT + 1 points so GSAP can smoothly morph SVG paths. */
 function buildPolylinePoints(
   xs: readonly number[],
   ys: readonly number[],
@@ -106,31 +107,29 @@ function buildPolylinePoints(
   readonly peakPoint: { x: number; y: number };
 } {
   if (xs.length === 0 || ys.length === 0 || spanM <= 0) {
+    const flatPts = Array.from({ length: CURVE_SAMPLE_COUNT + 1 }, (_, i) => {
+      const sx = PLOT_X0 + (i / CURVE_SAMPLE_COUNT) * PLOT_W;
+      return `${sx.toFixed(1)} ${baselineY.toFixed(1)}`;
+    }).join(" L ");
     return {
-      linePath: `M ${PLOT_X0} ${baselineY} L ${PLOT_X1} ${baselineY}`,
-      areaPath: `M ${PLOT_X0} ${baselineY} L ${PLOT_X1} ${baselineY} Z`,
+      linePath: `M ${flatPts}`,
+      areaPath: `M ${PLOT_X0.toFixed(1)} ${baselineY.toFixed(1)} L ${flatPts} L ${PLOT_X1.toFixed(1)} ${baselineY.toFixed(1)} Z`,
       peakPoint: { x: (PLOT_X0 + PLOT_X1) / 2, y: baselineY },
     };
   }
 
   const safeMax = maxAbs > 1e-9 ? maxAbs : 1;
-  const stride = Math.max(1, Math.floor(xs.length / 80));
+  const lastIdx = xs.length - 1;
   const coords: Array<{ x: number; y: number; absVal: number }> = [];
 
-  for (let i = 0; i < xs.length; i += stride) {
-    const xVal = xs[i] ?? 0;
-    const yVal = ys[i] ?? 0;
+  for (let step = 0; step <= CURVE_SAMPLE_COUNT; step++) {
+    const idx = Math.min(lastIdx, Math.round((step / CURVE_SAMPLE_COUNT) * lastIdx));
+    const xVal = xs[idx] ?? 0;
+    const yVal = ys[idx] ?? 0;
     const sx = PLOT_X0 + (xVal / spanM) * PLOT_W;
     const signedOffset = (yVal / safeMax) * maxAmplitudePx * (invertSign ? -1 : 1);
     coords.push({ x: sx, y: baselineY + signedOffset, absVal: Math.abs(yVal) });
   }
-
-  // Always include final station at x = L
-  const lastIdx = xs.length - 1;
-  const lastX = PLOT_X0 + ((xs[lastIdx] ?? spanM) / spanM) * PLOT_W;
-  const lastYVal = ys[lastIdx] ?? 0;
-  const lastY = baselineY + (lastYVal / safeMax) * maxAmplitudePx * (invertSign ? -1 : 1);
-  coords.push({ x: lastX, y: lastY, absVal: Math.abs(lastYVal) });
 
   let peak = coords[0] ?? { x: PLOT_X0, y: baselineY, absVal: 0 };
   for (const pt of coords) {
@@ -138,9 +137,10 @@ function buildPolylinePoints(
   }
 
   const first = coords[0]!;
+  const last = coords[coords.length - 1]!;
   const lineSegs = coords.map((pt) => `${pt.x.toFixed(1)} ${pt.y.toFixed(1)}`).join(" L ");
   const linePath = `M ${lineSegs}`;
-  const areaPath = `M ${first.x.toFixed(1)} ${baselineY.toFixed(1)} L ${lineSegs} L ${lastX.toFixed(1)} ${baselineY.toFixed(1)} Z`;
+  const areaPath = `M ${first.x.toFixed(1)} ${baselineY.toFixed(1)} L ${lineSegs} L ${last.x.toFixed(1)} ${baselineY.toFixed(1)} Z`;
 
   return { linePath, areaPath, peakPoint: { x: peak.x, y: peak.y } };
 }
@@ -166,10 +166,15 @@ export function LiveDemoSandboxSection({
 
   const [activeLayer, setActiveLayer] = useState<DiagramLayerMode>("deflection");
   const [autoOscillate, setAutoOscillate] = useState<boolean>(false);
+  const [hasInteracted, setHasInteracted] = useState<boolean>(false);
   const [prefersReducedMotion, setPrefersReducedMotion] = useState<boolean>(false);
 
   const dcrArcRef = useRef<SVGCircleElement | null>(null);
+  const loadArrowGroupRef = useRef<SVGGElement | null>(null);
+  const curveLineRef = useRef<SVGPathElement | null>(null);
+  const curveAreaRef = useRef<SVGPathElement | null>(null);
   const basePointLoadRef = useRef<number>(defaultPreset.pointLoadKn);
+  const curveInitRef = useRef<boolean>(false);
 
   useEffect(() => {
     const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
@@ -179,13 +184,14 @@ export function LiveDemoSandboxSection({
     return () => mql.removeEventListener("change", sync);
   }, []);
 
-  const canOscillate = autoOscillate && !motionPaused && !isMobileLite && !prefersReducedMotion;
+  const disableMotion = motionPaused || prefersReducedMotion;
+  const canOscillate = autoOscillate && !disableMotion && !isMobileLite;
 
-  // Optional gentle sinusoidal load sweep demo (pauses cleanly whenever user interacts)
+  // Optional gentle sinusoidal load sweep demo
   useEffect(() => {
     if (!canOscillate) return;
     let rafId = 0;
-    let startTs = performance.now();
+    const startTs = performance.now();
     const baseP = Math.max(40, basePointLoadRef.current);
 
     const step = (now: number): void => {
@@ -211,6 +217,17 @@ export function LiveDemoSandboxSection({
     setProfileType(preset.profileType);
     setInertiaMm4(preset.momentOfInertiaMm4);
     setLimitDivisor(preset.deflectionLimitDivisor);
+  }, []);
+
+  const handleReduceLoad25 = useCallback((): void => {
+    setAutoOscillate(false);
+    setHasInteracted(true);
+    setUdlKnPerM((prev) => Math.max(0, Math.round(prev * 0.75 * 2) / 2));
+    setPointLoadKn((prev) => {
+      const next = Math.max(0, Math.round((prev * 0.75) / 2.5) * 2.5);
+      basePointLoadRef.current = next;
+      return next;
+    });
   }, []);
 
   const activePreset =
@@ -258,7 +275,7 @@ export function LiveDemoSandboxSection({
         deflectionLimitKey: resolveDeflectionKey(limitDivisor),
       });
 
-      // CRITICAL (#19): Immediately copy Float64Array views from WASM singleton linear memory!
+      // Immediately copy Float64Array views from WASM singleton linear memory
       const stationsM = Array.from(raw.diagrams.stationsM);
       const deflectionMm = Array.from(raw.deflectionMm);
       const momentKnm = Array.from(raw.diagrams.bendingMomentMajorKnm);
@@ -285,13 +302,13 @@ export function LiveDemoSandboxSection({
       const deflectionRatio =
         deflectionLimitMm > 0 ? Math.abs(maxDeflectionMm) / deflectionLimitMm : 0;
 
-      // Optimize Steel Section per SNI 1729:2020 (wrapped in try/catch per spec)
+      // Optimize Steel Section per SNI 1729:2020 (never leak raw technical errors to UI!)
       let optimizedProfileName: string | null = null;
       let optimizedWeightKgPerM: number | null = null;
       let optimizedPhiMnKnm: number | null = null;
       let optimizedCompactness: string | null = null;
       let dcrValue = 0;
-      let optimizerError: string | null = null;
+      let catalogExceeded = false;
 
       if (maxMomentAbsKnm > 0.05 || maxShearAbsKn > 0.05) {
         try {
@@ -310,11 +327,8 @@ export function LiveDemoSandboxSection({
           optimizedPhiMnKnm = Number(best.ltb.designFlexuralPhiMn);
           optimizedCompactness = best.compactness.governingClassification;
           dcrValue = Number(best.governingDcr);
-        } catch (err) {
-          optimizerError =
-            err instanceof Error
-              ? err.message
-              : "Beban melampaui katalog profil standar — tingkatkan mutu baja atau gunakan Custom BOX.";
+        } catch {
+          catalogExceeded = true;
           dcrValue = 1.18;
         }
       }
@@ -339,14 +353,10 @@ export function LiveDemoSandboxSection({
         optimizedPhiMnKnm,
         optimizedCompactness,
         dcrValue,
-        optimizerError,
+        catalogExceeded,
       };
-    } catch (err) {
-      return {
-        ok: false,
-        message:
-          err instanceof Error ? err.message : "Gagal menjalankan solver Euler-Bernoulli WASM.",
-      };
+    } catch {
+      return { ok: false };
     }
   }, [
     inertiaMm4,
@@ -363,7 +373,7 @@ export function LiveDemoSandboxSection({
   // Animate semicircular DCR Gauge via GSAP stroke-dashoffset
   const dcrGaugeValue = solved.ok ? solved.dcrValue : 0;
   const clampedGaugeRatio = Math.max(0, Math.min(1.25, dcrGaugeValue)) / 1.25;
-  const arcRadius = 56;
+  const arcRadius = 50;
   const arcHalfCircumference = Math.PI * arcRadius;
 
   useEffect(() => {
@@ -372,10 +382,35 @@ export function LiveDemoSandboxSection({
     const targetOffset = arcHalfCircumference * (1 - clampedGaugeRatio);
     gsap.to(arcEl, {
       strokeDashoffset: targetOffset,
-      duration: prefersReducedMotion || motionPaused ? 0 : 0.45,
+      duration: disableMotion ? 0 : 0.42,
       ease: "power2.out",
+      overwrite: "auto",
     });
-  }, [arcHalfCircumference, clampedGaugeRatio, motionPaused, prefersReducedMotion]);
+  }, [arcHalfCircumference, clampedGaugeRatio, disableMotion]);
+
+  // Visible GSAP idle micro-bounce on downward point-load arrow (y: 4px yoyo)
+  useEffect(() => {
+    const arrowEl = loadArrowGroupRef.current;
+    if (!arrowEl) return;
+
+    if (disableMotion || activeLayer !== "deflection" || pointLoadKn <= 0) {
+      gsap.killTweensOf(arrowEl);
+      gsap.set(arrowEl, { y: 0 });
+      return;
+    }
+
+    const tween = gsap.to(arrowEl, {
+      y: 4,
+      duration: 0.9,
+      repeat: -1,
+      yoyo: true,
+      ease: "sine.inOut",
+    });
+
+    return () => {
+      tween.kill();
+    };
+  }, [activeLayer, disableMotion, pointLoadKn]);
 
   const dcrStatusTone =
     dcrGaugeValue <= 0.85
@@ -393,37 +428,33 @@ export function LiveDemoSandboxSection({
             label: "MENDEKATI BATAS",
           }
         : {
-            stroke: "#f43f5e",
-            textClass: "text-rose-300",
-            badgeClass: "border-rose-400/40 bg-rose-500/15 text-rose-200",
-            label: "MELEBIHI KAPASITAS",
+            stroke: "#f59e0b",
+            textClass: "text-amber-300",
+            badgeClass: "border-amber-400/45 bg-amber-500/15 text-amber-200",
+            label: "PERLU PROFIL LEBIH BESAR",
           };
 
   const activeDiagramPaths = useMemo(() => {
-    if (!solved.ok) {
-      return null;
-    }
+    if (!solved.ok) return null;
     if (activeLayer === "deflection") {
-      // Negative downward deflection -> positive Y downward in SVG
       return buildPolylinePoints(
         solved.stationsM,
         solved.deflectionMm,
         spanM,
         BEAM_BASE_Y,
         Math.max(1e-6, Math.abs(solved.maxDeflectionMm)),
-        92,
+        80,
         true,
       );
     }
     if (activeLayer === "bmd") {
-      // Positive sagging moment plotted downward (standard structural convention)
       return buildPolylinePoints(
         solved.stationsM,
         solved.momentKnm,
         spanM,
-        142,
+        122,
         Math.max(1e-6, solved.maxMomentAbsKnm),
-        76,
+        68,
         false,
       );
     }
@@ -431,58 +462,93 @@ export function LiveDemoSandboxSection({
       solved.stationsM,
       solved.shearKn,
       spanM,
-      142,
+      122,
       Math.max(1e-6, solved.maxShearAbsKn),
-      72,
+      64,
       true,
     );
   }, [activeLayer, solved, spanM]);
 
+  // Smooth GSAP curve path interpolation when sliders/presets change
+  useEffect(() => {
+    if (!activeDiagramPaths) return;
+    const lineEl = curveLineRef.current;
+    const areaEl = curveAreaRef.current;
+    if (!lineEl || !areaEl) return;
+
+    const dur = !curveInitRef.current || disableMotion || canOscillate ? 0 : 0.22;
+    curveInitRef.current = true;
+
+    gsap.to(lineEl, {
+      attr: { d: activeDiagramPaths.linePath },
+      duration: dur,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+    gsap.to(areaEl, {
+      attr: { d: activeDiagramPaths.areaPath },
+      duration: dur,
+      ease: "power2.out",
+      overwrite: "auto",
+    });
+  }, [activeDiagramPaths, canOscillate, disableMotion]);
+
   const pointLoadSvgX = PLOT_X0 + Math.max(0, Math.min(1, pointLoadRatio)) * PLOT_W;
   const isCantileverLeft = supportOrientation === "CANTILEVER_LEFT";
+  const steelGradeLabel = steelGrade.replace("_", " ");
 
   return (
-    <div className="space-y-4">
-      {/* Compact Live Solver Status & Action Bar (Shell owns the slide H2 header) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-cyan-500/20 bg-[#071224]/80 px-3.5 py-2.5 backdrop-blur-md">
+    <div className="space-y-2">
+      {/* Compact Top Status & Action Strip */}
+      <div className="flex flex-wrap items-center justify-between gap-2 rounded-xl border border-cyan-500/20 bg-[#071224]/85 px-3 py-1.5 backdrop-blur-md">
         <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant="outline"
-            className="border-emerald-400/35 bg-emerald-500/15 font-mono text-[10px] text-emerald-200"
+          <span className="inline-flex items-center gap-1.5 rounded-full border border-emerald-400/45 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-bold text-emerald-200">
+            <span
+              className={cn(
+                "size-2 rounded-full bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.95)]",
+                !disableMotion && "animate-pulse",
+              )}
+              aria-hidden="true"
+            />
+            RUST WASM LIVE
+          </span>
+
+          <span
+            className={cn(
+              "inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-[#050c18]/85 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-cyan-200 transition-opacity duration-500",
+              hasInteracted ? "opacity-45" : "opacity-95",
+            )}
           >
-            <CpuIcon className="mr-1 size-3 text-emerald-400" aria-hidden="true" />
-            RUST WASM 256 STASIUN + SNI 1729:2020 REAL-TIME
-          </Badge>
-          <span className="hidden text-xs text-slate-400 xl:inline">
-            Pilih preset nyata <strong className="text-cyan-200">Jembatan Padmadhara</strong> atau
-            geser slider beban.
+            <span aria-hidden="true">🎛️</span>
+            <span>Geser Slider — Hitung Real-Time</span>
           </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
+        <div className="flex flex-wrap items-center gap-1.5">
           {!isMobileLite ? (
             <button
               type="button"
               onClick={() => {
+                setHasInteracted(true);
                 basePointLoadRef.current = Math.max(40, pointLoadKn);
                 setAutoOscillate((prev) => !prev);
               }}
               className={cn(
-                "inline-flex items-center gap-1.5 rounded-lg border px-3 py-1.5 font-mono text-[11px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+                "inline-flex cursor-pointer items-center gap-1.5 rounded-lg border px-2.5 py-1 font-mono text-[10px] font-semibold transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]",
                 canOscillate
-                  ? "border-emerald-400/50 bg-emerald-500/15 text-emerald-200"
-                  : "border-cyan-500/25 bg-[#050b16] text-slate-300 hover:border-cyan-400/50 hover:text-cyan-100",
+                  ? "border-emerald-400/60 bg-emerald-500/20 text-emerald-100"
+                  : "border-cyan-500/25 bg-[#050b16] text-slate-300 hover:border-cyan-400/60 hover:text-cyan-100",
               )}
             >
               {canOscillate ? (
                 <>
-                  <PauseIcon className="size-3.5" aria-hidden="true" />
-                  <span>Hentikan Auto-Beban</span>
+                  <PauseIcon className="size-3" aria-hidden="true" />
+                  <span>Stop Auto-Beban</span>
                 </>
               ) : (
                 <>
-                  <PlayIcon className="size-3.5 text-cyan-300" aria-hidden="true" />
-                  <span>Auto-Demo Beban</span>
+                  <PlayIcon className="size-3 text-cyan-300" aria-hidden="true" />
+                  <span>Auto-Beban</span>
                 </>
               )}
             </button>
@@ -491,62 +557,67 @@ export function LiveDemoSandboxSection({
           <Link
             href="/simulator?mode=steel-mode-a"
             prefetch={false}
-            className="inline-flex items-center gap-1.5 rounded-lg bg-linear-to-r from-cyan-400 via-sky-400 to-emerald-400 px-3.5 py-1.5 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/20 transition-transform hover:brightness-110 active:scale-[0.98]"
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-lg bg-linear-to-r from-cyan-400 via-sky-400 to-emerald-400 px-3 py-1 text-[11px] font-bold text-slate-950 shadow-md shadow-cyan-500/20 transition-all hover:brightness-110 active:scale-[0.98]"
           >
-            <span>Buka di Simulator 3D Penuh</span>
-            <ExternalLinkIcon className="size-3.5" aria-hidden="true" />
+            <span>Simulator 3D Penuh</span>
+            <ExternalLinkIcon className="size-3" aria-hidden="true" />
           </Link>
         </div>
       </div>
 
-      {/* Preset Selector Strip */}
-      <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
+      {/* 4 Compact Preset Chips */}
+      <div className="grid grid-cols-2 gap-1.5 lg:grid-cols-4">
         {LIVE_DEMO_PRESETS.map((preset) => {
           const isSelected = preset.id === activePresetId;
           return (
             <button
               key={preset.id}
               type="button"
-              onClick={() => applyPreset(preset)}
+              onClick={() => {
+                setHasInteracted(true);
+                applyPreset(preset);
+              }}
               className={cn(
-                "flex flex-col items-start gap-1 rounded-xl border p-3 text-left transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+                "flex cursor-pointer flex-col items-start gap-0.5 rounded-lg border px-2.5 py-1.5 text-left transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.98]",
                 isSelected
-                  ? "border-cyan-400/65 bg-cyan-500/15 shadow-md shadow-cyan-500/10"
-                  : "border-cyan-500/15 bg-[#071122]/80 hover:border-cyan-500/40 hover:bg-[#0a182e]",
+                  ? "border-cyan-400/75 bg-cyan-500/18 shadow-[0_0_20px_-6px_rgba(34,211,238,0.45)]"
+                  : "border-cyan-500/15 bg-[#071122]/80 hover:-translate-y-0.5 hover:border-cyan-400/50 hover:bg-[#0a182e]",
               )}
             >
               <div className="flex w-full items-center justify-between gap-1">
-                <span className="rounded border border-cyan-400/30 bg-[#050b16] px-1.5 py-0.5 font-mono text-[9px] font-bold text-cyan-300">
+                <span className="rounded border border-cyan-400/30 bg-[#050b16] px-1.5 py-0.5 font-mono text-[8.5px] font-bold text-cyan-300">
                   {preset.badge}
                 </span>
                 {preset.caseOrigin === "civec-unj" ? (
                   <SparklesIcon className="size-3 text-emerald-400" aria-hidden="true" />
                 ) : null}
               </div>
-              <span className="text-xs font-bold text-slate-100">{preset.name}</span>
-              <span className="line-clamp-1 font-mono text-[10px] text-slate-400">
-                {preset.subtitle}
+              <span className="line-clamp-1 text-[11px] font-bold text-slate-100">
+                {preset.name}
+              </span>
+              <span className="line-clamp-1 font-mono text-[9px] text-slate-400">
+                L={preset.spanM}m · q={preset.udlKnPerM} · P={preset.pointLoadKn} kN
               </span>
             </button>
           );
         })}
       </div>
 
-      {/* Main Split Stage: Controls (Left) + Live Diagram & DCR Gauge (Right) */}
-      <div className="grid gap-4 lg:grid-cols-12">
-        {/* Left Control Deck */}
+      {/* Main 1-Viewport Split Stage: Left Sliders + Right Diagram & DCR/Profile */}
+      <div className="grid gap-2.5 lg:grid-cols-12">
+        {/* Left High-Affordance Control Deck */}
         <div
-          className={cn(glassPanelClass, "flex flex-col justify-between gap-4 p-4 lg:col-span-4")}
+          className={cn(glassPanelClass, "flex flex-col justify-between gap-2 p-3 lg:col-span-4")}
         >
-          <div className="space-y-4">
-            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-2">
-              <span className="font-mono text-[11px] font-bold tracking-wider text-cyan-200 uppercase">
-                PARAMETER INPUT REAL-TIME
+          <div className="space-y-2">
+            <div className="flex items-center justify-between border-b border-cyan-500/15 pb-1">
+              <span className="font-mono text-[10px] font-bold tracking-wider text-cyan-200 uppercase">
+                PARAMETER BEBAN &amp; BENTANG
               </span>
               <button
                 type="button"
                 onClick={() => applyPreset(activePreset)}
-                className="inline-flex items-center gap-1 font-mono text-[10px] text-slate-400 hover:text-cyan-200"
+                className="inline-flex cursor-pointer items-center gap-1 rounded px-1.5 py-0.5 font-mono text-[10px] text-slate-400 transition-colors hover:bg-cyan-500/10 hover:text-cyan-200"
               >
                 <RotateCcwIcon className="size-3" aria-hidden="true" />
                 Reset
@@ -554,10 +625,10 @@ export function LiveDemoSandboxSection({
             </div>
 
             {/* Span Slider */}
-            <label className="block space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-300">Bentang Balok (L)</span>
-                <span className="font-mono font-bold text-cyan-200 tabular-nums">
+            <label className="block space-y-0.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-medium text-slate-200">Bentang Balok (L)</span>
+                <span className="rounded border border-cyan-400/40 bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-100 tabular-nums">
                   {spanM.toFixed(1)} m
                 </span>
               </div>
@@ -568,18 +639,24 @@ export function LiveDemoSandboxSection({
                 step={0.5}
                 value={spanM}
                 onChange={(e) => {
+                  setHasInteracted(true);
                   setAutoOscillate(false);
                   setSpanM(Number(e.target.value));
                 }}
                 className="h-1.5 w-full cursor-pointer accent-cyan-400"
               />
+              <div className="flex justify-between font-mono text-[8.5px] text-slate-500">
+                <span>3 m</span>
+                <span>8,5 m</span>
+                <span>14 m</span>
+              </div>
             </label>
 
             {/* UDL Slider */}
-            <label className="block space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-300">Beban Merata (q)</span>
-                <span className="font-mono font-bold text-sky-200 tabular-nums">
+            <label className="block space-y-0.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-medium text-slate-200">Beban Merata (q)</span>
+                <span className="rounded border border-sky-400/40 bg-sky-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-sky-100 tabular-nums">
                   {udlKnPerM.toFixed(1)} kN/m
                 </span>
               </div>
@@ -590,18 +667,24 @@ export function LiveDemoSandboxSection({
                 step={0.5}
                 value={udlKnPerM}
                 onChange={(e) => {
+                  setHasInteracted(true);
                   setAutoOscillate(false);
                   setUdlKnPerM(Number(e.target.value));
                 }}
                 className="h-1.5 w-full cursor-pointer accent-sky-400"
               />
+              <div className="flex justify-between font-mono text-[8.5px] text-slate-500">
+                <span>0 kN/m</span>
+                <span>40 kN/m</span>
+                <span>80 kN/m</span>
+              </div>
             </label>
 
             {/* Point Load Slider */}
-            <label className="block space-y-1.5">
-              <div className="flex items-center justify-between text-xs">
-                <span className="font-medium text-slate-300">Beban Terpusat (P)</span>
-                <span className="font-mono font-bold text-emerald-200 tabular-nums">
+            <label className="block space-y-0.5">
+              <div className="flex items-center justify-between text-[11px]">
+                <span className="font-medium text-slate-200">Beban Terpusat (P)</span>
+                <span className="rounded border border-emerald-400/40 bg-emerald-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-emerald-100 tabular-nums">
                   {pointLoadKn.toFixed(1)} kN
                 </span>
               </div>
@@ -612,6 +695,7 @@ export function LiveDemoSandboxSection({
                 step={2.5}
                 value={pointLoadKn}
                 onChange={(e) => {
+                  setHasInteracted(true);
                   setAutoOscillate(false);
                   const val = Number(e.target.value);
                   setPointLoadKn(val);
@@ -619,49 +703,56 @@ export function LiveDemoSandboxSection({
                 }}
                 className="h-1.5 w-full cursor-pointer accent-emerald-400"
               />
+              <div className="flex justify-between font-mono text-[8.5px] text-slate-500">
+                <span>0 kN</span>
+                <span>175 kN</span>
+                <span>350 kN</span>
+              </div>
             </label>
 
             {/* Steel Grade Selector */}
-            <div className="space-y-1.5">
-              <span className="block text-xs font-medium text-slate-300">Mutu Baja SNI 1729</span>
+            <div className="space-y-1">
+              <span className="block text-[11px] font-medium text-slate-200">
+                Mutu Baja SNI 1729
+              </span>
               <div className="grid grid-cols-3 gap-1.5">
                 {SELECTABLE_GRADES.map((g) => (
                   <button
                     key={g.grade}
                     type="button"
-                    onClick={() => setSteelGrade(g.grade)}
+                    onClick={() => {
+                      setHasInteracted(true);
+                      setSteelGrade(g.grade);
+                    }}
                     className={cn(
-                      "rounded-lg border px-2 py-1.5 text-center transition-colors focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+                      "cursor-pointer rounded-lg border px-2 py-1 text-center transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]",
                       steelGrade === g.grade
-                        ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-100"
-                        : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:text-slate-200",
+                        ? "border-cyan-400/75 bg-cyan-500/20 text-cyan-100 shadow-[0_0_14px_-4px_rgba(34,211,238,0.45)]"
+                        : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:border-cyan-400/45 hover:text-slate-100",
                     )}
                   >
-                    <span className="block font-mono text-[11px] font-bold">{g.label}</span>
-                    <span className="block font-mono text-[9px] text-slate-400">{g.fy}</span>
+                    <span className="block font-mono text-[10.5px] font-bold">{g.label}</span>
+                    <span className="block font-mono text-[8.5px] text-slate-400">{g.fy}</span>
                   </button>
                 ))}
               </div>
             </div>
           </div>
 
-          <div className="rounded-lg border border-cyan-500/15 bg-[#050b16]/90 p-2.5 text-[11px] leading-relaxed text-slate-400">
-            <span className="font-mono text-[10px] font-bold text-cyan-300 uppercase">
-              Catatan Kasus:
-            </span>{" "}
-            {activePreset.sniNote}
-          </div>
+          <p className="border-t border-cyan-500/15 pt-1.5 font-mono text-[9.5px] text-slate-400">
+            Dihitung langsung 100% lokal di browser (Rust WASM).
+          </p>
         </div>
 
         {/* Right Live Visual Stage */}
-        <div className="flex flex-col gap-4 lg:col-span-8">
+        <div className="flex flex-col gap-2.5 lg:col-span-8">
           {/* Interactive SVG Diagram Panel */}
-          <div className={cn(glassPanelClass, "overflow-hidden border-cyan-500/20 p-4")}>
-            <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-              <div className="flex items-center gap-2">
-                <ActivityIcon className="size-4 text-cyan-400" aria-hidden="true" />
-                <span className="font-mono text-[11px] font-bold tracking-wider text-cyan-200 uppercase">
-                  DIAGRAM MEKANIKA 256 STASIUN (RUST WASM)
+          <div className={cn(glassPanelClass, "overflow-hidden border-cyan-500/20 p-2.5")}>
+            <div className="mb-1.5 flex flex-wrap items-center justify-between gap-2">
+              <div className="flex items-center gap-1.5">
+                <ActivityIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
+                <span className="font-mono text-[10px] font-bold tracking-wider text-cyan-200 uppercase">
+                  DIAGRAM MEKANIKA 256 STASIUN
                 </span>
               </div>
 
@@ -678,10 +769,10 @@ export function LiveDemoSandboxSection({
                     type="button"
                     onClick={() => setActiveLayer(key)}
                     className={cn(
-                      "rounded-md px-2.5 py-1 font-mono text-[10px] font-semibold transition-colors",
+                      "cursor-pointer rounded-md px-2 py-0.5 font-mono text-[10px] font-semibold transition-all active:scale-[0.97]",
                       activeLayer === key
-                        ? "bg-cyan-500/25 text-cyan-100"
-                        : "text-slate-400 hover:text-slate-200",
+                        ? "bg-cyan-500/25 text-cyan-100 shadow-xs"
+                        : "text-slate-400 hover:text-slate-100",
                     )}
                   >
                     {label}
@@ -694,7 +785,7 @@ export function LiveDemoSandboxSection({
               <div className="relative overflow-hidden rounded-lg border border-cyan-500/15 bg-[#040914]">
                 <svg
                   viewBox={`0 0 ${SVG_W} ${SVG_H}`}
-                  className="h-[220px] w-full sm:h-[255px]"
+                  className="block h-[160px] w-full sm:h-[172px] xl:h-[188px]"
                   role="img"
                   aria-label={`Grafik ${activeLayer} balok bentang ${spanM} meter`}
                 >
@@ -740,24 +831,24 @@ export function LiveDemoSandboxSection({
                   {/* Reference undeformed neutral line */}
                   <line
                     x1={PLOT_X0}
-                    y1={activeLayer === "deflection" ? BEAM_BASE_Y : 142}
+                    y1={activeLayer === "deflection" ? BEAM_BASE_Y : 122}
                     x2={PLOT_X1}
-                    y2={activeLayer === "deflection" ? BEAM_BASE_Y : 142}
+                    y2={activeLayer === "deflection" ? BEAM_BASE_Y : 122}
                     stroke="#334155"
                     strokeWidth="1.5"
                     strokeDasharray="5 4"
                   />
 
-                  {/* Load indicators (UDL & Point Load) in deflection view */}
+                  {/* Load indicators (UDL & Animated Point Load) in deflection view */}
                   {activeLayer === "deflection" && udlKnPerM > 0 ? (
                     <g opacity="0.65">
                       <line
                         x1={PLOT_X0}
-                        y1={BEAM_BASE_Y - 34}
+                        y1={BEAM_BASE_Y - 30}
                         x2={PLOT_X1}
-                        y2={BEAM_BASE_Y - 34}
+                        y2={BEAM_BASE_Y - 30}
                         stroke="#38bdf8"
-                        strokeWidth="1.5"
+                        strokeWidth="1.4"
                       />
                       {Array.from({ length: 9 }).map((_, idx) => {
                         const ax = PLOT_X0 + (idx / 8) * PLOT_W;
@@ -765,14 +856,14 @@ export function LiveDemoSandboxSection({
                           <g key={idx}>
                             <line
                               x1={ax}
-                              y1={BEAM_BASE_Y - 34}
+                              y1={BEAM_BASE_Y - 30}
                               x2={ax}
-                              y2={BEAM_BASE_Y - 8}
+                              y2={BEAM_BASE_Y - 7}
                               stroke="#38bdf8"
-                              strokeWidth="1.2"
+                              strokeWidth="1.1"
                             />
                             <polygon
-                              points={`${ax},${BEAM_BASE_Y - 5} ${ax - 3},${BEAM_BASE_Y - 11} ${ax + 3},${BEAM_BASE_Y - 11}`}
+                              points={`${ax},${BEAM_BASE_Y - 4} ${ax - 3},${BEAM_BASE_Y - 10} ${ax + 3},${BEAM_BASE_Y - 10}`}
                               fill="#38bdf8"
                             />
                           </g>
@@ -780,7 +871,7 @@ export function LiveDemoSandboxSection({
                       })}
                       <text
                         x={PLOT_X0 + 8}
-                        y={BEAM_BASE_Y - 40}
+                        y={BEAM_BASE_Y - 36}
                         fill="#7dd3fc"
                         fontSize="10"
                         fontFamily="monospace"
@@ -791,22 +882,22 @@ export function LiveDemoSandboxSection({
                   ) : null}
 
                   {activeLayer === "deflection" && pointLoadKn > 0 ? (
-                    <g>
+                    <g ref={loadArrowGroupRef}>
                       <line
                         x1={pointLoadSvgX}
-                        y1={24}
+                        y1={20}
                         x2={pointLoadSvgX}
-                        y2={BEAM_BASE_Y - 7}
+                        y2={BEAM_BASE_Y - 9}
                         stroke="#34d399"
-                        strokeWidth="2.5"
+                        strokeWidth="2.6"
                       />
                       <polygon
-                        points={`${pointLoadSvgX},${BEAM_BASE_Y - 3} ${pointLoadSvgX - 5},${BEAM_BASE_Y - 13} ${pointLoadSvgX + 5},${BEAM_BASE_Y - 13}`}
+                        points={`${pointLoadSvgX},${BEAM_BASE_Y - 4} ${pointLoadSvgX - 5.5},${BEAM_BASE_Y - 14} ${pointLoadSvgX + 5.5},${BEAM_BASE_Y - 14}`}
                         fill="#34d399"
                       />
                       <text
-                        x={Math.min(PLOT_X1 - 44, Math.max(PLOT_X0 + 44, pointLoadSvgX))}
-                        y={18}
+                        x={Math.min(PLOT_X1 - 48, Math.max(PLOT_X0 + 48, pointLoadSvgX))}
+                        y={14}
                         textAnchor="middle"
                         fill="#6ee7b7"
                         fontSize="10.5"
@@ -819,10 +910,15 @@ export function LiveDemoSandboxSection({
                   ) : null}
 
                   {/* Shaded Diagram Area */}
-                  <path d={activeDiagramPaths.areaPath} fill="url(#sandbox-area-grad)" />
+                  <path
+                    ref={curveAreaRef}
+                    d={activeDiagramPaths.areaPath}
+                    fill="url(#sandbox-area-grad)"
+                  />
 
                   {/* Glowing Solved Curve */}
                   <path
+                    ref={curveLineRef}
                     d={activeDiagramPaths.linePath}
                     fill="none"
                     stroke={
@@ -841,9 +937,9 @@ export function LiveDemoSandboxSection({
                   {isCantileverLeft ? (
                     <rect
                       x={PLOT_X0 - 8}
-                      y={(activeLayer === "deflection" ? BEAM_BASE_Y : 142) - 24}
+                      y={(activeLayer === "deflection" ? BEAM_BASE_Y : 122) - 22}
                       width="8"
-                      height="48"
+                      height="44"
                       fill="#475569"
                       stroke="#94a3b8"
                       strokeWidth="1"
@@ -851,15 +947,15 @@ export function LiveDemoSandboxSection({
                   ) : (
                     <>
                       <polygon
-                        points={`${PLOT_X0},${activeLayer === "deflection" ? BEAM_BASE_Y + 2 : 144} ${PLOT_X0 - 9},${activeLayer === "deflection" ? BEAM_BASE_Y + 18 : 160} ${PLOT_X0 + 9},${activeLayer === "deflection" ? BEAM_BASE_Y + 18 : 160}`}
+                        points={`${PLOT_X0},${activeLayer === "deflection" ? BEAM_BASE_Y + 2 : 124} ${PLOT_X0 - 8},${activeLayer === "deflection" ? BEAM_BASE_Y + 16 : 138} ${PLOT_X0 + 8},${activeLayer === "deflection" ? BEAM_BASE_Y + 16 : 138}`}
                         fill="#1e293b"
                         stroke="#38bdf8"
                         strokeWidth="1.4"
                       />
                       <circle
                         cx={PLOT_X1}
-                        cy={(activeLayer === "deflection" ? BEAM_BASE_Y : 142) + 10}
-                        r="7"
+                        cy={(activeLayer === "deflection" ? BEAM_BASE_Y : 122) + 9}
+                        r="6.5"
                         fill="#1e293b"
                         stroke="#38bdf8"
                         strokeWidth="1.4"
@@ -871,7 +967,7 @@ export function LiveDemoSandboxSection({
                   <circle
                     cx={activeDiagramPaths.peakPoint.x}
                     cy={activeDiagramPaths.peakPoint.y}
-                    r="5"
+                    r="4.8"
                     fill="#f8fafc"
                     stroke={
                       activeLayer === "deflection"
@@ -880,16 +976,16 @@ export function LiveDemoSandboxSection({
                           ? "#10b981"
                           : "#f59e0b"
                     }
-                    strokeWidth="2.5"
+                    strokeWidth="2.4"
                   />
                   <g
-                    transform={`translate(${Math.min(PLOT_X1 - 85, Math.max(PLOT_X0 + 85, activeDiagramPaths.peakPoint.x))}, ${Math.min(SVG_H - 22, Math.max(36, activeDiagramPaths.peakPoint.y + 20))})`}
+                    transform={`translate(${Math.min(PLOT_X1 - 85, Math.max(PLOT_X0 + 85, activeDiagramPaths.peakPoint.x))}, ${Math.min(SVG_H - 22, Math.max(30, activeDiagramPaths.peakPoint.y + 18))})`}
                   >
                     <rect
                       x="-74"
-                      y="-13"
+                      y="-12"
                       width="148"
-                      height="22"
+                      height="20"
                       rx="5"
                       fill="#071225"
                       stroke="#22d3ee"
@@ -900,7 +996,7 @@ export function LiveDemoSandboxSection({
                       y="2"
                       textAnchor="middle"
                       fill="#f8fafc"
-                      fontSize="10"
+                      fontSize="9.8"
                       fontFamily="monospace"
                       fontWeight="700"
                     >
@@ -915,10 +1011,10 @@ export function LiveDemoSandboxSection({
                   {/* Span dimension label */}
                   <text
                     x={(PLOT_X0 + PLOT_X1) / 2}
-                    y={SVG_H - 8}
+                    y={SVG_H - 6}
                     textAnchor="middle"
                     fill="#64748b"
-                    fontSize="10"
+                    fontSize="9.5"
                     fontFamily="monospace"
                   >
                     x = 0 m ────────────── L = {spanM.toFixed(1)} m ────────────── x ={" "}
@@ -927,62 +1023,81 @@ export function LiveDemoSandboxSection({
                 </svg>
               </div>
             ) : (
-              <div className="rounded-lg border border-rose-500/30 bg-rose-500/10 p-4 text-xs text-rose-200">
-                {!solved.ok ? solved.message : "Menunggu data solver..."}
+              /* Friendly Non-Technical Solver Fallback Card */
+              <div className="flex flex-col items-center justify-center gap-3 rounded-lg border border-amber-400/35 bg-amber-500/10 p-6 text-center">
+                <ShieldAlertIcon className="size-7 text-amber-300" aria-hidden="true" />
+                <div className="space-y-1">
+                  <h4 className="text-sm font-bold text-amber-100">
+                    Simulasi Belum Dapat Dihitung
+                  </h4>
+                  <p className="max-w-md text-xs text-amber-200/85">
+                    Kombinasi parameter beban dan bentang saat ini berada di luar rentang kalkulasi
+                    cepat.
+                  </p>
+                </div>
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => applyPreset(defaultPreset)}
+                  className="h-8 bg-amber-400 text-xs font-bold text-slate-950 hover:bg-amber-300"
+                >
+                  <RotateCcwIcon className="size-3.5" aria-hidden="true" />
+                  <span>Kembalikan ke Setelan Awal</span>
+                </Button>
               </div>
             )}
           </div>
 
-          {/* Bottom Output Strip: Semicircular DCR Gauge + Optimal Steel Profile + Key Metrics */}
+          {/* Bottom Output Strip: Semicircular DCR Gauge + Optimal Steel Profile / Friendly Recovery Card */}
           {solved.ok ? (
-            <div className="grid gap-4 md:grid-cols-12">
+            <div className="grid gap-2.5 md:grid-cols-12">
               {/* Animated Semicircular DCR Gauge */}
               <div
                 className={cn(
                   glassPanelClass,
-                  "flex flex-col items-center justify-center p-4 md:col-span-5",
+                  "flex flex-col items-center justify-center p-2.5 md:col-span-4",
                 )}
               >
-                <div className="relative flex w-full max-w-[180px] flex-col items-center">
-                  <svg viewBox="0 0 150 92" className="w-full" aria-hidden="true">
+                <div className="relative flex w-full max-w-[132px] flex-col items-center">
+                  <svg viewBox="0 0 136 82" className="w-full" aria-hidden="true">
                     <path
-                      d="M 19 78 A 56 56 0 0 1 131 78"
+                      d="M 18 70 A 50 50 0 0 1 118 70"
                       fill="none"
                       stroke="#1e293b"
-                      strokeWidth="12"
+                      strokeWidth="11"
                       strokeLinecap="round"
                     />
                     <circle
                       ref={dcrArcRef}
-                      cx="75"
-                      cy="78"
+                      cx="68"
+                      cy="70"
                       r={arcRadius}
                       fill="none"
                       stroke={dcrStatusTone.stroke}
-                      strokeWidth="12"
+                      strokeWidth="11"
                       strokeLinecap="round"
                       strokeDasharray={`${arcHalfCircumference} ${arcHalfCircumference * 2}`}
                       strokeDashoffset={arcHalfCircumference * (1 - clampedGaugeRatio)}
-                      transform="rotate(180 75 78)"
+                      transform="rotate(180 68 70)"
                     />
                   </svg>
-                  <div className="-mt-9 text-center">
-                    <p className="font-mono text-[9px] font-bold tracking-wider text-slate-400 uppercase">
-                      RASIO DCR SNI 1729
+                  <div className="-mt-7 text-center">
+                    <p className="font-mono text-[8.5px] font-bold tracking-wider text-slate-400 uppercase">
+                      RASIO DCR
                     </p>
                     <p
                       className={cn(
-                        "font-mono text-2xl font-extrabold tabular-nums",
+                        "font-mono text-lg font-extrabold tabular-nums",
                         dcrStatusTone.textClass,
                       )}
                     >
-                      {solved.dcrValue.toFixed(3)}
+                      {solved.catalogExceeded ? "> 1.00" : solved.dcrValue.toFixed(3)}
                     </p>
                   </div>
                 </div>
                 <span
                   className={cn(
-                    "mt-2 rounded-full border px-2.5 py-0.5 font-mono text-[10px] font-bold",
+                    "mt-1 rounded-full border px-2 py-0.5 text-center font-mono text-[8.5px] font-bold",
                     dcrStatusTone.badgeClass,
                   )}
                 >
@@ -990,70 +1105,121 @@ export function LiveDemoSandboxSection({
                 </span>
               </div>
 
-              {/* Optimal Profile & Tabular Numeric Readouts */}
+              {/* Optimal Profile OR Calm Friendly Amber Engineering Recovery Card */}
               <div
                 className={cn(
                   glassPanelClass,
-                  "flex flex-col justify-between gap-3 p-4 md:col-span-7",
+                  "flex flex-col justify-between gap-2 p-2.5 md:col-span-8",
+                  solved.catalogExceeded && "border-amber-400/45 bg-amber-950/20",
                 )}
               >
-                <div className="flex flex-wrap items-start justify-between gap-2 border-b border-cyan-500/15 pb-2.5">
-                  <div>
-                    <p className="font-mono text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
-                      REKOMENDASI PROFIL OPTIMAL ({steelGrade.replace("_", " ")})
-                    </p>
-                    <h3 className="mt-0.5 text-base font-bold text-slate-100">
-                      {solved.optimizedProfileName ?? "Beban Melampaui Katalog Standar"}
-                    </h3>
-                    {solved.optimizedWeightKgPerM !== null ? (
-                      <p className="font-mono text-[10px] text-slate-400">
-                        Berat {solved.optimizedWeightKgPerM.toFixed(1)} kg/m · φbMn ={" "}
-                        {solved.optimizedPhiMnKnm?.toFixed(1)} kN·m ·{" "}
-                        {solved.optimizedCompactness ?? "Kompak"}
+                {solved.catalogExceeded ? (
+                  <div className="space-y-1.5">
+                    <div className="flex items-start gap-1.5">
+                      <ShieldAlertIcon
+                        className="mt-0.5 size-3.5 shrink-0 text-amber-300"
+                        aria-hidden="true"
+                      />
+                      <div>
+                        <h3 className="text-xs font-bold text-amber-100">
+                          Beban Melebihi Profil IWF Standar
+                        </h3>
+                        <p className="text-[10.5px] leading-tight text-amber-200/85">
+                          M_max = {solved.maxMomentAbsKnm.toFixed(1)} kN·m melampaui katalog WF
+                          standar ({steelGradeLabel}).
+                        </p>
+                      </div>
+                    </div>
+
+                    {/* One-Click Recovery Action Chips */}
+                    <div className="flex flex-wrap items-center gap-1">
+                      {steelGrade !== "BJ_50" ? (
+                        <button
+                          type="button"
+                          onClick={() => setSteelGrade("BJ_50")}
+                          className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-emerald-400/50 bg-emerald-500/20 px-2 py-0.5 font-mono text-[9.5px] font-bold text-emerald-100 transition-all hover:bg-emerald-500/30 active:scale-[0.97]"
+                        >
+                          <TrendingUpIcon className="size-3" aria-hidden="true" />
+                          <span>Naikkan ke BJ 50</span>
+                        </button>
+                      ) : null}
+                      <button
+                        type="button"
+                        onClick={handleReduceLoad25}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-amber-400/50 bg-amber-500/20 px-2 py-0.5 font-mono text-[9.5px] font-bold text-amber-100 transition-all hover:bg-amber-500/30 active:scale-[0.97]"
+                      >
+                        <ArrowDownIcon className="size-3" aria-hidden="true" />
+                        <span>Turunkan Beban 25%</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applyPreset(activePreset)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-cyan-500/35 bg-[#050b16] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-cyan-200 transition-all hover:border-cyan-400/60 active:scale-[0.97]"
+                      >
+                        <RotateCcwIcon className="size-3" aria-hidden="true" />
+                        <span>Reset Preset</span>
+                      </button>
+                      <Link
+                        href="/simulator?mode=steel-mode-a"
+                        prefetch={false}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded-md border border-cyan-400/45 bg-cyan-500/15 px-2 py-0.5 font-mono text-[9.5px] font-semibold text-cyan-100 transition-all hover:bg-cyan-500/25 active:scale-[0.97]"
+                      >
+                        <span>Custom BOX ↗</span>
+                      </Link>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-start justify-between gap-2 border-b border-cyan-500/15 pb-1.5">
+                    <div>
+                      <p className="font-mono text-[9px] font-bold tracking-wider text-emerald-300 uppercase">
+                        PROFIL OPTIMAL SNI 1729 ({steelGradeLabel})
                       </p>
-                    ) : null}
+                      <h3 className="text-sm font-bold text-slate-100">
+                        {solved.optimizedProfileName ?? "Beban Nol — Geser Slider"}
+                      </h3>
+                      {solved.optimizedWeightKgPerM !== null ? (
+                        <p className="font-mono text-[9.5px] text-slate-400">
+                          {solved.optimizedWeightKgPerM.toFixed(1)} kg/m · φbMn ={" "}
+                          {solved.optimizedPhiMnKnm?.toFixed(1)} kN·m ·{" "}
+                          {solved.optimizedCompactness ?? "Kompak"}
+                        </p>
+                      ) : null}
+                    </div>
+                    <LayersIcon className="size-4 text-cyan-400" aria-hidden="true" />
                   </div>
-                  <LayersIcon className="size-4 text-cyan-400" aria-hidden="true" />
-                </div>
+                )}
 
-                {solved.optimizerError ? (
-                  <div className="flex items-start gap-2 rounded-md border border-rose-400/35 bg-rose-500/10 px-2.5 py-2 text-[11px] text-rose-200">
-                    <ShieldAlertIcon className="mt-0.5 size-3.5 shrink-0" aria-hidden="true" />
-                    <span>{solved.optimizerError}</span>
-                  </div>
-                ) : null}
-
-                <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
-                  <div className="rounded-lg border border-cyan-500/15 bg-[#050b16] p-2">
-                    <dt className="font-mono text-[9px] text-slate-400 uppercase">M_max</dt>
-                    <dd className="mt-0.5 font-mono text-xs font-bold text-emerald-200 tabular-nums">
+                <dl className="grid grid-cols-2 gap-1.5 sm:grid-cols-4">
+                  <div className="rounded-md border border-cyan-500/15 bg-[#050b16] px-2 py-1">
+                    <dt className="font-mono text-[8.5px] text-slate-400 uppercase">M_max</dt>
+                    <dd className="font-mono text-[11px] font-bold text-emerald-200 tabular-nums">
                       {solved.maxMomentSignedKnm.toFixed(1)} kN·m
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-cyan-500/15 bg-[#050b16] p-2">
-                    <dt className="font-mono text-[9px] text-slate-400 uppercase">V_max</dt>
-                    <dd className="mt-0.5 font-mono text-xs font-bold text-amber-200 tabular-nums">
+                  <div className="rounded-md border border-cyan-500/15 bg-[#050b16] px-2 py-1">
+                    <dt className="font-mono text-[8.5px] text-slate-400 uppercase">V_max</dt>
+                    <dd className="font-mono text-[11px] font-bold text-amber-200 tabular-nums">
                       {solved.maxShearAbsKn.toFixed(1)} kN
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-cyan-500/15 bg-[#050b16] p-2">
-                    <dt className="font-mono text-[9px] text-slate-400 uppercase">δ_max</dt>
-                    <dd className="mt-0.5 font-mono text-xs font-bold text-cyan-200 tabular-nums">
+                  <div className="rounded-md border border-cyan-500/15 bg-[#050b16] px-2 py-1">
+                    <dt className="font-mono text-[8.5px] text-slate-400 uppercase">δ_max</dt>
+                    <dd className="font-mono text-[11px] font-bold text-cyan-200 tabular-nums">
                       {solved.maxDeflectionMm.toFixed(2)} mm
                     </dd>
                   </div>
-                  <div className="rounded-lg border border-cyan-500/15 bg-[#050b16] p-2">
-                    <dt className="font-mono text-[9px] text-slate-400 uppercase">
+                  <div className="rounded-md border border-cyan-500/15 bg-[#050b16] px-2 py-1">
+                    <dt className="font-mono text-[8.5px] text-slate-400 uppercase">
                       Batas L/{limitDivisor}
                     </dt>
                     <dd
                       className={cn(
-                        "mt-0.5 inline-flex items-center gap-1 font-mono text-xs font-bold tabular-nums",
-                        solved.deflectionPass ? "text-emerald-300" : "text-rose-300",
+                        "inline-flex items-center gap-1 font-mono text-[11px] font-bold tabular-nums",
+                        solved.deflectionPass ? "text-emerald-300" : "text-amber-300",
                       )}
                     >
-                      <CheckCircle2Icon className="size-3" aria-hidden="true" />
-                      {solved.deflectionLimitMm.toFixed(2)} mm
+                      <CheckCircle2Icon className="size-3 shrink-0" aria-hidden="true" />
+                      {solved.deflectionLimitMm.toFixed(1)} mm
                     </dd>
                   </div>
                 </dl>
@@ -1061,23 +1227,6 @@ export function LiveDemoSandboxSection({
             </div>
           ) : null}
         </div>
-      </div>
-
-      {/* Subtle footer helper */}
-      <div className="flex flex-wrap items-center justify-between gap-2 text-[11px] text-slate-400">
-        <span>
-          Solver: <code className="text-cyan-300">solveEulerBernoulliDeflection()</code> +{" "}
-          <code className="text-emerald-300">optimizeSteelSection()</code> (100% lokal, tanpa API).
-        </span>
-        <Button
-          type="button"
-          variant="ghost"
-          size="sm"
-          onClick={() => applyPreset(LIVE_DEMO_PRESETS[0]!)}
-          className="h-7 px-2 font-mono text-[10px] text-cyan-300 hover:bg-cyan-500/10"
-        >
-          Muat Ulang Preset Civec UNJ
-        </Button>
       </div>
     </div>
   );

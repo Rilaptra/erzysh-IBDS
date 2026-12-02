@@ -768,7 +768,7 @@ html:active-view-transition-type(backward)::view-transition-new(pres-stage) {
   }
 }
 
-/* Subtle idle micro-motion helpers for Presentation sections (opt-in + WCAG 2.2.2 pauseable) */
+/* Subtle idle micro-motion & tactile interactive helpers for Presentation (opt-in + WCAG 2.2.2 pauseable) */
 @keyframes erzyshPresDashFlow {
   from {
     stroke-dashoffset: 36;
@@ -800,23 +800,195 @@ html:active-view-transition-type(backward)::view-transition-new(pres-stage) {
   }
 }
 
+@keyframes erzyshMarchingAnts {
+  from {
+    background-position:
+      0 0,
+      100% 100%,
+      0 100%,
+      100% 0;
+  }
+  to {
+    background-position:
+      24px 0,
+      calc(100% - 24px) 100%,
+      0 calc(100% - 24px),
+      100% 24px;
+  }
+}
+
+@keyframes erzyshCtaSheen {
+  0% {
+    transform: translate3d(-140%, 0, 0) skewX(-22deg);
+  }
+  38%,
+  100% {
+    transform: translate3d(260%, 0, 0) skewX(-22deg);
+  }
+}
+
+@keyframes erzyshSpinSlow {
+  from {
+    transform: rotate(0deg);
+  }
+  to {
+    transform: rotate(360deg);
+  }
+}
+
+@keyframes erzyshBeaconPing {
+  0% {
+    transform: scale(0.95);
+    opacity: 0.75;
+  }
+  70% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+  100% {
+    transform: scale(1.85);
+    opacity: 0;
+  }
+}
+
 @media (prefers-reduced-motion: no-preference) {
   .erzysh-pres-dash-flow {
     animation: erzyshPresDashFlow 1.8s linear infinite;
   }
 
   .erzysh-pres-beta-pulse {
-    animation: erzyshPresBetaPulse 2.6s ease-in-out infinite;
+    animation: erzyshPresBetaPulse 2.4s ease-in-out infinite;
   }
 
   .erzysh-pres-edge-breath {
-    animation: erzyshPresEdgeBreath 4s ease-in-out infinite;
+    animation: erzyshPresEdgeBreath 3.2s ease-in-out infinite;
   }
+
+  .erzysh-marching-ants {
+    background-image:
+      linear-gradient(90deg, rgba(34, 211, 238, 0.55) 50%, transparent 50%),
+      linear-gradient(90deg, rgba(34, 211, 238, 0.55) 50%, transparent 50%),
+      linear-gradient(0deg, rgba(34, 211, 238, 0.55) 50%, transparent 50%),
+      linear-gradient(0deg, rgba(34, 211, 238, 0.55) 50%, transparent 50%);
+    background-repeat: repeat-x, repeat-x, repeat-y, repeat-y;
+    background-size:
+      12px 1.5px,
+      12px 1.5px,
+      1.5px 12px,
+      1.5px 12px;
+    background-position:
+      0 0,
+      100% 100%,
+      0 100%,
+      100% 0;
+    animation: erzyshMarchingAnts 1.2s linear infinite;
+  }
+
+  .erzysh-cta-sheen::after {
+    content: "";
+    position: absolute;
+    inset: 0;
+    width: 45%;
+    pointer-events: none;
+    background: linear-gradient(
+      90deg,
+      transparent 0%,
+      rgba(255, 255, 255, 0.45) 50%,
+      transparent 100%
+    );
+    animation: erzyshCtaSheen 3.6s cubic-bezier(0.22, 1, 0.36, 1) infinite;
+  }
+
+  .erzysh-spin-slow {
+    animation: erzyshSpinSlow 30s linear infinite;
+  }
+
+  .erzysh-beacon-ping {
+    animation: erzyshBeaconPing 2.2s cubic-bezier(0, 0, 0.2, 1) infinite;
+  }
+}
+
+.erzysh-cta-sheen {
+  position: relative;
+  overflow: hidden;
+}
+
+.erzysh-interactive-card {
+  cursor: pointer;
+  transition:
+    transform 180ms cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 180ms ease,
+    background-color 180ms ease,
+    box-shadow 200ms ease;
+}
+
+.erzysh-interactive-card:hover {
+  transform: translateY(-2px);
+  border-color: rgba(34, 211, 238, 0.7);
+  box-shadow: 0 0 22px -6px rgba(34, 211, 238, 0.38);
+}
+
+.erzysh-interactive-card:active {
+  transform: scale(0.97);
+}
+
+.erzysh-range-slider {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 6px;
+  border-radius: 9999px;
+  background: linear-gradient(90deg, rgba(34, 211, 238, 0.32), rgba(139, 92, 246, 0.32));
+  cursor: pointer;
+}
+
+.erzysh-range-slider::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #22d3ee;
+  border: 2px solid #050a14;
+  box-shadow:
+    0 0 0 2px rgba(34, 211, 238, 0.55),
+    0 0 12px rgba(34, 211, 238, 0.65);
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.erzysh-range-slider::-webkit-slider-thumb:hover {
+  transform: scale(1.22);
+  box-shadow:
+    0 0 0 3px rgba(34, 211, 238, 0.75),
+    0 0 16px rgba(34, 211, 238, 0.85);
+}
+
+.erzysh-range-slider::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: #22d3ee;
+  border: 2px solid #050a14;
+  box-shadow:
+    0 0 0 2px rgba(34, 211, 238, 0.55),
+    0 0 12px rgba(34, 211, 238, 0.65);
+  transition:
+    transform 150ms ease,
+    box-shadow 150ms ease;
+}
+
+.erzysh-range-slider::-moz-range-thumb:hover {
+  transform: scale(1.22);
 }
 
 [data-motion-paused="true"] .erzysh-pres-dash-flow,
 [data-motion-paused="true"] .erzysh-pres-beta-pulse,
 [data-motion-paused="true"] .erzysh-pres-edge-breath,
+[data-motion-paused="true"] .erzysh-marching-ants,
+[data-motion-paused="true"] .erzysh-cta-sheen::after,
+[data-motion-paused="true"] .erzysh-spin-slow,
+[data-motion-paused="true"] .erzysh-beacon-ping,
 [data-motion-paused="true"] .erzysh-glow-pulse,
 [data-motion-paused="true"] .erzysh-scanline,
 [data-motion-paused="true"] .erzysh-gradient-text,
@@ -848,11 +1020,6 @@ dialog.erzysh-native-dialog::backdrop {
 }
 
 .erzysh-pres-section {
-  content-visibility: auto;
-  contain-intrinsic-size: 0 720px;
-}
-
-.erzysh-pres-deck-active .erzysh-pres-section {
   content-visibility: visible;
   contain-intrinsic-size: auto;
 }
@@ -881,7 +1048,7 @@ dialog.erzysh-native-dialog::backdrop {
   background-color: #091221;
 }
 
-@container (width < 600px) {
+@container (width < 380px) {
   .erzysh-responsive-table thead {
     position: absolute;
     width: 1px;

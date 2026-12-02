@@ -410,7 +410,16 @@ export function ValidationCardBuilderDrawer({
       setUploadCaption("");
       setUploadRef("");
     } catch (error) {
-      setErrorMessage(error instanceof Error ? error.message : "Gagal memproses gambar.");
+      const msg = error instanceof Error ? error.message : "";
+      if (msg.includes("5 MB")) {
+        setErrorMessage(
+          "Ukuran gambar terlalu besar (maksimal 5 MB). Pilih gambar yang lebih ringan.",
+        );
+      } else {
+        setErrorMessage(
+          "Gambar tidak dapat diproses. Pastikan file berformat PNG, JPG, atau WebP yang valid.",
+        );
+      }
     }
   };
 
@@ -462,7 +471,9 @@ export function ValidationCardBuilderDrawer({
       setCopiedSnippet(true);
       setTimeout(() => setCopiedSnippet(false), 2400);
     } catch {
-      setErrorMessage("Gagal mengakses clipboard browser.");
+      setErrorMessage(
+        "Tidak dapat menyalin otomatis. Pastikan izin salin di browser aktif lalu coba lagi.",
+      );
     }
   };
 
@@ -518,7 +529,7 @@ export function ValidationCardBuilderDrawer({
               </h3>
             </div>
             <p className="mt-0.5 text-[11px] text-slate-400">
-              Simpan otomatis ke localStorage & ekspor 1-klik ke TypeScript / JSON permanen.
+              Simpan otomatis di browser &amp; ekspor 1-klik ke cadangan JSON atau kode permanen.
             </p>
           </div>
           <Button

@@ -197,24 +197,24 @@ export function ParametricArchChart({ className }: ParametricArchChartProps): Re
   return (
     <div
       className={cn(
-        "rounded-xl border border-cyan-500/20 bg-[#060f1e]/90 p-4 backdrop-blur-md",
+        "flex flex-col rounded-xl border border-cyan-500/20 bg-[#060f1e]/90 p-3.5 backdrop-blur-md",
         className,
       )}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-300 uppercase">
-            STUDI PARAMETRIK TINGGI BUSUR (SAP2000 v22.2.0)
+            PARAMETRIK BUSUR (SAP2000 v22.2.0)
           </p>
-          <h4 className="text-sm font-bold text-slate-100">
-            Optimasi Rasio f/L Model 1–4 Jembatan Padmadhara
+          <h4 className="text-xs font-bold text-slate-100 sm:text-sm">
+            Optimasi Tinggi Busur Model 1–4 (H = 17–20 m)
           </h4>
         </div>
         <span className="rounded-full border border-emerald-400/40 bg-emerald-500/15 px-2.5 py-0.5 font-mono text-[10px] font-semibold text-emerald-200">
-          Model 4 TERPILIH · δ = 7,028 cm (−22,2%)
+          Model 4 TERPILIH · 7,03 cm
         </span>
       </div>
-      <div className="relative h-[250px] w-full sm:h-[275px]">
+      <div className="relative h-[200px] w-full shrink-0 sm:h-[220px]">
         <canvas
           ref={canvasRef}
           aria-label="Grafik optimasi tinggi busur Model 1 sampai Model 4 Jembatan Padmadhara"
@@ -359,24 +359,24 @@ export function ValidationErrorChart({
   return (
     <div
       className={cn(
-        "rounded-xl border border-cyan-500/20 bg-[#060f1e]/90 p-4 backdrop-blur-md",
+        "flex flex-col rounded-xl border border-cyan-500/20 bg-[#060f1e]/90 p-3.5 backdrop-blur-md",
         className,
       )}
     >
-      <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
+      <div className="mb-2 flex flex-wrap items-center justify-between gap-2">
         <div>
           <p className="font-mono text-[10px] font-bold tracking-wider text-emerald-300 uppercase">
-            VERIFIKASI AKURASI 3-ARAH (IBDS vs SAP2000 vs EXCEL)
+            AKURASI 3-ARAH (IBDS vs SAP2000 vs EXCEL)
           </p>
-          <h4 className="text-sm font-bold text-slate-100">
-            Distribusi Galat Relatif (% Δ) Seluruh Studi Kasus
+          <h4 className="text-xs font-bold text-slate-100 sm:text-sm">
+            Distribusi Galat Relatif (% Δ)
           </h4>
         </div>
-        <div className="flex flex-wrap gap-1.5">
+        <div className="flex flex-wrap gap-1">
           {evaluatedCards.slice(0, 4).map((item) => (
             <span
               key={item.card.id}
-              className="rounded border border-emerald-400/30 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] text-emerald-200 tabular-nums"
+              className="rounded border border-emerald-400/30 bg-emerald-500/10 px-1.5 py-0.5 font-mono text-[9px] text-emerald-200 tabular-nums"
             >
               {item.card.code}: Δ{" "}
               {item.maxErrorPercent !== null ? `${item.maxErrorPercent.toFixed(2)}%` : "0,00%"}
@@ -385,7 +385,7 @@ export function ValidationErrorChart({
         </div>
       </div>
 
-      <div className="relative h-[240px] w-full sm:h-[265px]">
+      <div className="relative h-[200px] w-full shrink-0 sm:h-[220px]">
         <canvas
           ref={canvasRef}
           aria-label="Grafik perbandingan galat relatif IBDS terhadap SAP2000 dan Excel Manual"
@@ -416,6 +416,7 @@ export function QualityRadarChart({
   const chartRef = useRef<Chart | null>(null);
   const reducedMotion = useReducedMotionFlag();
   const onSelectRef = useRef(onSelectKey);
+  const [hasInteracted, setHasInteracted] = useState(false);
 
   useEffect(() => {
     onSelectRef.current = onSelectKey;
@@ -444,9 +445,9 @@ export function QualityRadarChart({
           {
             label: "Skor Kematangan Arsitektur (%)",
             data: scores,
-            backgroundColor: "rgba(34, 211, 238, 0.16)",
+            backgroundColor: "rgba(34, 211, 238, 0.18)",
             borderColor: "#22d3ee",
-            borderWidth: 2,
+            borderWidth: 2.2,
             pointBackgroundColor: pointBg,
             pointBorderColor: "#050a14",
             pointBorderWidth: 2,
@@ -458,12 +459,13 @@ export function QualityRadarChart({
       options: {
         responsive: true,
         maintainAspectRatio: false,
-        animation: reducedMotion ? false : { duration: 550, easing: "easeOutQuart" },
+        animation: reducedMotion ? false : { duration: 650, easing: "easeOutQuart" },
         onClick: (_event, elements) => {
           const hit = elements[0];
           if (!hit) return;
           const attr = attributes[hit.index];
           if (attr) {
+            setHasInteracted(true);
             onSelectRef.current?.(attr.key);
           }
         },
@@ -512,11 +514,26 @@ export function QualityRadarChart({
   return (
     <div
       className={cn(
-        "flex flex-col gap-3 rounded-xl border border-cyan-500/20 bg-[#060f1e]/90 p-4 backdrop-blur-md",
+        "flex h-auto w-full flex-col gap-2.5 overflow-hidden rounded-xl border border-cyan-500/20 bg-[#060f1e]/90 p-3.5 backdrop-blur-md",
         className,
       )}
     >
-      <div className="relative h-[265px] w-full sm:h-[295px]">
+      <div className="flex items-center justify-between gap-2">
+        <span className="font-mono text-[10px] font-bold tracking-wider text-cyan-300 uppercase">
+          RADAR 6 PILAR KUALITAS
+        </span>
+        <span
+          className={cn(
+            "inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-[#050c18]/85 px-2.5 py-0.5 font-mono text-[9px] font-semibold text-cyan-200 transition-opacity duration-500",
+            hasInteracted ? "opacity-45" : "opacity-95",
+          )}
+        >
+          <span aria-hidden="true">👆</span>
+          <span>Klik Titik / Pilar</span>
+        </span>
+      </div>
+
+      <div className="relative h-[220px] w-full shrink-0 sm:h-[245px]">
         <canvas
           ref={canvasRef}
           className="cursor-pointer"
@@ -524,22 +541,25 @@ export function QualityRadarChart({
         />
       </div>
 
-      {/* Keyboard-accessible pillar selector strip synced with radar */}
-      <div className="flex flex-wrap justify-center gap-1.5">
+      {/* Keyboard-accessible pillar selector strip synced with radar — never overflows */}
+      <div className="flex shrink-0 flex-wrap justify-center gap-1.5 pt-0.5">
         {attributes.map((attr) => {
           const isActive = attr.key === activeKey;
           return (
             <button
               key={attr.key}
               type="button"
-              onClick={() => onSelectKey?.(attr.key)}
+              onClick={() => {
+                setHasInteracted(true);
+                onSelectKey?.(attr.key);
+              }}
               className={cn(
-                "rounded-full border px-2.5 py-1 font-mono text-[10px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+                "cursor-pointer rounded-full border px-2.5 py-1 font-mono text-[10px] font-semibold transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]",
                 isActive
-                  ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-100"
+                  ? "border-cyan-400/75 bg-cyan-500/20 text-cyan-100 shadow-[0_0_16px_-4px_rgba(34,211,238,0.5)]"
                   : attr.isHighlighted
-                    ? "border-emerald-400/35 bg-emerald-500/10 text-emerald-200 hover:border-emerald-400/60"
-                    : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:border-cyan-500/35 hover:text-slate-200",
+                    ? "border-emerald-400/40 bg-emerald-500/12 text-emerald-200 hover:-translate-y-0.5 hover:border-emerald-400/70"
+                    : "border-cyan-500/20 bg-[#050b16] text-slate-400 hover:-translate-y-0.5 hover:border-cyan-400/50 hover:text-cyan-100",
               )}
             >
               {attr.title} ({attr.maturityScore})

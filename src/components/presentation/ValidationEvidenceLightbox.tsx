@@ -30,6 +30,7 @@ export interface ValidationEvidenceLightboxProps {
   readonly media?: readonly ValidationEvidenceMedia[];
   readonly title?: string;
   readonly initialMediaId?: string | null;
+  readonly onJumpToStudio?: () => void;
   readonly onClose: () => void;
 }
 
@@ -60,11 +61,13 @@ function EvidenceImageFrame({
   zoomPercent,
   hasError,
   onImageError,
+  onJumpToStudio,
 }: {
   readonly item: ValidationEvidenceMedia;
   readonly zoomPercent: number;
   readonly hasError: boolean;
   readonly onImageError: (src: string) => void;
+  readonly onJumpToStudio?: () => void;
 }): ReactElement {
   const kindStyle = KIND_META[item.kind];
 
@@ -94,16 +97,25 @@ function EvidenceImageFrame({
 
       <div className="relative flex max-h-[58dvh] min-h-[260px] w-full items-center justify-center overflow-auto bg-[#030712] p-3">
         {hasError || !item.src ? (
-          <div className="flex max-w-md flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-cyan-500/25 bg-[#081224]/70 px-5 py-8 text-center">
+          <div className="flex max-w-md flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-cyan-500/25 bg-[#081224]/70 px-5 py-8 text-center">
             <ImageIcon className="size-8 text-cyan-400/60" aria-hidden="true" />
-            <p className="text-xs font-semibold text-slate-200">Slot Bukti Visual Belum Tersedia</p>
-            <p className="text-[11px] leading-relaxed text-slate-400">
-              Letakkan berkas tangkapan layar pada lokasi di bawah ini atau unggah melalui Drawer
-              Card Validasi untuk pratinjau instan:
+            <p className="text-xs font-semibold text-slate-100">
+              Gambar bukti untuk kasus ini belum diunggah.
             </p>
-            <code className="max-w-full rounded border border-cyan-500/20 bg-[#040914] px-2.5 py-1 font-mono text-[10px] break-all text-cyan-300">
-              {item.src || "/presentation/validation/<case-id>/evidence.png"}
-            </code>
+            <p className="text-[11px] leading-relaxed text-slate-400">
+              Unggah tangkapan layar hasil SAP2000, Excel, atau IBDS melalui Studio Bukti untuk
+              melihat pratinjau resolusi penuh di sini.
+            </p>
+            {onJumpToStudio ? (
+              <Button
+                type="button"
+                size="sm"
+                onClick={onJumpToStudio}
+                className="mt-1 h-7 cursor-pointer bg-cyan-400 text-[11px] font-bold text-slate-950 hover:bg-cyan-300"
+              >
+                Unggah Bukti di Studio
+              </Button>
+            ) : null}
           </div>
         ) : (
           <img
@@ -135,6 +147,7 @@ export function ValidationEvidenceLightbox({
   media,
   title,
   initialMediaId = null,
+  onJumpToStudio,
   onClose,
 }: ValidationEvidenceLightboxProps): ReactElement {
   const dialogRef = useRef<HTMLDialogElement | null>(null);
@@ -360,15 +373,28 @@ export function ValidationEvidenceLightbox({
 
         <div className="flex-1 overflow-y-auto p-4">
           {mediaList.length === 0 ? (
-            <div className="flex flex-col items-center justify-center gap-2 rounded-lg border border-dashed border-cyan-500/20 py-14 text-center">
+            <div className="flex flex-col items-center justify-center gap-2.5 rounded-lg border border-dashed border-cyan-500/20 py-14 text-center">
               <ImageIcon className="size-9 text-slate-500" aria-hidden="true" />
               <p className="text-sm font-semibold text-slate-200">
-                Belum ada bukti gambar pada kartu validasi ini
+                Gambar bukti untuk kasus ini belum diunggah.
               </p>
               <p className="max-w-md text-xs text-slate-400">
-                Gunakan tombol Tambah / Edit Card Validasi untuk melampirkan tangkapan layar IBDS,
-                SAP2000, dan lembar perhitungan Excel Manual.
+                Tambahkan tangkapan layar SAP2000, Excel, atau IBDS melalui Studio Bukti atau menu
+                edit kasus.
               </p>
+              {onJumpToStudio ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => {
+                    onClose();
+                    onJumpToStudio();
+                  }}
+                  className="mt-1 h-8 cursor-pointer bg-cyan-400 text-xs font-bold text-slate-950 hover:bg-cyan-300"
+                >
+                  Unggah Bukti di Studio
+                </Button>
+              ) : null}
             </div>
           ) : viewMode === "single" && currentMedia ? (
             <div className="flex flex-col gap-3">
@@ -377,6 +403,14 @@ export function ValidationEvidenceLightbox({
                 zoomPercent={zoomPercent}
                 hasError={failedSrcs.has(currentMedia.src)}
                 onImageError={handleImageError}
+                onJumpToStudio={
+                  onJumpToStudio
+                    ? () => {
+                        onClose();
+                        onJumpToStudio();
+                      }
+                    : undefined
+                }
               />
 
               {mediaList.length > 1 ? (
@@ -468,12 +502,28 @@ export function ValidationEvidenceLightbox({
                   zoomPercent={100}
                   hasError={failedSrcs.has(leftMedia.src)}
                   onImageError={handleImageError}
+                  onJumpToStudio={
+                    onJumpToStudio
+                      ? () => {
+                          onClose();
+                          onJumpToStudio();
+                        }
+                      : undefined
+                  }
                 />
                 <EvidenceImageFrame
                   item={rightMedia}
                   zoomPercent={100}
                   hasError={failedSrcs.has(rightMedia.src)}
                   onImageError={handleImageError}
+                  onJumpToStudio={
+                    onJumpToStudio
+                      ? () => {
+                          onClose();
+                          onJumpToStudio();
+                        }
+                      : undefined
+                  }
                 />
               </div>
             </div>

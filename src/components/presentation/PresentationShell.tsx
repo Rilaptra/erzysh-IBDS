@@ -98,9 +98,52 @@ function isSpaceInteractiveTarget(target: EventTarget | null): boolean {
   return Boolean(target.closest("button, a, summary, [role='tab'], [role='slider']"));
 }
 
-function ChapterHeading({ chapter }: { readonly chapter: PresentationChapterMeta }): ReactElement {
+function DeckSwissHeader({
+  chapter,
+  showCompactTitle = false,
+}: {
+  readonly chapter: PresentationChapterMeta;
+  readonly showCompactTitle?: boolean;
+}): ReactElement {
   return (
-    <header className="mb-5 space-y-2">
+    <header data-slide-anim className="mb-3 space-y-1.5">
+      <div className="flex items-center justify-between gap-3 border-b border-cyan-500/18 pb-1.5 font-mono text-[10px] tracking-wider uppercase">
+        <span className="truncate font-semibold text-slate-400">
+          ERZYSH-IBDS <span className="text-slate-600">·</span> SNI 1729:2020
+        </span>
+        {chapter.focusBadge ? (
+          <span className="hidden truncate font-bold text-cyan-300/90 sm:inline">
+            {chapter.focusBadge}
+          </span>
+        ) : null}
+        <span className="shrink-0 font-bold text-cyan-300 tabular-nums">
+          {chapter.code} / {TOTAL_PRESENTATION_SLIDES}
+        </span>
+      </div>
+      {showCompactTitle ? (
+        <h2 className="text-lg font-bold tracking-tight text-slate-50 sm:text-xl lg:text-2xl">
+          {chapter.title}
+        </h2>
+      ) : null}
+    </header>
+  );
+}
+
+function ChapterHeading({
+  chapter,
+  isDeckSingleStage,
+  showDeckTitle = false,
+}: {
+  readonly chapter: PresentationChapterMeta;
+  readonly isDeckSingleStage: boolean;
+  readonly showDeckTitle?: boolean;
+}): ReactElement {
+  if (isDeckSingleStage) {
+    return <DeckSwissHeader chapter={chapter} showCompactTitle={showDeckTitle} />;
+  }
+
+  return (
+    <header className="mb-4 space-y-1.5">
       <div className="flex flex-wrap items-center gap-2">
         <Badge
           variant="outline"
@@ -138,52 +181,24 @@ function Slide08ProcessAndUpdates({
   motionPaused,
   isDeckSingleStage,
 }: Slide08CombinedProps): ReactElement {
-  const [subView, setSubView] = useState<"phases" | "changelog" | "both">(
-    isDeckSingleStage ? "phases" : "both",
-  );
-
   return (
-    <div className="space-y-4">
-      <div className="no-print flex flex-wrap items-center gap-1.5">
-        {(
-          [
-            { key: "phases", label: "Evolusi 6 Fase (Timeline)" },
-            { key: "changelog", label: `Riwayat Rilis CHANGELOG.md (${releases.length})` },
-            { key: "both", label: "Tampilkan Keduanya" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setSubView(tab.key)}
-            aria-pressed={subView === tab.key}
-            className={cn(
-              "rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors",
-              subView === tab.key
-                ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-200"
-                : "border-cyan-500/15 bg-[#060d19]/75 text-slate-400 hover:text-slate-200",
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {subView === "phases" || subView === "both" ? (
-        <DevelopmentProcessTimeline motionPaused={motionPaused} />
-      ) : null}
-      {subView === "changelog" || subView === "both" ? (
-        <ShippedUpdatesSection
-          releases={releases}
-          defaultVisibleCount={isDeckSingleStage ? 5 : 6}
-        />
-      ) : null}
+    <div className={cn("flex flex-col", isDeckSingleStage ? "gap-3.5" : "gap-5")}>
+      <DevelopmentProcessTimeline
+        motionPaused={motionPaused}
+        isDeckSingleStage={isDeckSingleStage}
+      />
+      <ShippedUpdatesSection
+        releases={releases}
+        defaultVisibleCount={isDeckSingleStage ? 3 : 6}
+        isDeckSingleStage={isDeckSingleStage}
+      />
     </div>
   );
 }
 
 interface Slide10CombinedProps {
   readonly isMobileLite: boolean;
+  readonly motionPaused: boolean;
   readonly isDeckSingleStage: boolean;
   readonly onNavigateToSlide: (slideNumber: number) => void;
   readonly onStartDeckMode: (slideNumber?: number) => void;
@@ -191,50 +206,33 @@ interface Slide10CombinedProps {
 
 function Slide10UsersAndQuality({
   isMobileLite,
+  motionPaused,
   isDeckSingleStage,
   onNavigateToSlide,
   onStartDeckMode,
 }: Slide10CombinedProps): ReactElement {
-  const [subView, setSubView] = useState<"quality" | "personas" | "both">(
-    isDeckSingleStage ? "quality" : "both",
-  );
+  if (isDeckSingleStage) {
+    return (
+      <QualityAttributesSection
+        isMobileLite={isMobileLite}
+        motionPaused={motionPaused}
+        isDeckSingleStage
+        onNavigateToSlide={onNavigateToSlide}
+        onStartDeckMode={onStartDeckMode}
+      />
+    );
+  }
 
   return (
     <div className="space-y-5">
-      <div className="no-print flex flex-wrap items-center gap-1.5">
-        {(
-          [
-            { key: "quality", label: "6 Pilar Kualitas & Radar" },
-            { key: "personas", label: "5 Persona Target Pengguna" },
-            { key: "both", label: "Tampilkan Keduanya" },
-          ] as const
-        ).map((tab) => (
-          <button
-            key={tab.key}
-            type="button"
-            onClick={() => setSubView(tab.key)}
-            aria-pressed={subView === tab.key}
-            className={cn(
-              "rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors",
-              subView === tab.key
-                ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-200"
-                : "border-cyan-500/15 bg-[#060d19]/75 text-slate-400 hover:text-slate-200",
-            )}
-          >
-            {tab.label}
-          </button>
-        ))}
-      </div>
-
-      {subView === "quality" || subView === "both" ? (
-        <QualityAttributesSection isMobileLite={isMobileLite} />
-      ) : null}
-      {subView === "personas" || subView === "both" ? (
-        <TargetUsersSection
-          onNavigateToSlide={onNavigateToSlide}
-          onStartDeckMode={onStartDeckMode}
-        />
-      ) : null}
+      <QualityAttributesSection
+        isMobileLite={isMobileLite}
+        motionPaused={motionPaused}
+        isDeckSingleStage={false}
+        onNavigateToSlide={onNavigateToSlide}
+        onStartDeckMode={onStartDeckMode}
+      />
+      <TargetUsersSection onNavigateToSlide={onNavigateToSlide} onStartDeckMode={onStartDeckMode} />
     </div>
   );
 }
@@ -289,7 +287,7 @@ export function PresentationShell({
     );
   }, []);
 
-  // Reactive sync with Next.js useSearchParams (e.g. Link navigation to /presentation?view=deck&slide=5)
+  // Reactive sync with Next.js useSearchParams
   const searchParamsKey = searchParams.toString();
   useEffect(() => {
     const params = new URLSearchParams(searchParamsKey);
@@ -442,7 +440,7 @@ export function PresentationShell({
     }
   }, [isShortcutsOpen]);
 
-  // Smooth Directional Slide Transition + scrollTop=0 reset on Deck slide change
+  // Choreographed Directional GSAP Slide Transition + [data-slide-anim] Stagger on EVERY Deck slide change
   useEffect(() => {
     if (viewMode !== "deck" || isPrinting) return;
 
@@ -454,19 +452,38 @@ export function PresentationShell({
     if (!stage || motionPaused) return;
     if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
 
-    const fromX = slideDirectionRef.current === "forward" ? 40 : -40;
+    const dir = slideDirectionRef.current === "forward" ? 1 : -1;
     const ctx = gsap.context(() => {
-      gsap.fromTo(
+      const tl = gsap.timeline();
+      tl.fromTo(
         stage,
-        { opacity: 0, x: fromX },
+        { x: dir * 48, opacity: 0, scale: 0.985 },
         {
-          opacity: 1,
           x: 0,
-          duration: 0.32,
+          opacity: 1,
+          scale: 1,
+          duration: 0.36,
           ease: "power3.out",
           clearProps: "transform,opacity",
         },
       );
+
+      const animTargets = gsap.utils.toArray<HTMLElement>("[data-slide-anim]", stage);
+      if (animTargets.length > 0) {
+        tl.fromTo(
+          animTargets,
+          { y: 18, opacity: 0 },
+          {
+            y: 0,
+            opacity: 1,
+            duration: 0.38,
+            stagger: 0.055,
+            ease: "power2.out",
+            clearProps: "transform,opacity",
+          },
+          0.07,
+        );
+      }
     }, stage);
 
     return () => ctx.revert();
@@ -478,8 +495,8 @@ export function PresentationShell({
     const container = scrollContainerRef.current;
     if (!container) return;
 
-    // Zero React re-render fallback ONLY when browser lacks native CSS scroll-driven animations
     let rafId = 0;
+    let refreshRafId = 0;
     const supportsCssScrollDriven =
       typeof CSS !== "undefined" &&
       CSS.supports("(animation-timeline: scroll()) and (animation-range: entry)");
@@ -524,7 +541,6 @@ export function PresentationShell({
       if (el) observer.observe(el);
     }
 
-    // GSAP ScrollTrigger staggered section reveals (once: true, disabled when paused or reduced motion)
     let gsapCtx: gsap.Context | null = null;
     if (!motionPaused && !window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
       gsapCtx = gsap.context(() => {
@@ -549,6 +565,10 @@ export function PresentationShell({
           );
         }
       }, container);
+
+      refreshRafId = window.requestAnimationFrame(() => {
+        ScrollTrigger.refresh();
+      });
     }
 
     return () => {
@@ -556,12 +576,13 @@ export function PresentationShell({
         container.removeEventListener("scroll", onScrollFallback);
         if (rafId) window.cancelAnimationFrame(rafId);
       }
+      if (refreshRafId) window.cancelAnimationFrame(refreshRafId);
       observer.disconnect();
       gsapCtx?.revert();
     };
   }, [isPrinting, motionPaused, viewMode]);
 
-  // Fixed Keyboard Shortcuts (NEVER hijack Ctrl/Meta/Alt combos; smart interactive target guard)
+  // Keyboard Shortcuts
   useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent): void => {
       if (event.ctrlKey || event.metaKey || event.altKey) return;
@@ -679,39 +700,49 @@ export function PresentationShell({
     switch (chapter.id) {
       case "slide-01-hero":
         return (
-          <HeroExecutiveSection
-            totalReleasesCount={releases.length}
-            motionPaused={motionPaused}
-            isMobileLite={isMobileLite}
-            onStartDeckFullscreen={handleStartDeckFullscreen}
-            onNavigateToSlide={handleJumpToSlide}
-          />
+          <>
+            {isDeckSingleStage ? <DeckSwissHeader chapter={chapter} /> : null}
+            <HeroExecutiveSection
+              totalReleasesCount={releases.length}
+              motionPaused={motionPaused}
+              isMobileLite={isMobileLite}
+              isDeckSingleStage={isDeckSingleStage}
+              onStartDeckFullscreen={handleStartDeckFullscreen}
+              onNavigateToSlide={handleJumpToSlide}
+            />
+          </>
         );
       case "slide-02-identity-scope":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
-            <AppIdentityAndFeaturesSection motionPaused={motionPaused} />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
+            <AppIdentityAndFeaturesSection
+              motionPaused={motionPaused}
+              isDeckSingleStage={isDeckSingleStage}
+            />
           </>
         );
       case "slide-03-purpose-workflow":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
-            <PurposeAndObjectivesSection motionPaused={motionPaused} />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
+            <PurposeAndObjectivesSection
+              motionPaused={motionPaused}
+              isDeckSingleStage={isDeckSingleStage}
+            />
           </>
         );
       case "slide-04-live-demo":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} showDeckTitle />
             <LiveDemoSandboxSection motionPaused={motionPaused} isMobileLite={isMobileLite} />
           </>
         );
       case "slide-05-exact-calc":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} showDeckTitle />
             <ExactCalculationWalkthrough
               steps={workedCalculationSteps}
               motionPaused={motionPaused}
@@ -721,7 +752,7 @@ export function PresentationShell({
       case "slide-06-validation-data":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} showDeckTitle />
             <ValidationProofSection
               renderedSources={calculationSources}
               initialCards={seedValidationCards}
@@ -733,14 +764,14 @@ export function PresentationShell({
       case "slide-07-evidence-studio":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} showDeckTitle />
             <IndependentScreenshotStudio isMobileLite={isMobileLite} />
           </>
         );
       case "slide-08-process-updates":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
             <Slide08ProcessAndUpdates
               releases={releases}
               motionPaused={motionPaused}
@@ -751,16 +782,20 @@ export function PresentationShell({
       case "slide-09-manual-tutorial":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
-            <InteractiveManualSection />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
+            <InteractiveManualSection
+              motionPaused={motionPaused}
+              isDeckSingleStage={isDeckSingleStage}
+            />
           </>
         );
       case "slide-10-users-quality":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
             <Slide10UsersAndQuality
               isMobileLite={isMobileLite}
+              motionPaused={motionPaused}
               isDeckSingleStage={isDeckSingleStage}
               onNavigateToSlide={handleJumpToSlide}
               onStartDeckMode={(slide) => handleChangeViewMode("deck", slide ?? 1)}
@@ -770,16 +805,18 @@ export function PresentationShell({
       case "slide-11-github-preview":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
-            <GitHubIframePreviewSection />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
+            <GitHubIframePreviewSection isDeckSingleStage={isDeckSingleStage} />
           </>
         );
       case "slide-12-feedback-closing":
         return (
           <>
-            <ChapterHeading chapter={chapter} />
+            <ChapterHeading chapter={chapter} isDeckSingleStage={isDeckSingleStage} />
             <GitHubFeedbackComposer
               validationCases={seedValidationCards}
+              motionPaused={motionPaused}
+              isDeckSingleStage={isDeckSingleStage}
               onNavigateToSlide={handleJumpToSlide}
             />
           </>
@@ -795,7 +832,7 @@ export function PresentationShell({
         isEffectiveDeckMode ? "erzysh-pres-deck-active flex flex-col overflow-hidden" : "",
       )}
     >
-      {/* Top Progress Hairline: Native CSS Scroll-Driven in Scroll Mode, Instant Scale in Deck Mode */}
+      {/* Top Progress Hairline */}
       <div
         aria-hidden="true"
         data-scroll-driven={isEffectiveDeckMode ? "false" : "true"}
@@ -865,8 +902,8 @@ export function PresentationShell({
 
         {/* Mobile Lite Dismissible Info Chip */}
         {isMobileLite && !mobileBannerDismissed ? (
-          <div className="no-print relative z-20 mx-auto mt-2.5 max-w-5xl px-3 sm:px-6">
-            <div className="flex items-center justify-between gap-2 rounded-lg border border-cyan-500/25 bg-[#081426]/90 px-3 py-2 text-[11px] text-slate-300">
+          <div className="no-print relative z-20 mx-auto mt-2 max-w-5xl shrink-0 px-3 sm:px-6">
+            <div className="flex items-center justify-between gap-2 rounded-lg border border-cyan-500/25 bg-[#081426]/90 px-3 py-1.5 text-[11px] text-slate-300">
               <div className="flex items-center gap-2">
                 <SmartphoneIcon className="size-3.5 shrink-0 text-cyan-400" aria-hidden="true" />
                 <span>
@@ -878,7 +915,7 @@ export function PresentationShell({
                 type="button"
                 onClick={() => setMobileBannerDismissed(true)}
                 aria-label="Tutup pemberitahuan mode ringkas seluler"
-                className="shrink-0 rounded p-0.5 text-slate-400 hover:text-slate-100"
+                className="shrink-0 cursor-pointer rounded p-0.5 text-slate-400 hover:text-slate-100"
               >
                 <XIcon className="size-3.5" aria-hidden="true" />
               </button>
@@ -888,7 +925,7 @@ export function PresentationShell({
 
         {isEffectiveDeckMode ? (
           <>
-            {/* BIG Tactile Canva / PPTX Left & Right Edge Arrow Buttons (Desktop Stage Edges) */}
+            {/* BIG Tactile Canva / PPTX Left & Right Edge Arrow Buttons */}
             <button
               type="button"
               onClick={() => handleJumpToSlide(activeSlide - 1)}
@@ -899,7 +936,7 @@ export function PresentationShell({
                 "no-print group fixed top-1/2 left-3 z-30 hidden h-24 w-12 -translate-y-1/2 items-center justify-center rounded-xl border backdrop-blur-md transition-all duration-200 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none lg:flex",
                 activeSlide <= 1
                   ? "cursor-not-allowed border-slate-800/70 bg-[#060d19]/40 text-slate-600 opacity-45"
-                  : "border-cyan-400/25 bg-[#081426]/70 text-cyan-200 shadow-lg shadow-black/40 hover:border-cyan-400/65 hover:bg-cyan-500/15 hover:text-white active:scale-95",
+                  : "cursor-pointer border-cyan-400/30 bg-[#081426]/75 text-cyan-200 shadow-lg shadow-black/40 hover:border-cyan-400/75 hover:bg-cyan-500/18 hover:text-white hover:shadow-[0_0_24px_-4px_rgba(34,211,238,0.45)] active:scale-95",
               )}
             >
               <ChevronLeftIcon
@@ -918,7 +955,7 @@ export function PresentationShell({
                 "no-print group fixed top-1/2 right-3 z-30 hidden h-24 w-12 -translate-y-1/2 items-center justify-center rounded-xl border backdrop-blur-md transition-all duration-200 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none lg:flex",
                 activeSlide >= TOTAL_PRESENTATION_SLIDES
                   ? "cursor-not-allowed border-slate-800/70 bg-[#060d19]/40 text-slate-600 opacity-45"
-                  : "border-cyan-400/25 bg-[#081426]/70 text-cyan-200 shadow-lg shadow-black/40 hover:border-cyan-400/65 hover:bg-cyan-500/15 hover:text-white active:scale-95",
+                  : "cursor-pointer border-cyan-400/30 bg-[#081426]/75 text-cyan-200 shadow-lg shadow-black/40 hover:border-cyan-400/75 hover:bg-cyan-500/18 hover:text-white hover:shadow-[0_0_24px_-4px_rgba(34,211,238,0.45)] active:scale-95",
               )}
             >
               <ChevronRightIcon
@@ -927,16 +964,32 @@ export function PresentationShell({
               />
             </button>
 
+            {/* Non-overlapping flex-1 stage: footer dock sits below, NEVER over content */}
             <main
               ref={deckMainRef}
               id="presentation-main-content"
-              className="relative flex-1 overflow-y-auto px-4 pt-5 pb-32 sm:px-6 lg:px-20"
+              className="relative min-h-0 flex-1 overflow-y-auto px-4 py-2.5 sm:px-6 lg:px-18"
             >
-              <div ref={deckStageRef} className="erzysh-pres-stage mx-auto max-w-6xl">
-                <section id={activeChapter.id} className="erzysh-pres-section">
+              <div
+                ref={deckStageRef}
+                className="erzysh-pres-stage mx-auto flex min-h-full max-w-6xl flex-col justify-center"
+              >
+                <section id={activeChapter.id} className="erzysh-pres-section w-full">
                   {renderChapterBody(activeChapter, true)}
                 </section>
               </div>
+
+              {/* Subtle Slide 01 Navigation Pulse Hint */}
+              {activeSlide === 1 ? (
+                <button
+                  type="button"
+                  onClick={() => handleJumpToSlide(2)}
+                  className="erzysh-pres-edge-breath no-print fixed right-18 bottom-16 z-20 hidden cursor-pointer items-center gap-1.5 rounded-full border border-cyan-400/40 bg-[#071326]/90 px-3 py-1 font-mono text-[10px] font-semibold text-cyan-200 shadow-lg backdrop-blur-md transition-all hover:border-cyan-300 hover:bg-cyan-500/20 active:scale-95 lg:inline-flex"
+                >
+                  <span>Tekan → atau Klik Panah</span>
+                  <ChevronRightIcon className="size-3 text-cyan-300" aria-hidden="true" />
+                </button>
+              ) : null}
             </main>
           </>
         ) : (
@@ -967,7 +1020,7 @@ export function PresentationShell({
                   onClick={() => setIsRailCollapsed((prev) => !prev)}
                   title={isRailCollapsed ? "Bentangkan sidebar bab" : "Ciutkan sidebar bab"}
                   aria-label={isRailCollapsed ? "Bentangkan sidebar bab" : "Ciutkan sidebar bab"}
-                  className="ml-auto rounded p-1 text-slate-400 hover:bg-cyan-500/10 hover:text-cyan-200"
+                  className="ml-auto cursor-pointer rounded p-1 text-slate-400 hover:bg-cyan-500/10 hover:text-cyan-200"
                 >
                   {isRailCollapsed ? (
                     <PanelLeftOpenIcon className="size-3.5" aria-hidden="true" />
@@ -988,7 +1041,7 @@ export function PresentationShell({
                         aria-current={isActive ? "location" : undefined}
                         title={`${chapter.code}. ${chapter.title}`}
                         className={cn(
-                          "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
+                          "flex w-full cursor-pointer items-center gap-2 rounded-md px-2 py-1.5 text-left text-xs transition-colors",
                           isActive
                             ? "border border-cyan-400/45 bg-cyan-500/15 font-semibold text-cyan-100"
                             : "border border-transparent text-slate-400 hover:bg-cyan-500/5 hover:text-slate-200",
@@ -1010,7 +1063,7 @@ export function PresentationShell({
 
             <main
               id="presentation-main-content"
-              className="mx-auto w-full max-w-6xl space-y-16 pb-28 sm:space-y-20"
+              className="mx-auto w-full max-w-6xl space-y-14 pb-24 sm:space-y-18"
             >
               {PRESENTATION_CHAPTERS.map((chapter) => (
                 <section
@@ -1042,14 +1095,14 @@ export function PresentationShell({
                 disabled={activeSlide <= 1}
                 onClick={() => handleJumpToSlide(activeSlide - 1)}
                 aria-label="Bab sebelumnya"
-                className="h-7 border-cyan-500/25 bg-[#060d19] px-2 text-xs"
+                className="h-7 cursor-pointer border-cyan-500/25 bg-[#060d19] px-2 text-xs"
               >
                 <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
               </Button>
               <button
                 type="button"
                 onClick={() => setIsJumpOpen(true)}
-                className="flex items-center gap-1.5 rounded px-2 py-0.5 text-[11px] text-slate-200"
+                className="flex cursor-pointer items-center gap-1.5 rounded px-2 py-0.5 text-[11px] text-slate-200"
               >
                 <span className="font-mono font-bold text-cyan-300 tabular-nums">
                   {activeChapter.code}/{TOTAL_PRESENTATION_SLIDES}
@@ -1063,7 +1116,7 @@ export function PresentationShell({
                 disabled={activeSlide >= TOTAL_PRESENTATION_SLIDES}
                 onClick={() => handleJumpToSlide(activeSlide + 1)}
                 aria-label="Bab berikutnya"
-                className="h-7 border-cyan-500/25 bg-[#060d19] px-2 text-xs"
+                className="h-7 cursor-pointer border-cyan-500/25 bg-[#060d19] px-2 text-xs"
               >
                 <ChevronRightIcon className="size-3.5" aria-hidden="true" />
               </Button>
@@ -1087,7 +1140,7 @@ export function PresentationShell({
           onExitDeck={() => handleChangeViewMode("scroll")}
         />
 
-        {/* Keyboard Shortcuts Help Dialog (Fixed onClose light-dismiss sync) */}
+        {/* Keyboard Shortcuts Help Dialog */}
         <dialog
           ref={shortcutsDialogRef}
           aria-labelledby="presentation-shortcuts-title"
@@ -1114,7 +1167,7 @@ export function PresentationShell({
               variant="ghost"
               size="sm"
               onClick={() => setIsShortcutsOpen(false)}
-              className="h-7 px-2 text-slate-300"
+              className="h-7 cursor-pointer px-2 text-slate-300"
               aria-label="Tutup panduan pintasan keyboard"
             >
               <XIcon className="size-4" aria-hidden="true" />

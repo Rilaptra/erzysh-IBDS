@@ -1,36 +1,41 @@
 "use client";
 
+import gsap from "gsap";
 import {
+  AlertTriangleIcon,
   ArrowRightIcon,
+  ArrowUpRightIcon,
+  BarChart3Icon,
   BookOpenIcon,
   CheckCircle2Icon,
+  ClockIcon,
+  CopyIcon,
   DownloadIcon,
+  ExternalLinkIcon,
   FileCodeIcon,
   FlaskConicalIcon,
+  ImageIcon,
   ImagePlusIcon,
+  PencilIcon,
   PlusIcon,
-  SearchIcon,
+  TablePropertiesIcon,
   UploadIcon,
+  XCircleIcon,
+  XIcon,
+  ZoomInIcon,
 } from "lucide-react";
-import type { ChangeEvent, ReactElement } from "react";
+import Link from "next/link";
+import type { ChangeEvent, MouseEvent, ReactElement } from "react";
 import { useEffect, useMemo, useRef, useState } from "react";
 
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
 import { ValidationCardBuilderDrawer } from "@/components/presentation/ValidationCardBuilderDrawer";
-import { ValidationCaseCardItem } from "@/components/presentation/ValidationCaseCardItem";
 import { ValidationEvidenceLightbox } from "@/components/presentation/ValidationEvidenceLightbox";
 import { ValidationErrorChart } from "@/components/presentation/visuals/ValidationChartCanvas";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
-import {
-  VALIDATION_CASE_CARDS,
-  VALIDATION_CATEGORY_LABELS,
-  VALIDATION_SOURCE_LABELS,
-} from "@/data/presentation/validation-cases";
-import {
-  computeValidationAggregateMetrics,
-  evaluateValidationCard,
-} from "@/lib/presentation/validation-metrics";
+import { VALIDATION_CASE_CARDS } from "@/data/presentation/validation-cases";
+import { evaluateValidationCard, formatMetricNumber } from "@/lib/presentation/validation-metrics";
 import {
   exportValidationCardsToJson,
   loadLocalValidationDrafts,
@@ -40,9 +45,8 @@ import {
 import { cn } from "@/lib/utils";
 import type {
   RenderedCalculationSource,
-  ValidationBenchmarkSource,
   ValidationCaseCard,
-  ValidationCategory,
+  ValidationRowStatus,
 } from "@/types/presentation-types";
 
 export type { RenderedCalculationSource };
@@ -53,27 +57,63 @@ export interface ValidationProofSectionProps {
   readonly initialCards?: readonly ValidationCaseCard[];
   readonly seedCards?: readonly ValidationCaseCard[];
   readonly isCleanPresenterMode?: boolean;
+  readonly isDeckSingleStage?: boolean;
+  readonly motionPaused?: boolean;
   readonly onJumpToEvidenceStudio?: () => void;
   readonly className?: string;
 }
 
-type CategoryFilter = "ALL" | ValidationCategory;
-type SourceFilter = "ALL" | ValidationBenchmarkSource;
+type LeftStageMode = "table" | "chart";
 
-const CATEGORY_KEYS: readonly ValidationCategory[] = [
-  "STEEL_SNI_1729",
-  "DEFLECTION_MECHANICS",
-  "SHEAR_MOMENT_DIAGRAM",
-  "SECTION_GEOMETRY",
-  "CONCRETE_SNI_2847",
-];
+function getShortTabLabel(card: ValidationCaseCard): string {
+  if (card.code === "VAL-CIVEC-01") return "VAL-CIVEC-01 BOX";
+  if (card.code === "VAL-CIVEC-02") return "VAL-CIVEC-02 WF500";
+  if (card.code === "VAL-CIVEC-03") return "VAL-CIVEC-03 WF800";
+  if (card.code === "VAL-BEAM-01") return "VAL-BEAM-01 Analitik";
+  if (card.maturityStatus === "beta") return `${card.code} [BETA]`;
+  return card.code;
+}
 
-const SOURCE_KEYS: readonly ValidationBenchmarkSource[] = [
-  "SAP2000_AND_EXCEL",
-  "SAP2000",
-  "EXCEL_MANUAL",
-  "ANALYTICAL",
-];
+function getStatusPill(status: ValidationRowStatus): {
+  readonly className: string;
+  readonly label: string;
+} {
+  switch (status) {
+    case "PASS":
+      return {
+        className: "border-emerald-400/40 bg-emerald-500/15 text-emerald-300",
+        label: "PASS",
+      };
+    case "WARN":
+      return {
+        className: "border-amber-400/40 bg-amber-500/15 text-amber-300",
+        label: "WARN",
+      };
+    case "FAIL":
+      return {
+        className: "border-rose-400/40 bg-rose-500/15 text-rose-300",
+        label: "FAIL",
+      };
+    case "PENDING_REF":
+      return {
+        className: "border-slate-600/50 bg-slate-800/70 text-slate-300",
+        label: "PENDING",
+      };
+  }
+}
+
+function StatusGlyph({ status }: { readonly status: ValidationRowStatus }): ReactElement {
+  switch (status) {
+    case "PASS":
+      return <CheckCircle2Icon className="size-3 text-emerald-400" aria-hidden="true" />;
+    case "WARN":
+      return <AlertTriangleIcon className="size-3 text-amber-400" aria-hidden="true" />;
+    case "FAIL":
+      return <XCircleIcon className="size-3 text-rose-400" aria-hidden="true" />;
+    case "PENDING_REF":
+      return <ClockIcon className="size-3 text-slate-400" aria-hidden="true" />;
+  }
+}
 
 export function ValidationProofSection({
   renderedSources,
@@ -81,6 +121,7 @@ export function ValidationProofSection({
   initialCards,
   seedCards,
   isCleanPresenterMode = false,
+  motionPaused = false,
   onJumpToEvidenceStudio,
   className,
 }: ValidationProofSectionProps): ReactElement {
@@ -88,14 +129,18 @@ export function ValidationProofSection({
   const baseCards = initialCards ?? seedCards ?? VALIDATION_CASE_CARDS;
 
   const importInputRef = useRef<HTMLInputElement | null>(null);
+  const katexDialogRef = useRef<HTMLDialogElement | null>(null);
+  const focusPanelRef = useRef<HTMLDivElement | null>(null);
 
-  const [activeSourceId, setActiveSourceId] = useState<string>(sources[0]?.id ?? "");
   const [localDrafts, setLocalDrafts] = useState<readonly ValidationCaseCard[]>([]);
   const [storageNotice, setStorageNotice] = useState<string | null>(null);
+  const [activeCardId, setActiveCardId] = useState<string>(baseCards[0]?.id ?? "");
+  const [activeMediaIndex, setActiveMediaIndex] = useState<number>(0);
+  const [leftMode, setLeftMode] = useState<LeftStageMode>("table");
+  const [hasInteracted, setHasInteracted] = useState(false);
 
-  const [categoryFilter, setCategoryFilter] = useState<CategoryFilter>("ALL");
-  const [sourceFilter, setSourceFilter] = useState<SourceFilter>("ALL");
-  const [searchQuery, setSearchQuery] = useState("");
+  const [katexModalOpen, setKatexModalOpen] = useState(false);
+  const [activeSourceId, setActiveSourceId] = useState<string>(sources[0]?.id ?? "");
 
   const [lightboxState, setLightboxState] = useState<{
     readonly card: ValidationCaseCard | null;
@@ -105,8 +150,22 @@ export function ValidationProofSection({
   const [builderOpen, setBuilderOpen] = useState(false);
   const [editingCard, setEditingCard] = useState<ValidationCaseCard | null>(null);
 
+  // GSAP count-up KPI display values (PPT Page 8 DESIGN CHECK style)
+  const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
+  const [kpiDefl, setKpiDefl] = useState(7.03);
+  const [kpiPmm, setKpiPmm] = useState(0.762);
+  const [kpiCases, setKpiCases] = useState(baseCards.length);
+
   useEffect(() => {
     setLocalDrafts(loadLocalValidationDrafts());
+  }, []);
+
+  useEffect(() => {
+    const mql = window.matchMedia("(prefers-reduced-motion: reduce)");
+    const sync = (): void => setPrefersReducedMotion(mql.matches);
+    sync();
+    mql.addEventListener("change", sync);
+    return () => mql.removeEventListener("change", sync);
   }, []);
 
   const allCards = useMemo<readonly ValidationCaseCard[]>(
@@ -114,37 +173,104 @@ export function ValidationProofSection({
     [baseCards, localDrafts],
   );
 
-  const aggregateMetrics = useMemo(() => computeValidationAggregateMetrics(allCards), [allCards]);
+  const evaluatedCards = useMemo(() => allCards.map(evaluateValidationCard), [allCards]);
 
-  const filteredEvaluatedCards = useMemo(() => {
-    const q = searchQuery.trim().toLowerCase();
-    return allCards
-      .filter((card) => {
-        if (categoryFilter !== "ALL" && card.category !== categoryFilter) return false;
-        if (sourceFilter !== "ALL" && card.benchmarkSource !== sourceFilter) return false;
-        if (!q) return true;
-        const haystack = [
-          card.code,
-          card.title,
-          card.summary,
-          card.projectTag ?? "",
-          ...card.sniClauses,
-          ...card.modelInputs.map((i) => `${i.label} ${i.value}`),
-        ]
-          .join(" ")
-          .toLowerCase();
-        return haystack.includes(q);
-      })
-      .map(evaluateValidationCard);
-  }, [allCards, categoryFilter, searchQuery, sourceFilter]);
+  const activeEvaluated = useMemo(() => {
+    return (
+      evaluatedCards.find((item) => item.card.id === activeCardId) ?? evaluatedCards[0] ?? null
+    );
+  }, [activeCardId, evaluatedCards]);
+
+  // Reset thumbnail index when switching active case
+  useEffect(() => {
+    setActiveMediaIndex(0);
+    if (focusPanelRef.current && !motionPaused && !prefersReducedMotion) {
+      gsap.fromTo(
+        focusPanelRef.current,
+        { opacity: 0.4, y: 6 },
+        {
+          opacity: 1,
+          y: 0,
+          duration: 0.28,
+          ease: "power2.out",
+          clearProps: "transform",
+          overwrite: "auto",
+        },
+      );
+    }
+  }, [activeCardId, motionPaused, prefersReducedMotion]);
+
+  // Animated KPI Count-Up on entry
+  useEffect(() => {
+    const totalCount = allCards.length;
+    if (motionPaused || prefersReducedMotion) {
+      setKpiDefl(7.03);
+      setKpiPmm(0.762);
+      setKpiCases(totalCount);
+      return;
+    }
+
+    const proxy = { defl: 0, pmm: 0, cases: 0 };
+    const tween = gsap.to(proxy, {
+      defl: 7.03,
+      pmm: 0.762,
+      cases: totalCount,
+      duration: 0.9,
+      ease: "power2.out",
+      onUpdate: () => {
+        setKpiDefl(proxy.defl);
+        setKpiPmm(proxy.pmm);
+        setKpiCases(Math.round(proxy.cases));
+      },
+    });
+
+    return () => {
+      tween.kill();
+    };
+  }, [allCards.length, motionPaused, prefersReducedMotion]);
+
+  // Sync KaTeX & Standards native <dialog>
+  useEffect(() => {
+    const dialog = katexDialogRef.current;
+    if (!dialog) return;
+    dialog.setAttribute("closedby", "any");
+    if (katexModalOpen) {
+      if (!dialog.open) dialog.showModal();
+    } else if (dialog.open) {
+      dialog.close();
+    }
+  }, [katexModalOpen]);
+
+  const handleKatexBackdrop = (event: MouseEvent<HTMLDialogElement>): void => {
+    if (typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype) {
+      return;
+    }
+    const dialog = katexDialogRef.current;
+    if (!dialog || event.target !== dialog) return;
+    const rect = dialog.getBoundingClientRect();
+    if (
+      event.clientX < rect.left ||
+      event.clientX > rect.right ||
+      event.clientY < rect.top ||
+      event.clientY > rect.bottom
+    ) {
+      setKatexModalOpen(false);
+    }
+  };
 
   const activeCalculationSource =
     sources.find((src) => src.id === activeSourceId) ?? sources[0] ?? null;
 
+  const validatedCount = allCards.filter((c) => c.maturityStatus !== "beta").length;
+  const betaCount = allCards.filter((c) => c.maturityStatus === "beta").length;
+
   const persistDrafts = (nextDrafts: readonly ValidationCaseCard[]): boolean => {
     const result = saveLocalValidationDrafts(nextDrafts);
     if (!result.ok) {
-      setStorageNotice(result.error ?? "Gagal menyimpan draft ke localStorage.");
+      setStorageNotice(
+        result.error ??
+          "Penyimpanan browser penuh — ekspor cadangan JSON terlebih dahulu agar data tetap aman.",
+      );
       return false;
     }
     setLocalDrafts(nextDrafts);
@@ -157,11 +283,16 @@ export function ValidationProofSection({
     const nextDrafts = exists
       ? localDrafts.map((item) => (item.id === savedCard.id ? savedCard : item))
       : [...localDrafts, savedCard];
-    persistDrafts(nextDrafts);
+    if (persistDrafts(nextDrafts)) {
+      setActiveCardId(savedCard.id);
+    }
   };
 
   const handleDeleteDraft = (cardId: string): void => {
-    persistDrafts(localDrafts.filter((item) => item.id !== cardId));
+    const next = localDrafts.filter((item) => item.id !== cardId);
+    if (persistDrafts(next) && activeCardId === cardId) {
+      setActiveCardId(baseCards[0]?.id ?? "");
+    }
   };
 
   const handleDuplicateToDraft = (seedCard: ValidationCaseCard): void => {
@@ -197,7 +328,9 @@ export function ValidationProofSection({
       const raw = await file.text();
       const parsed = parseValidationCardsFromJson(raw);
       if (parsed.error || parsed.cards.length === 0) {
-        setStorageNotice(parsed.error ?? "Berkas JSON tidak berisi kartu validasi yang valid.");
+        setStorageNotice(
+          parsed.error ?? "File tidak cocok. Pilih file cadangan (.json) yang diekspor dari IBDS.",
+        );
         return;
       }
 
@@ -215,61 +348,550 @@ export function ValidationProofSection({
           id: uniqueId,
         });
       }
-      persistDrafts(merged);
+      if (persistDrafts(merged) && merged[merged.length - 1]) {
+        setActiveCardId(merged[merged.length - 1]!.id);
+      }
     } catch {
-      setStorageNotice("Gagal membaca berkas JSON yang dipilih.");
+      setStorageNotice("File tidak dapat dibaca. Coba pilih file cadangan (.json) lainnya.");
     }
   };
 
-  const activeIsBeta = Boolean(
-    activeCalculationSource?.isBeta || activeCalculationSource?.maturityStatus === "beta",
-  );
+  const activeCard = activeEvaluated?.card ?? null;
+  const activeMediaList = activeCard?.evidenceMedia ?? [];
+  const activeMedia = activeMediaList[activeMediaIndex] ?? activeMediaList[0] ?? null;
+  const activeStatusStyle = activeEvaluated ? getStatusPill(activeEvaluated.overallStatus) : null;
+  const activeIsBeta = activeCard?.maturityStatus === "beta";
 
   return (
-    <div className={cn("space-y-5", className)}>
-      {/* Compact Validation Status & Studio Jump Bar (Shell owns the slide H2 header) */}
-      <div className="flex flex-wrap items-center justify-between gap-2.5 rounded-xl border border-cyan-500/20 bg-[#071224]/80 px-3.5 py-2.5 backdrop-blur-md">
-        <div className="flex flex-wrap items-center gap-2">
-          <Badge
-            variant="outline"
-            className="border-emerald-400/35 bg-emerald-500/15 font-mono text-[10px] text-emerald-200"
-          >
-            <CheckCircle2Icon className="mr-1 size-3 text-emerald-400" aria-hidden="true" />
-            SNI 1729:2020 TERVALIDASI · EXCEL &amp; SAP2000 v22.2.0
-          </Badge>
-          <Badge
-            variant="outline"
-            className="border-amber-400/35 bg-amber-500/15 font-mono text-[10px] text-amber-200"
-          >
-            <FlaskConicalIcon className="mr-1 size-3 text-amber-300" aria-hidden="true" />
-            SNI 2847:2019 BETON [BETA]
-          </Badge>
+    <div className={cn("space-y-2", className)}>
+      {/* 1. Hero KPI Strip — Inspired by User's PPT Page 8 DESIGN CHECK */}
+      <dl
+        className={cn(
+          glassPanelClass,
+          "grid grid-cols-2 divide-y divide-cyan-500/15 border-cyan-500/25 bg-linear-to-r from-[#061124]/95 via-[#07162c]/95 to-[#061124]/95 sm:grid-cols-4 sm:divide-x sm:divide-y-0",
+        )}
+      >
+        <div className="px-3 py-1.5">
+          <dt className="font-mono text-[8.5px] font-bold tracking-wider text-slate-400 uppercase">
+            Galat Validasi Baja
+          </dt>
+          <dd className="font-mono text-xl font-black tracking-tight text-emerald-300 tabular-nums">
+            0,00%
+          </dd>
+          <p className="text-[9.5px] text-slate-400">IBDS = SAP2000 = Excel</p>
         </div>
 
-        {onJumpToEvidenceStudio ? (
-          <Button
-            type="button"
-            size="sm"
-            onClick={onJumpToEvidenceStudio}
-            className="no-print h-8 bg-linear-to-r from-emerald-400 via-cyan-400 to-sky-400 px-3.5 text-xs font-bold text-slate-950 shadow-lg shadow-cyan-500/15 hover:brightness-110"
+        <div className="px-3 py-1.5">
+          <dt className="font-mono text-[8.5px] font-bold tracking-wider text-slate-400 uppercase">
+            Lendutan Maksimum
+          </dt>
+          <dd className="font-mono text-xl font-black tracking-tight text-cyan-300 tabular-nums">
+            {kpiDefl.toFixed(2).replace(".", ",")} cm
+          </dd>
+          <p className="text-[9.5px] text-emerald-300/90">Aman &lt; L/800 (12,5 cm)</p>
+        </div>
+
+        <div className="px-3 py-1.5">
+          <dt className="font-mono text-[8.5px] font-bold tracking-wider text-slate-400 uppercase">
+            Rasio PMM Kritis
+          </dt>
+          <dd className="font-mono text-xl font-black tracking-tight text-sky-300 tabular-nums">
+            {kpiPmm.toFixed(3).replace(".", ",")}
+          </dd>
+          <p className="text-[9.5px] text-slate-400">Busur Utama &lt; 1,00 Aman</p>
+        </div>
+
+        <div className="px-3 py-1.5">
+          <dt className="font-mono text-[8.5px] font-bold tracking-wider text-slate-400 uppercase">
+            Cakupan Pengujian
+          </dt>
+          <dd className="font-mono text-xl font-black tracking-tight text-slate-100 tabular-nums">
+            {kpiCases} Kasus
+          </dd>
+          <p className="text-[9.5px] text-slate-400">
+            <span className="text-emerald-300">{validatedCount} Tervalidasi</span> ·{" "}
+            <span className="text-amber-300">{betaCount} BETA</span>
+          </p>
+        </div>
+      </dl>
+
+      {/* 2. Interactive Case Switcher & Disclosure Toolbar */}
+      <div className="flex flex-wrap items-center justify-between gap-1.5 rounded-xl border border-cyan-500/20 bg-[#071224]/85 px-2.5 py-1.5 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-1">
+          <span
+            className={cn(
+              "hidden items-center gap-1 rounded-full border border-cyan-400/35 bg-[#050c18]/85 px-2 py-0.5 font-mono text-[8.5px] font-semibold text-cyan-200 transition-opacity duration-500 xl:inline-flex",
+              hasInteracted ? "opacity-45" : "opacity-95",
+            )}
           >
-            <ImagePlusIcon className="size-3.5" aria-hidden="true" />
-            <span>Buka Ruang Upload Screenshot Mandiri</span>
-            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
-          </Button>
-        ) : null}
+            <span aria-hidden="true">👆</span>
+            <span>Pilih Kasus</span>
+          </span>
+
+          <div className="flex flex-wrap items-center gap-1" role="tablist">
+            {evaluatedCards.map((item) => {
+              const isSelected = item.card.id === activeCard?.id;
+              const isBeta = item.card.maturityStatus === "beta";
+              return (
+                <button
+                  key={item.card.id}
+                  type="button"
+                  role="tab"
+                  aria-selected={isSelected}
+                  onClick={() => {
+                    setHasInteracted(true);
+                    setActiveCardId(item.card.id);
+                    setLeftMode("table");
+                  }}
+                  className={cn(
+                    "cursor-pointer rounded-full border px-2 py-0.5 font-mono text-[9.5px] font-semibold transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]",
+                    isSelected
+                      ? isBeta
+                        ? "border-amber-400/75 bg-amber-500/20 text-amber-100 shadow-[0_0_16px_-4px_rgba(245,158,11,0.45)]"
+                        : "border-cyan-400/75 bg-cyan-500/20 text-cyan-100 shadow-[0_0_16px_-4px_rgba(34,211,238,0.5)]"
+                      : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:-translate-y-0.5 hover:border-cyan-400/50 hover:text-cyan-100",
+                  )}
+                >
+                  {getShortTabLabel(item.card)}
+                </button>
+              );
+            })}
+          </div>
+        </div>
+
+        {/* Disclosure & Management Actions */}
+        <div className="no-print flex flex-wrap items-center gap-1">
+          {sources.length > 0 ? (
+            <button
+              type="button"
+              onClick={() => setKatexModalOpen(true)}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-cyan-400/40 bg-[#050b16] px-2 py-0.5 font-mono text-[9.5px] font-semibold text-cyan-200 transition-all hover:-translate-y-0.5 hover:border-cyan-300/70 hover:bg-cyan-500/15 active:scale-[0.97]"
+            >
+              <BookOpenIcon className="size-3" aria-hidden="true" />
+              <span>Rumus SNI</span>
+              <ArrowUpRightIcon className="size-2.5" aria-hidden="true" />
+            </button>
+          ) : null}
+
+          {!isCleanPresenterMode ? (
+            <>
+              <input
+                ref={importInputRef}
+                type="file"
+                accept="application/json,.json"
+                onChange={handleImportJson}
+                className="hidden"
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  setEditingCard(null);
+                  setBuilderOpen(true);
+                }}
+                className="inline-flex cursor-pointer items-center gap-1 rounded-full border border-violet-400/45 bg-violet-500/15 px-2 py-0.5 font-mono text-[9.5px] font-bold text-violet-100 transition-all hover:-translate-y-0.5 hover:bg-violet-500/25 active:scale-[0.97]"
+              >
+                <PlusIcon className="size-3" aria-hidden="true" />
+                <span>Tambah Card</span>
+              </button>
+            </>
+          ) : null}
+
+          {onJumpToEvidenceStudio ? (
+            <button
+              type="button"
+              onClick={onJumpToEvidenceStudio}
+              className="inline-flex cursor-pointer items-center gap-1 rounded-full bg-linear-to-r from-emerald-400 via-cyan-400 to-sky-400 px-2.5 py-0.5 font-mono text-[9.5px] font-bold text-slate-950 shadow-md shadow-cyan-500/15 transition-all hover:brightness-110 active:scale-[0.97]"
+            >
+              <ImagePlusIcon className="size-3" aria-hidden="true" />
+              <span>Upload</span>
+              <ArrowRightIcon className="size-2.5" aria-hidden="true" />
+            </button>
+          ) : null}
+        </div>
       </div>
 
-      {/* Server-Rendered KaTeX Governing Equations with Explicit TERVALIDASI vs BETA Badges */}
-      {sources.length > 0 ? (
-        <div className={cn(glassPanelClass, "overflow-hidden border-cyan-500/20")}>
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/15 bg-[#081224]/90 px-4 py-2.5">
-            <div className="flex items-center gap-2">
-              <BookOpenIcon className="size-4 text-cyan-400" aria-hidden="true" />
-              <span className="font-mono text-[11px] font-bold tracking-wider text-cyan-200 uppercase">
-                REFERENSI STANDAR &amp; PERSAMAAN PENGATUR (KaTeX)
+      {/* Friendly Notice Banner (Zero raw technical jargon!) */}
+      {storageNotice ? (
+        <div
+          role="alert"
+          className="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-amber-400/45 bg-amber-500/12 px-3 py-2 text-xs text-amber-100"
+        >
+          <span>{storageNotice}</span>
+          <div className="flex items-center gap-1.5">
+            <button
+              type="button"
+              onClick={handleExportAllJson}
+              className="cursor-pointer rounded border border-amber-300/50 bg-amber-400/20 px-2 py-0.5 font-mono text-[10px] font-bold text-amber-100 hover:bg-amber-400/30"
+            >
+              Ekspor JSON
+            </button>
+            <button
+              type="button"
+              onClick={() => setStorageNotice(null)}
+              aria-label="Tutup peringatan"
+              className="cursor-pointer rounded p-0.5 text-amber-200 hover:text-white"
+            >
+              <XIcon className="size-3.5" aria-hidden="true" />
+            </button>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 3. Main 2-Column Single-Stage Focus (ONLY the active selected case — fits 1 viewport!) */}
+      {activeEvaluated && activeCard ? (
+        <div ref={focusPanelRef} className="grid gap-2.5 lg:grid-cols-12">
+          {/* LEFT: Compact Horizontal Comparison Table OR Chart.js Toggle */}
+          <div
+            className={cn(
+              glassPanelClass,
+              "flex flex-col justify-between gap-2 p-3 lg:col-span-7",
+              activeIsBeta ? "border-amber-400/35" : "border-cyan-500/20",
+            )}
+          >
+            <div className="space-y-2">
+              {/* Case Header + Table/Chart Toggle */}
+              <div className="flex flex-wrap items-start justify-between gap-2 border-b border-cyan-500/15 pb-1.5">
+                <div className="min-w-0 flex-1 space-y-0.5">
+                  <div className="flex flex-wrap items-center gap-1.5">
+                    <Badge
+                      variant="outline"
+                      className="border-cyan-400/45 bg-cyan-500/15 font-mono text-[9.5px] font-bold text-cyan-200"
+                    >
+                      {activeCard.code}
+                    </Badge>
+                    {activeStatusStyle ? (
+                      <Badge
+                        variant="outline"
+                        className={cn(
+                          "font-mono text-[9.5px] font-semibold",
+                          activeStatusStyle.className,
+                        )}
+                      >
+                        <StatusGlyph status={activeEvaluated.overallStatus} />
+                        <span className="ml-1">
+                          {activeStatusStyle.label}
+                          {activeEvaluated.maxErrorPercent !== null
+                            ? ` · Δ ${activeEvaluated.maxErrorPercent.toFixed(2)}%`
+                            : ""}
+                        </span>
+                      </Badge>
+                    ) : null}
+                    {activeIsBeta ? (
+                      <Badge
+                        variant="outline"
+                        className="border-amber-400/45 bg-amber-500/15 font-mono text-[9.5px] font-bold text-amber-200"
+                      >
+                        <FlaskConicalIcon className="mr-1 size-3" aria-hidden="true" />
+                        BETA
+                      </Badge>
+                    ) : null}
+                  </div>
+                  <h3 className="line-clamp-1 text-xs font-bold text-slate-100 sm:text-sm">
+                    {activeCard.title}
+                  </h3>
+                </div>
+
+                {/* Toggle Tabel Ringkas vs Grafik Chart.js */}
+                <div className="inline-flex shrink-0 rounded-lg border border-cyan-500/20 bg-[#050b16] p-0.5">
+                  <button
+                    type="button"
+                    onClick={() => setLeftMode("table")}
+                    className={cn(
+                      "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[9.5px] font-semibold transition-all",
+                      leftMode === "table"
+                        ? "bg-cyan-500/25 text-cyan-100"
+                        : "text-slate-400 hover:text-slate-100",
+                    )}
+                  >
+                    <TablePropertiesIcon className="size-3" aria-hidden="true" />
+                    <span>Tabel</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setLeftMode("chart")}
+                    className={cn(
+                      "inline-flex cursor-pointer items-center gap-1 rounded-md px-2 py-0.5 font-mono text-[9.5px] font-semibold transition-all",
+                      leftMode === "chart"
+                        ? "bg-emerald-500/25 text-emerald-100"
+                        : "text-slate-400 hover:text-slate-100",
+                    )}
+                  >
+                    <BarChart3Icon className="size-3" aria-hidden="true" />
+                    <span>Grafik</span>
+                  </button>
+                </div>
+              </div>
+
+              {leftMode === "table" ? (
+                /* Clean Horizontal Compact Comparison Table (NEVER stacks vertically on desktop!) */
+                <div className="max-h-[212px] overflow-auto rounded-lg border border-cyan-500/15 bg-[#050b16]/95">
+                  <table className="w-full min-w-[440px] border-collapse text-left text-[10.5px]">
+                    <thead className="sticky top-0 z-10">
+                      <tr className="border-b border-cyan-500/20 bg-[#091426] font-mono text-[8.5px] font-bold tracking-wider text-slate-400 uppercase">
+                        <th scope="col" className="px-2 py-1.5">
+                          Parameter
+                        </th>
+                        <th scope="col" className="px-2 py-1.5 text-right text-cyan-300">
+                          IBDS
+                        </th>
+                        <th scope="col" className="px-2 py-1.5 text-right text-sky-300">
+                          SAP2000
+                        </th>
+                        <th scope="col" className="px-2 py-1.5 text-right text-emerald-300">
+                          Excel
+                        </th>
+                        <th scope="col" className="px-2 py-1.5 text-right">
+                          Δ
+                        </th>
+                      </tr>
+                    </thead>
+                    <tbody className="divide-y divide-cyan-500/10">
+                      {activeEvaluated.rows.map((row) => (
+                        <tr key={row.id} className="hover:bg-cyan-500/5">
+                          <td className="px-2 py-1 font-medium text-slate-200">
+                            <span className="line-clamp-1">{row.parameter}</span>
+                            <span className="font-mono text-[8.5px] text-slate-400">
+                              {row.symbol} ({row.unit})
+                            </span>
+                          </td>
+                          <td className="px-2 py-1 text-right font-mono font-semibold text-cyan-200 tabular-nums">
+                            {formatMetricNumber(row.ibdsValue)}
+                          </td>
+                          <td className="px-2 py-1 text-right font-mono text-slate-300 tabular-nums">
+                            {formatMetricNumber(row.sap2000Value)}
+                          </td>
+                          <td className="px-2 py-1 text-right font-mono text-slate-300 tabular-nums">
+                            {formatMetricNumber(row.excelValue ?? row.analyticalValue)}
+                          </td>
+                          <td className="px-2 py-1 text-right font-mono font-bold text-emerald-300 tabular-nums">
+                            {row.maxErrorPercent !== null
+                              ? `${row.maxErrorPercent.toFixed(2)}%`
+                              : "—"}
+                          </td>
+                        </tr>
+                      ))}
+                    </tbody>
+                  </table>
+                </div>
+              ) : (
+                <ValidationErrorChart cards={allCards} className="border-0 bg-transparent p-0" />
+              )}
+            </div>
+
+            {/* Compact Bottom Action Strip */}
+            <div className="flex flex-wrap items-center justify-between gap-2 border-t border-cyan-500/15 pt-1.5">
+              <div className="flex flex-wrap items-center gap-1">
+                {activeCard.sniClauses.slice(0, 2).map((clause) => (
+                  <span
+                    key={clause}
+                    className="rounded border border-cyan-500/15 bg-[#050b16] px-1.5 py-0.5 font-mono text-[8.5px] text-slate-300"
+                  >
+                    {clause}
+                  </span>
+                ))}
+              </div>
+
+              <div className="no-print flex flex-wrap items-center gap-1.5">
+                {!isCleanPresenterMode ? (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => importInputRef.current?.click()}
+                      title="Impor file cadangan JSON"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-500/20 bg-[#050b16] px-1.5 py-0.5 font-mono text-[9.5px] text-slate-300 hover:border-cyan-400/50 hover:text-cyan-100"
+                    >
+                      <UploadIcon className="size-3" aria-hidden="true" />
+                      <span>Impor</span>
+                    </button>
+                    <button
+                      type="button"
+                      onClick={handleExportAllJson}
+                      title="Ekspor cadangan JSON"
+                      className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-500/20 bg-[#050b16] px-1.5 py-0.5 font-mono text-[9.5px] text-slate-300 hover:border-cyan-400/50 hover:text-cyan-100"
+                    >
+                      <DownloadIcon className="size-3" aria-hidden="true" />
+                      <span>Ekspor</span>
+                    </button>
+                    {activeCard.origin === "USER_LOCAL_DRAFT" ? (
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setEditingCard(activeCard);
+                          setBuilderOpen(true);
+                        }}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-400/40 bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[9.5px] text-cyan-200 hover:bg-cyan-500/25"
+                      >
+                        <PencilIcon className="size-3" aria-hidden="true" />
+                        <span>Edit</span>
+                      </button>
+                    ) : (
+                      <button
+                        type="button"
+                        onClick={() => handleDuplicateToDraft(activeCard)}
+                        className="inline-flex cursor-pointer items-center gap-1 rounded border border-cyan-500/25 bg-[#050b16] px-1.5 py-0.5 font-mono text-[9.5px] text-slate-300 hover:border-cyan-400/50 hover:text-cyan-100"
+                      >
+                        <CopyIcon className="size-3" aria-hidden="true" />
+                        <span>Duplikat</span>
+                      </button>
+                    )}
+                  </>
+                ) : null}
+
+                {activeCard.simulatorHref ? (
+                  <Link
+                    href={activeCard.simulatorHref}
+                    prefetch={false}
+                    className="inline-flex items-center gap-1 font-mono text-[9.5px] font-semibold text-cyan-300 hover:text-cyan-200"
+                  >
+                    <span>Simulator</span>
+                    <ExternalLinkIcon className="size-3" aria-hidden="true" />
+                  </Link>
+                ) : null}
+              </div>
+            </div>
+          </div>
+
+          {/* RIGHT: Large Clickable SAP2000/IBDS Visual Proof Preview + Thumbnail Switcher */}
+          <div
+            className={cn(
+              glassPanelClass,
+              "flex flex-col justify-between gap-2 border-cyan-500/25 p-3 lg:col-span-5",
+            )}
+          >
+            <div className="flex items-center justify-between gap-2">
+              <span className="font-mono text-[9.5px] font-bold tracking-wider text-cyan-300 uppercase">
+                BUKTI VISUAL ({activeMediaList.length})
+              </span>
+              <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-[#050c18]/85 px-2 py-0.5 font-mono text-[8.5px] font-semibold text-cyan-200">
+                <span aria-hidden="true">🔍</span>
+                <span>Klik Perbesar Bukti</span>
               </span>
             </div>
+
+            {activeMedia ? (
+              <>
+                <button
+                  type="button"
+                  onClick={() =>
+                    setLightboxState({ card: activeCard, initialMediaId: activeMedia.id })
+                  }
+                  className="group relative flex h-[178px] w-full cursor-pointer items-center justify-center overflow-hidden rounded-xl border border-cyan-500/25 bg-[#030712] text-left transition-all hover:border-cyan-400/70 hover:shadow-[0_0_24px_-6px_rgba(34,211,238,0.45)] focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none sm:h-[192px]"
+                >
+                  <img
+                    src={activeMedia.src}
+                    alt={activeMedia.alt}
+                    width={activeMedia.width}
+                    height={activeMedia.height}
+                    className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-[1.03]"
+                  />
+                  <span className="absolute top-2 left-2 rounded-full border border-cyan-400/50 bg-[#050a14]/90 px-2 py-0.5 font-mono text-[8.5px] font-bold text-cyan-200 backdrop-blur-md">
+                    {activeMedia.kind === "EXCEL_MANUAL" ? "EXCEL MANUAL" : activeMedia.kind}
+                  </span>
+                  <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full border border-cyan-400/45 bg-[#050a14]/92 px-2 py-0.5 font-mono text-[9.5px] font-semibold text-cyan-100 opacity-90 transition-all group-hover:scale-105 group-hover:border-cyan-300">
+                    <ZoomInIcon className="size-3" aria-hidden="true" />
+                    <span>Perbesar</span>
+                  </span>
+                </button>
+
+                <p className="line-clamp-1 text-[10.5px] leading-snug text-slate-300">
+                  {activeMedia.caption}
+                </p>
+
+                {activeMediaList.length > 1 ? (
+                  <div className="grid grid-cols-3 gap-1.5">
+                    {activeMediaList.slice(0, 3).map((item, idx) => (
+                      <button
+                        key={item.id}
+                        type="button"
+                        onClick={() => setActiveMediaIndex(idx)}
+                        className={cn(
+                          "group relative h-[52px] cursor-pointer overflow-hidden rounded-md border bg-[#030712] transition-all active:scale-[0.97]",
+                          idx === activeMediaIndex
+                            ? "border-cyan-400/80 ring-1 ring-cyan-400/50"
+                            : "border-cyan-500/20 opacity-75 hover:border-cyan-400/50 hover:opacity-100",
+                        )}
+                      >
+                        <img
+                          src={item.src}
+                          alt={item.alt}
+                          width={item.width}
+                          height={item.height}
+                          loading="lazy"
+                          className="h-full w-full object-cover"
+                        />
+                        <span className="absolute right-1 bottom-1 rounded bg-[#050a14]/90 px-1 font-mono text-[8px] font-bold text-cyan-200">
+                          {item.kind === "EXCEL_MANUAL" ? "EXCEL" : item.kind}
+                        </span>
+                      </button>
+                    ))}
+                  </div>
+                ) : null}
+              </>
+            ) : (
+              <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-cyan-500/25 bg-[#050b16]/75 p-5 text-center">
+                <ImageIcon className="size-8 text-cyan-400/55" aria-hidden="true" />
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-slate-200">
+                    Gambar bukti untuk kasus ini belum diunggah.
+                  </p>
+                  <p className="text-[11px] text-slate-400">
+                    Tambahkan screenshot SAP2000, Excel, atau IBDS di Studio Bukti.
+                  </p>
+                </div>
+                {onJumpToEvidenceStudio ? (
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={onJumpToEvidenceStudio}
+                    className="h-7 cursor-pointer bg-cyan-400 text-[11px] font-bold text-slate-950 hover:bg-cyan-300"
+                  >
+                    Unggah Bukti di Studio
+                  </Button>
+                ) : null}
+              </div>
+            )}
+          </div>
+        </div>
+      ) : null}
+
+      {/* Progressive Disclosure Native <dialog>: Server-Rendered KaTeX & Standards */}
+      <dialog
+        ref={katexDialogRef}
+        aria-labelledby="validation-katex-modal-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          setKatexModalOpen(false);
+        }}
+        onClose={() => {
+          if (katexModalOpen) setKatexModalOpen(false);
+        }}
+        onClick={handleKatexBackdrop}
+        className={cn(
+          glassPanelClass,
+          "text-foreground m-auto max-h-[88dvh] w-[min(95vw,940px)] overflow-hidden overscroll-contain border-cyan-400/35 bg-[#071020]/96 p-0 shadow-2xl shadow-black/85 backdrop:bg-black/80 backdrop:backdrop-blur-sm",
+        )}
+      >
+        <div className="flex max-h-[88dvh] flex-col">
+          <header className="flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#0a162a]/90 px-4 py-3">
+            <div className="flex items-center gap-2">
+              <BookOpenIcon className="size-4 text-cyan-400" aria-hidden="true" />
+              <h3 id="validation-katex-modal-title" className="text-sm font-bold text-slate-100">
+                Referensi Standar &amp; Persamaan Pengatur (KaTeX)
+              </h3>
+            </div>
+            <Button
+              type="button"
+              variant="ghost"
+              size="sm"
+              onClick={() => setKatexModalOpen(false)}
+              aria-label="Tutup referensi standar"
+              className="h-8 cursor-pointer px-2 text-slate-300 hover:bg-slate-800 hover:text-white"
+            >
+              <XIcon className="size-4" aria-hidden="true" />
+            </Button>
+          </header>
+
+          <div className="flex-1 space-y-4 overflow-y-auto p-4">
             <div className="flex flex-wrap gap-1.5">
               {sources.map((src) => {
                 const isBeta = Boolean(src.isBeta || src.maturityStatus === "beta");
@@ -280,12 +902,12 @@ export function ValidationProofSection({
                     type="button"
                     onClick={() => setActiveSourceId(src.id)}
                     className={cn(
-                      "inline-flex items-center gap-1.5 rounded-md border px-2.5 py-1 text-[11px] font-medium transition-colors",
+                      "inline-flex cursor-pointer items-center gap-1.5 rounded-full border px-3 py-1 text-[11px] font-semibold transition-all",
                       isActive
                         ? isBeta
-                          ? "border-amber-400/60 bg-amber-500/20 text-amber-100"
-                          : "border-cyan-400/60 bg-cyan-500/20 text-cyan-100"
-                        : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:border-cyan-500/35 hover:text-slate-200",
+                          ? "border-amber-400/65 bg-amber-500/20 text-amber-100"
+                          : "border-cyan-400/65 bg-cyan-500/20 text-cyan-100"
+                        : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:border-cyan-500/40 hover:text-slate-100",
                     )}
                   >
                     <span>{src.domain}</span>
@@ -303,312 +925,61 @@ export function ValidationProofSection({
                 );
               })}
             </div>
-          </div>
 
-          {activeCalculationSource ? (
-            <div className="space-y-4 p-4 sm:p-5">
-              <div className="flex flex-wrap items-start justify-between gap-2">
+            {activeCalculationSource ? (
+              <div className="space-y-3">
                 <div>
-                  <p className="font-mono text-[11px] font-semibold text-sky-300">
+                  <p className="font-mono text-xs font-semibold text-sky-300">
                     {activeCalculationSource.standard}
                   </p>
                   <p className="mt-1 text-xs leading-relaxed text-slate-300">
                     {activeCalculationSource.summary}
                   </p>
                 </div>
-                {activeIsBeta ? (
-                  <Badge
-                    variant="outline"
-                    className="border-amber-400/45 bg-amber-500/15 font-mono text-[10px] font-bold text-amber-200"
-                  >
-                    <FlaskConicalIcon className="mr-1 size-3" aria-hidden="true" />
-                    MODUL BETA — BELUM VALIDASI 3-ARAH PENUH
-                  </Badge>
-                ) : (
-                  <Badge
-                    variant="outline"
-                    className="border-emerald-400/45 bg-emerald-500/15 font-mono text-[10px] font-bold text-emerald-200"
-                  >
-                    <CheckCircle2Icon className="mr-1 size-3" aria-hidden="true" />
-                    TERVALIDASI 3-ARAH (CIVEC UNJ)
-                  </Badge>
-                )}
-              </div>
 
-              <div className="grid gap-3">
-                {activeCalculationSource.equations.map((eq) => {
-                  const htmlStr = eq.renderedHtml ?? eq.html;
-                  return (
-                    <div
-                      key={eq.label}
-                      className="overflow-x-auto rounded-lg border border-cyan-500/15 bg-[#050b16]/90 px-4 py-3"
-                    >
-                      <p className="mb-1.5 text-[11px] font-semibold text-cyan-200">{eq.label}</p>
+                <div className="grid gap-2.5">
+                  {activeCalculationSource.equations.map((eq) => {
+                    const htmlStr = eq.renderedHtml ?? eq.html;
+                    return (
                       <div
-                        className="text-slate-100 [&_.katex]:text-[0.86em] [&_.katex-display]:my-1 [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-0.5"
-                        // Static server-rendered KaTeX HTML from curated calculation-sources.ts
-                        dangerouslySetInnerHTML={{ __html: htmlStr }}
-                      />
-                    </div>
-                  );
-                })}
+                        key={eq.label}
+                        className="overflow-x-auto rounded-lg border border-cyan-500/15 bg-[#050b16]/90 px-4 py-3"
+                      >
+                        <p className="mb-1.5 text-[11px] font-semibold text-cyan-200">{eq.label}</p>
+                        <div
+                          className="text-slate-100 [&_.katex]:text-[0.88em] [&_.katex-display]:my-1 [&_.katex-display]:overflow-x-auto [&_.katex-display]:py-0.5"
+                          // Static server-rendered KaTeX HTML from curated calculation-sources.ts
+                          dangerouslySetInnerHTML={{ __html: htmlStr }}
+                        />
+                      </div>
+                    );
+                  })}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 border-t border-cyan-500/10 pt-2.5">
+                  <span className="mr-1 inline-flex items-center gap-1 font-mono text-[10px] text-slate-400">
+                    <FileCodeIcon className="size-3 text-cyan-400" aria-hidden="true" />
+                    Ketertelusuran Kode:
+                  </span>
+                  {activeCalculationSource.codeRefs.map((refPath) => (
+                    <code
+                      key={refPath}
+                      className="rounded border border-cyan-500/15 bg-[#060d19] px-2 py-0.5 font-mono text-[10px] text-cyan-300"
+                    >
+                      {refPath}
+                    </code>
+                  ))}
+                </div>
               </div>
-
-              <div className="flex flex-wrap items-center gap-1.5 border-t border-cyan-500/10 pt-3">
-                <span className="mr-1 inline-flex items-center gap-1 font-mono text-[10px] text-slate-400">
-                  <FileCodeIcon className="size-3 text-cyan-400" aria-hidden="true" />
-                  Ketertelusuran Kode:
-                </span>
-                {activeCalculationSource.codeRefs.map((refPath) => (
-                  <code
-                    key={refPath}
-                    className="rounded border border-cyan-500/15 bg-[#060d19] px-2 py-0.5 font-mono text-[10px] text-cyan-300"
-                  >
-                    {refPath}
-                  </code>
-                ))}
-              </div>
-            </div>
-          ) : null}
-        </div>
-      ) : null}
-
-      {/* Accuracy KPI Strip */}
-      <dl
-        className={cn(
-          glassPanelClass,
-          "grid grid-cols-2 divide-y divide-cyan-500/15 sm:grid-cols-4 sm:divide-x sm:divide-y-0",
-        )}
-      >
-        <div className="p-3.5">
-          <dt className="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-            Total Kasus Tervalidasi
-          </dt>
-          <dd className="mt-1 font-mono text-base font-bold text-cyan-300 tabular-nums">
-            {aggregateMetrics.verifiedCases} / {aggregateMetrics.totalCases}{" "}
-            <span className="text-[11px] font-normal text-slate-400">kasus</span>
-          </dd>
-        </div>
-        <div className="p-3.5">
-          <dt className="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-            Galat Rata-Rata SAP2000
-          </dt>
-          <dd className="mt-1 font-mono text-base font-bold text-sky-300 tabular-nums">
-            {aggregateMetrics.meanSap2000ErrorPercent !== null
-              ? `${aggregateMetrics.meanSap2000ErrorPercent.toFixed(3)}%`
-              : "0.000%"}
-          </dd>
-        </div>
-        <div className="p-3.5">
-          <dt className="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-            Galat Rata-Rata Excel
-          </dt>
-          <dd className="mt-1 font-mono text-base font-bold text-emerald-300 tabular-nums">
-            {aggregateMetrics.meanExcelErrorPercent !== null
-              ? `${aggregateMetrics.meanExcelErrorPercent.toFixed(3)}%`
-              : "0.000%"}
-          </dd>
-        </div>
-        <div className="p-3.5">
-          <dt className="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-            Kelulusan &amp; Sumber
-          </dt>
-          <dd className="mt-1 font-mono text-base font-bold text-emerald-300 tabular-nums">
-            {aggregateMetrics.totalRowsEvaluated > 0
-              ? `${aggregateMetrics.passRatePercent.toFixed(1)}%`
-              : "100%"}
-            <span className="ml-1.5 text-[10px] font-normal text-slate-400">
-              Civec UNJ + SAP2000
-            </span>
-          </dd>
-        </div>
-      </dl>
-
-      {/* Chart.js Accuracy Visualization */}
-      <ValidationErrorChart cards={allCards} />
-
-      {storageNotice ? (
-        <div
-          role="alert"
-          className="rounded-md border border-amber-400/40 bg-amber-500/10 px-3 py-2 text-xs text-amber-200"
-        >
-          {storageNotice}
-        </div>
-      ) : null}
-
-      {/* Filter & Card Management Bar */}
-      <div className={cn(glassPanelClass, "no-print space-y-3 p-3.5")}>
-        <div className="flex flex-wrap items-center justify-between gap-2">
-          <div className="relative min-w-[220px] flex-1">
-            <SearchIcon
-              className="pointer-events-none absolute top-1/2 left-2.5 size-3.5 -translate-y-1/2 text-slate-400"
-              aria-hidden="true"
-            />
-            <input
-              type="search"
-              value={searchQuery}
-              onChange={(e) => setSearchQuery(e.target.value)}
-              placeholder="Cari kode VAL-CIVEC, profil BOX/WF, pasal SNI..."
-              aria-label="Cari studi kasus validasi"
-              className="w-full rounded-md border border-cyan-500/20 bg-[#050b16] py-1.5 pr-3 pl-8 text-xs text-slate-100 placeholder:text-slate-500 focus-visible:border-cyan-400/60 focus-visible:ring-2 focus-visible:ring-cyan-400/40 focus-visible:outline-none"
-            />
+            ) : null}
           </div>
-
-          {!isCleanPresenterMode ? (
-            <div className="flex flex-wrap items-center gap-1.5">
-              <input
-                ref={importInputRef}
-                type="file"
-                accept="application/json,.json"
-                onChange={handleImportJson}
-                className="hidden"
-              />
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => importInputRef.current?.click()}
-                className="h-8 border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
-              >
-                <UploadIcon className="size-3.5" aria-hidden="true" />
-                <span>Impor JSON</span>
-              </Button>
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={handleExportAllJson}
-                className="h-8 border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
-              >
-                <DownloadIcon className="size-3.5" aria-hidden="true" />
-                <span>Ekspor JSON</span>
-              </Button>
-              <Button
-                type="button"
-                size="sm"
-                onClick={() => {
-                  setEditingCard(null);
-                  setBuilderOpen(true);
-                }}
-                className="h-8 bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 text-[11px] font-bold text-slate-950 hover:brightness-110"
-              >
-                <PlusIcon className="size-3.5" aria-hidden="true" />
-                <span>Tambah / Edit Card Data</span>
-              </Button>
-            </div>
-          ) : null}
         </div>
-
-        <div className="flex flex-wrap items-center gap-1.5">
-          <button
-            type="button"
-            onClick={() => setCategoryFilter("ALL")}
-            className={cn(
-              "rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors",
-              categoryFilter === "ALL"
-                ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-100"
-                : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:text-slate-200",
-            )}
-          >
-            Semua Kategori
-          </button>
-          {CATEGORY_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setCategoryFilter(key)}
-              className={cn(
-                "rounded-md border px-2 py-0.5 text-[11px] font-medium transition-colors",
-                categoryFilter === key
-                  ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-100"
-                  : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:text-slate-200",
-              )}
-            >
-              {VALIDATION_CATEGORY_LABELS[key]}
-            </button>
-          ))}
-        </div>
-
-        <div className="flex flex-wrap items-center gap-1.5 border-t border-cyan-500/10 pt-2">
-          <span className="font-mono text-[10px] text-slate-400">Sumber:</span>
-          <button
-            type="button"
-            onClick={() => setSourceFilter("ALL")}
-            className={cn(
-              "rounded border px-2 py-0.5 text-[10px] font-medium transition-colors",
-              sourceFilter === "ALL"
-                ? "border-sky-400/60 bg-sky-500/20 text-sky-100"
-                : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:text-slate-200",
-            )}
-          >
-            Semua
-          </button>
-          {SOURCE_KEYS.map((key) => (
-            <button
-              key={key}
-              type="button"
-              onClick={() => setSourceFilter(key)}
-              className={cn(
-                "rounded border px-2 py-0.5 text-[10px] font-medium transition-colors",
-                sourceFilter === key
-                  ? "border-sky-400/60 bg-sky-500/20 text-sky-100"
-                  : "border-cyan-500/15 bg-[#050b16] text-slate-400 hover:text-slate-200",
-              )}
-            >
-              {VALIDATION_SOURCE_LABELS[key]}
-            </button>
-          ))}
-        </div>
-      </div>
-
-      {/* Validation Cards Grid */}
-      {filteredEvaluatedCards.length === 0 ? (
-        <div
-          className={cn(
-            glassPanelClass,
-            "flex flex-col items-center justify-center gap-2 py-12 text-center",
-          )}
-        >
-          <p className="text-sm font-semibold text-slate-200">
-            Tidak ada kartu validasi yang cocok dengan filter
-          </p>
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={() => {
-              setCategoryFilter("ALL");
-              setSourceFilter("ALL");
-              setSearchQuery("");
-            }}
-            className="border-cyan-500/25 bg-[#060d19] text-xs"
-          >
-            Reset Filter
-          </Button>
-        </div>
-      ) : (
-        <div className="grid gap-4 lg:grid-cols-2">
-          {filteredEvaluatedCards.map((evaluated) => (
-            <ValidationCaseCardItem
-              key={evaluated.card.id}
-              evaluated={evaluated}
-              isCleanPresenterMode={isCleanPresenterMode}
-              onOpenLightbox={(card, initialMediaId) =>
-                setLightboxState({ card, initialMediaId: initialMediaId ?? null })
-              }
-              onEditCard={(card) => {
-                setEditingCard(card);
-                setBuilderOpen(true);
-              }}
-              onDuplicateToDraft={handleDuplicateToDraft}
-            />
-          ))}
-        </div>
-      )}
+      </dialog>
 
       <ValidationEvidenceLightbox
         card={lightboxState.card}
         initialMediaId={lightboxState.initialMediaId}
+        onJumpToStudio={onJumpToEvidenceStudio}
         onClose={() => setLightboxState({ card: null, initialMediaId: null })}
       />
 

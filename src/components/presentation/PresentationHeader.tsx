@@ -54,21 +54,28 @@ export function PresentationHeader({
   onOpenShortcuts,
 }: PresentationHeaderProps): ReactElement {
   const [mobileMenuOpen, setMobileMenuOpen] = useState(false);
+  const isDeck = viewMode === "deck";
 
   return (
-    <header className="no-print sticky top-0 z-40 px-3 pt-2.5 sm:px-6 sm:pt-3">
+    <header
+      className={cn(
+        "no-print z-40 shrink-0",
+        isDeck ? "px-3 pt-1.5 sm:px-6 sm:pt-2" : "sticky top-0 px-3 pt-2.5 sm:px-6 sm:pt-3",
+      )}
+    >
       <nav
         aria-label="Navigasi presentasi"
         className={cn(
           glassPanelClass,
-          "mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3 py-1.5",
+          "mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-2 px-3",
+          isDeck ? "py-1" : "py-1.5",
         )}
       >
         <div className="flex items-center gap-2">
           <Link
             href="/"
             prefetch={false}
-            className="flex items-center gap-1.5 text-xs font-bold tracking-wider text-slate-100 hover:text-cyan-200"
+            className="flex cursor-pointer items-center gap-1.5 text-xs font-bold tracking-wider text-slate-100 transition-colors hover:text-cyan-200"
           >
             <RulerIcon className="size-4 text-cyan-400" aria-hidden="true" />
             <span>IBDS</span>
@@ -93,7 +100,7 @@ export function PresentationHeader({
             id="mobile-chapter-select"
             value={activeSlide}
             onChange={(e) => onJumpToSlide(Number(e.target.value))}
-            className="h-7 max-w-40 rounded-md border border-cyan-500/25 bg-[#060d19] px-2 text-[11px] text-slate-200 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none xl:hidden"
+            className="h-7 max-w-40 cursor-pointer rounded-md border border-cyan-500/25 bg-[#060d19] px-2 text-[11px] text-slate-200 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none xl:hidden"
           >
             {PRESENTATION_CHAPTERS.map((chapter) => (
               <option key={chapter.id} value={chapter.slideNumber}>
@@ -112,7 +119,7 @@ export function PresentationHeader({
               onClick={() => onChangeViewMode("scroll")}
               aria-pressed={viewMode === "scroll"}
               className={cn(
-                "rounded px-2 py-1 text-[11px] font-medium transition-colors",
+                "cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-all active:scale-[0.97]",
                 viewMode === "scroll"
                   ? "bg-cyan-500/20 text-cyan-200"
                   : "text-slate-400 hover:text-slate-200",
@@ -125,7 +132,7 @@ export function PresentationHeader({
               onClick={() => onChangeViewMode("deck")}
               aria-pressed={viewMode === "deck"}
               className={cn(
-                "rounded px-2 py-1 text-[11px] font-medium transition-colors",
+                "cursor-pointer rounded px-2 py-0.5 text-[11px] font-medium transition-all active:scale-[0.97]",
                 viewMode === "deck"
                   ? "bg-cyan-500/20 text-cyan-200"
                   : "text-slate-400 hover:text-slate-200",
@@ -135,7 +142,7 @@ export function PresentationHeader({
             </button>
           </div>
 
-          {/* Global Motion Pause/Play — WCAG 2.2.2 (label toggles, no aria-pressed) */}
+          {/* Global Motion Pause/Play — WCAG 2.2.2 */}
           <Button
             type="button"
             variant="ghost"
@@ -146,7 +153,7 @@ export function PresentationHeader({
             }
             title={motionPaused ? "Putar Gerak (P)" : "Jeda Gerak (P)"}
             className={cn(
-              "hidden h-7 px-2 text-[11px] md:inline-flex",
+              "hidden h-7 cursor-pointer px-2 text-[11px] md:inline-flex",
               motionPaused
                 ? "border border-amber-400/35 bg-amber-500/10 text-amber-200"
                 : "text-slate-300 hover:text-cyan-200",
@@ -167,7 +174,7 @@ export function PresentationHeader({
             onClick={onOpenOverview}
             title="Grid Ikhtisar 12 Slide (G)"
             aria-label="Buka grid ikhtisar 12 slide"
-            className="hidden h-7 px-2 text-[11px] text-slate-300 hover:text-cyan-200 sm:inline-flex"
+            className="hidden h-7 cursor-pointer px-2 text-[11px] text-slate-300 hover:text-cyan-200 sm:inline-flex"
           >
             <LayoutGridIcon className="size-3.5" aria-hidden="true" />
             <span className="ml-1 hidden lg:inline">Slide (G)</span>
@@ -181,7 +188,7 @@ export function PresentationHeader({
               onClick={onToggleFullscreen}
               title="Mode Slide Layar Penuh (F)"
               aria-label={isFullscreen ? "Keluar layar penuh" : "Masuk layar penuh"}
-              className="hidden h-7 px-2 text-[11px] text-slate-300 hover:text-cyan-200 md:inline-flex"
+              className="hidden h-7 cursor-pointer px-2 text-[11px] text-slate-300 hover:text-cyan-200 md:inline-flex"
             >
               {isFullscreen ? (
                 <Minimize2Icon className="size-3.5" aria-hidden="true" />
@@ -200,7 +207,7 @@ export function PresentationHeader({
             size="sm"
             onClick={onPrint}
             title="Cetak atau Simpan PDF 12 Slide (Ctrl+P)"
-            className="hidden h-7 px-2 text-[11px] text-slate-300 hover:text-cyan-200 lg:inline-flex"
+            className="hidden h-7 cursor-pointer px-2 text-[11px] text-slate-300 hover:text-cyan-200 lg:inline-flex"
           >
             <PrinterIcon className="size-3.5" aria-hidden="true" />
             <span className="ml-1 hidden xl:inline">PDF</span>
@@ -213,7 +220,7 @@ export function PresentationHeader({
             onClick={onOpenShortcuts}
             title="Pintasan Keyboard (?)"
             aria-label="Buka panduan pintasan keyboard"
-            className="hidden h-7 px-2 text-[11px] text-slate-400 hover:text-cyan-200 lg:inline-flex"
+            className="hidden h-7 cursor-pointer px-2 text-[11px] text-slate-400 hover:text-cyan-200 lg:inline-flex"
           >
             <SlidersHorizontalIcon className="size-3.5" aria-hidden="true" />
           </Button>
@@ -222,7 +229,7 @@ export function PresentationHeader({
             asChild
             variant="ghost"
             size="sm"
-            className="hidden h-7 px-2 text-[11px] text-slate-300 hover:text-cyan-200 xl:inline-flex"
+            className="hidden h-7 cursor-pointer px-2 text-[11px] text-slate-300 hover:text-cyan-200 xl:inline-flex"
           >
             <Link href="/" prefetch={false}>
               <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
@@ -233,14 +240,13 @@ export function PresentationHeader({
           <Button
             asChild
             size="sm"
-            className="h-7 bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 px-2.5 text-[11px] font-bold text-slate-950 transition-all hover:brightness-110"
+            className="h-7 cursor-pointer bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 px-2.5 text-[11px] font-bold text-slate-950 transition-all hover:brightness-110 active:scale-[0.97]"
           >
             <Link href="/simulator" prefetch={false}>
-              Simulator
+              Simulator ↗
             </Link>
           </Button>
 
-          {/* Compact responsive action drawer trigger so essential actions stay accessible on mobile */}
           <Button
             type="button"
             variant="ghost"
@@ -248,7 +254,7 @@ export function PresentationHeader({
             onClick={() => setMobileMenuOpen((prev) => !prev)}
             aria-expanded={mobileMenuOpen}
             aria-label={mobileMenuOpen ? "Tutup menu alat presentasi" : "Buka menu alat presentasi"}
-            className="h-7 px-2 text-slate-300 hover:text-cyan-200 lg:hidden"
+            className="h-7 cursor-pointer px-2 text-slate-300 hover:text-cyan-200 lg:hidden"
           >
             {mobileMenuOpen ? (
               <XIcon className="size-4" aria-hidden="true" />
@@ -274,7 +280,7 @@ export function PresentationHeader({
               onOpenOverview();
               setMobileMenuOpen(false);
             }}
-            className="h-7 border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
+            className="h-7 cursor-pointer border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
           >
             <LayoutGridIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
             <span>Ikhtisar 12 Slide</span>
@@ -285,7 +291,7 @@ export function PresentationHeader({
             variant="outline"
             size="sm"
             onClick={onToggleMotion}
-            className="h-7 border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
+            className="h-7 cursor-pointer border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
           >
             {motionPaused ? (
               <PlayIcon className="size-3.5 text-emerald-400" aria-hidden="true" />
@@ -303,7 +309,7 @@ export function PresentationHeader({
               onPrint();
               setMobileMenuOpen(false);
             }}
-            className="h-7 border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
+            className="h-7 cursor-pointer border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
           >
             <PrinterIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
             <span>Cetak PDF</span>
@@ -317,13 +323,18 @@ export function PresentationHeader({
               onOpenShortcuts();
               setMobileMenuOpen(false);
             }}
-            className="h-7 border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
+            className="h-7 cursor-pointer border-cyan-500/25 bg-[#060d19] text-[11px] text-slate-200"
           >
             <SlidersHorizontalIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
             <span>Pintasan</span>
           </Button>
 
-          <Button asChild variant="ghost" size="sm" className="h-7 text-[11px] text-slate-300">
+          <Button
+            asChild
+            variant="ghost"
+            size="sm"
+            className="h-7 cursor-pointer text-[11px] text-slate-300"
+          >
             <Link href="/" prefetch={false}>
               <ArrowLeftIcon className="size-3.5" aria-hidden="true" />
               <span>Beranda</span>

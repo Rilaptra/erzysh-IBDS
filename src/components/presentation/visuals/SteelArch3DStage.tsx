@@ -117,6 +117,7 @@ export function SteelArch3DStage({
   const [prefersReducedMotion, setPrefersReducedMotion] = useState(false);
   const [webglUnavailable, setWebglUnavailable] = useState(false);
   const [isDragging, setIsDragging] = useState(false);
+  const [hasDraggedOnce, setHasDraggedOnce] = useState(false);
 
   const effectivePaused = paused || localPaused || prefersReducedMotion;
   const pausedRef = useRef(effectivePaused);
@@ -611,6 +612,7 @@ export function SteelArch3DStage({
       pointerId: e.pointerId,
     };
     setIsDragging(true);
+    setHasDraggedOnce(true);
   };
 
   const handlePointerMove = (e: PointerEvent<HTMLDivElement>): void => {
@@ -674,19 +676,28 @@ export function SteelArch3DStage({
   return (
     <div
       className={cn(
-        "relative flex min-h-[340px] w-full flex-col overflow-hidden rounded-xl border border-cyan-500/25 bg-radial from-[#0a1b33]/90 via-[#060f1e]/95 to-[#040914] shadow-2xl shadow-black/50 sm:min-h-[410px]",
+        "relative flex min-h-[320px] w-full flex-col overflow-hidden rounded-xl border border-cyan-500/25 bg-radial from-[#0a1b33]/90 via-[#060f1e]/95 to-[#040914] shadow-2xl shadow-black/50 sm:min-h-[380px]",
         className,
       )}
     >
+      {/* Subtle Radial Cyan Backlight Glow behind the 3D Bridge */}
+      <div
+        aria-hidden="true"
+        className={cn(
+          "pointer-events-none absolute inset-0 bg-[radial-gradient(ellipse_62%_48%_at_50%_46%,rgba(34,211,238,0.18),rgba(16,185,129,0.06)_52%,transparent_78%)] transition-opacity duration-700",
+          effectivePaused ? "opacity-55" : "animate-pulse opacity-90",
+        )}
+      />
+
       {/* Top engineering HUD */}
       <div className="pointer-events-none absolute inset-x-3 top-3 z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-cyan-400/25 bg-[#050c18]/80 px-3 py-1 backdrop-blur-md">
+        <div className="pointer-events-auto inline-flex items-center gap-2 rounded-full border border-cyan-400/30 bg-[#050c18]/85 px-3 py-1 backdrop-blur-md">
           <span
             className={cn(
               "size-2 rounded-full",
               effectivePaused
                 ? "bg-slate-400"
-                : "bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.9)]",
+                : "animate-pulse bg-emerald-400 shadow-[0_0_8px_rgba(16,185,129,0.95)]",
             )}
           />
           <span className="font-mono text-[10px] font-bold tracking-wider text-cyan-200 uppercase">
@@ -694,23 +705,36 @@ export function SteelArch3DStage({
           </span>
         </div>
 
-        <button
-          type="button"
-          onClick={() => setLocalPaused((prev) => !prev)}
-          className="pointer-events-auto inline-flex items-center gap-1.5 rounded-full border border-cyan-400/30 bg-[#050c18]/85 px-3 py-1 font-mono text-[10px] font-semibold text-cyan-200 backdrop-blur-md transition-colors hover:border-cyan-300/60 hover:bg-cyan-500/15 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
-        >
-          {effectivePaused ? (
-            <>
-              <PlayIcon className="size-3 text-emerald-300" aria-hidden="true" />
-              <span>Putar 3D</span>
-            </>
-          ) : (
-            <>
-              <PauseIcon className="size-3 text-cyan-300" aria-hidden="true" />
-              <span>Jeda 3D</span>
-            </>
-          )}
-        </button>
+        <div className="pointer-events-auto flex items-center gap-1.5">
+          {/* Interactive Drag Micro-Cue Pill (fades gently after first drag) */}
+          <span
+            className={cn(
+              "pointer-events-none hidden items-center gap-1 rounded-full border border-cyan-400/35 bg-[#050c18]/85 px-2.5 py-1 font-mono text-[10px] font-semibold text-cyan-100 backdrop-blur-md transition-opacity duration-500 sm:inline-flex",
+              hasDraggedOnce ? "opacity-40" : "opacity-95",
+            )}
+          >
+            <span aria-hidden="true">🖱️</span>
+            <span>Seret untuk Putar 3D</span>
+          </span>
+
+          <button
+            type="button"
+            onClick={() => setLocalPaused((prev) => !prev)}
+            className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-cyan-400/30 bg-[#050c18]/85 px-3 py-1 font-mono text-[10px] font-semibold text-cyan-200 backdrop-blur-md transition-all hover:-translate-y-0.5 hover:border-cyan-300/70 hover:bg-cyan-500/15 hover:shadow-[0_0_16px_-4px_rgba(34,211,238,0.4)] focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]"
+          >
+            {effectivePaused ? (
+              <>
+                <PlayIcon className="size-3 text-emerald-300" aria-hidden="true" />
+                <span>Putar 3D</span>
+              </>
+            ) : (
+              <>
+                <PauseIcon className="size-3 text-cyan-300" aria-hidden="true" />
+                <span>Jeda 3D</span>
+              </>
+            )}
+          </button>
+        </div>
       </div>
 
       {/* Interactive Three.js Canvas (drag-to-orbit, scroll-free!) */}
@@ -723,7 +747,7 @@ export function SteelArch3DStage({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         className={cn(
-          "h-[340px] w-full touch-pan-y select-none sm:h-[410px]",
+          "relative z-1 h-[320px] w-full flex-1 touch-pan-y select-none sm:h-[380px]",
           isDragging ? "cursor-grabbing" : "cursor-grab",
         )}
       />
@@ -737,9 +761,9 @@ export function SteelArch3DStage({
         </div>
       ) : null}
 
-      {/* Minimal Bottom Glass Controls Pill Bar */}
+      {/* Tactile Bottom Glass Controls Pill Bar */}
       <div className="absolute inset-x-3 bottom-3 z-10 flex flex-wrap items-center justify-between gap-2">
-        <div className="flex flex-wrap items-center gap-1 rounded-full border border-cyan-500/25 bg-[#050c18]/85 p-1 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-1 rounded-full border border-cyan-500/25 bg-[#050c18]/88 p-1 backdrop-blur-md">
           <span className="inline-flex items-center gap-1 px-2 font-mono text-[9px] text-slate-400 uppercase">
             <CameraIcon className="size-3 text-cyan-400" aria-hidden="true" />
             Kamera
@@ -756,10 +780,10 @@ export function SteelArch3DStage({
               type="button"
               onClick={() => handleSelectPreset(key)}
               className={cn(
-                "rounded-full px-2.5 py-1 font-mono text-[10px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+                "cursor-pointer rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]",
                 cameraPreset === key
-                  ? "bg-cyan-400/20 text-cyan-100 ring-1 ring-cyan-400/50"
-                  : "text-slate-400 hover:text-slate-100",
+                  ? "bg-cyan-400/25 text-cyan-100 shadow-[0_0_14px_-3px_rgba(34,211,238,0.5)] ring-1 ring-cyan-400/70"
+                  : "text-slate-400 hover:bg-cyan-500/10 hover:text-cyan-100",
               )}
             >
               {label}
@@ -767,15 +791,15 @@ export function SteelArch3DStage({
           ))}
         </div>
 
-        <div className="flex flex-wrap items-center gap-1 rounded-full border border-cyan-500/25 bg-[#050c18]/85 p-1 backdrop-blur-md">
+        <div className="flex flex-wrap items-center gap-1 rounded-full border border-cyan-500/25 bg-[#050c18]/88 p-1 backdrop-blur-md">
           <button
             type="button"
             onClick={() => setDisplayMode("solid")}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+              "inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]",
               displayMode === "solid"
-                ? "bg-cyan-400/20 text-cyan-100 ring-1 ring-cyan-400/50"
-                : "text-slate-400 hover:text-slate-100",
+                ? "bg-cyan-400/25 text-cyan-100 shadow-[0_0_14px_-3px_rgba(34,211,238,0.5)] ring-1 ring-cyan-400/70"
+                : "text-slate-400 hover:bg-cyan-500/10 hover:text-cyan-100",
             )}
           >
             <BoxIcon className="size-3" aria-hidden="true" />
@@ -785,10 +809,10 @@ export function SteelArch3DStage({
             type="button"
             onClick={() => setDisplayMode("wireframe")}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+              "inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]",
               displayMode === "wireframe"
-                ? "bg-sky-400/20 text-sky-100 ring-1 ring-sky-400/50"
-                : "text-slate-400 hover:text-slate-100",
+                ? "bg-sky-400/25 text-sky-100 shadow-[0_0_14px_-3px_rgba(56,189,248,0.5)] ring-1 ring-sky-400/70"
+                : "text-slate-400 hover:bg-sky-500/10 hover:text-sky-100",
             )}
           >
             <Grid3x3Icon className="size-3" aria-hidden="true" />
@@ -798,21 +822,21 @@ export function SteelArch3DStage({
             type="button"
             onClick={() => setDisplayMode("heatmap")}
             className={cn(
-              "inline-flex items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-medium transition-colors focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+              "inline-flex cursor-pointer items-center gap-1 rounded-full px-2.5 py-1 font-mono text-[10px] font-semibold transition-all focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.97]",
               displayMode === "heatmap"
-                ? "bg-amber-400/20 text-amber-100 ring-1 ring-amber-400/50"
-                : "text-slate-400 hover:text-slate-100",
+                ? "bg-amber-400/25 text-amber-100 shadow-[0_0_14px_-3px_rgba(245,158,11,0.5)] ring-1 ring-amber-400/70"
+                : "text-slate-400 hover:bg-amber-500/10 hover:text-amber-100",
             )}
           >
             <FlameIcon className="size-3" aria-hidden="true" />
-            <span>Heatmap Lendutan</span>
+            <span>Heatmap</span>
           </button>
           <button
             type="button"
             onClick={handleResetView}
             title="Reset tampilan kamera"
             aria-label="Reset tampilan kamera 3D"
-            className="inline-flex items-center justify-center rounded-full p-1.5 text-slate-400 transition-colors hover:bg-slate-800 hover:text-cyan-200 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
+            className="inline-flex cursor-pointer items-center justify-center rounded-full p-1.5 text-slate-400 transition-all hover:bg-cyan-500/15 hover:text-cyan-200 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none active:scale-[0.95]"
           >
             <RotateCcwIcon className="size-3" aria-hidden="true" />
           </button>

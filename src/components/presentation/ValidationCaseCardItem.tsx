@@ -224,9 +224,9 @@ export function ValidationCaseCardItem({
           tabIndex={0}
           role="region"
           aria-labelledby={tableCaptionId}
-          className="erzysh-table-wrapper overflow-x-auto rounded-md border border-cyan-500/15 bg-[#050b16]/90"
+          className="overflow-x-auto rounded-md border border-cyan-500/15 bg-[#050b16]/90"
         >
-          <table className="erzysh-responsive-table w-full border-collapse text-left text-xs">
+          <table className="w-full min-w-[460px] border-collapse text-left text-xs">
             <caption id={tableCaptionId} className="sr-only">
               Perbandingan numerik studi kasus {card.code} — {card.title}
             </caption>

@@ -99,10 +99,45 @@ function writeLocalStorageFallback(): void {
   }
 }
 
+export function mapEvidenceErrorToFriendlyMessage(err: unknown): string {
+  const name = err instanceof Error ? err.name : "";
+  const message = err instanceof Error ? err.message : "";
+  const combined = `${name} ${message}`.toLowerCase();
+
+  if (
+    combined.includes("quota") ||
+    combined.includes("storage") ||
+    combined.includes("penuh") ||
+    combined.includes("disk")
+  ) {
+    return "Penyimpanan browser penuh — ekspor cadangan atau hapus sebagian gambar lama.";
+  }
+
+  if (combined.includes("json") || combined.includes("syntax") || combined.includes("pars")) {
+    return "File tidak cocok. Pilih file cadangan (.json) dari IBDS.";
+  }
+
+  if (
+    combined.includes("canvas") ||
+    combined.includes("bitmap") ||
+    combined.includes("image") ||
+    combined.includes("gambar") ||
+    combined.includes("format")
+  ) {
+    return "Gambar tidak dapat diproses. Pastikan file berformat PNG, JPG, atau WebP yang valid.";
+  }
+
+  if (combined.includes("indexeddb") || combined.includes("database") || combined.includes("idb")) {
+    return "Penyimpanan browser sedang terbatas — ekspor cadangan JSON agar gambar tetap aman.";
+  }
+
+  return "Tidak dapat memproses gambar saat ini. Silakan coba lagi atau pilih file lain.";
+}
+
 function openEvidenceDatabase(): Promise<IDBDatabase> {
   return new Promise((resolve, reject) => {
     if (!isEvidenceIdbSupported()) {
-      reject(new Error("IndexedDB tidak tersedia pada lingkungan ini."));
+      reject(new Error("Penyimpanan gambar browser sedang tidak tersedia."));
       return;
     }
 
@@ -115,7 +150,10 @@ function openEvidenceDatabase(): Promise<IDBDatabase> {
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () =>
-      reject(request.error ?? new Error("Gagal membuka IndexedDB Evidence Studio."));
+      reject(
+        request.error ??
+          new Error("Penyimpanan browser tidak dapat dibuka. Coba muat ulang halaman."),
+      );
   });
 }
 
@@ -138,7 +176,7 @@ export async function listEvidenceItems(): Promise<IndependentEvidenceItem[]> {
       };
       request.onerror = () => {
         db.close();
-        reject(request.error ?? new Error("Gagal membaca daftar bukti dari IndexedDB."));
+        reject(request.error ?? new Error("Gagal memuat daftar gambar dari penyimpanan browser."));
       };
     });
   } catch {
@@ -174,7 +212,7 @@ export async function saveEvidenceItem(
       };
       tx.onerror = () => {
         db.close();
-        reject(tx.error ?? new Error("Gagal menyimpan bukti ke IndexedDB."));
+        reject(tx.error ?? new Error("Gagal menyimpan gambar ke penyimpanan browser."));
       };
     });
     return normalized;
@@ -205,7 +243,7 @@ export async function deleteEvidenceItem(id: string): Promise<void> {
       };
       tx.onerror = () => {
         db.close();
-        reject(tx.error ?? new Error("Gagal menghapus bukti dari IndexedDB."));
+        reject(tx.error ?? new Error("Gagal menghapus gambar dari penyimpanan browser."));
       };
     });
   } catch {
@@ -239,7 +277,7 @@ export async function clearUserEvidenceItems(): Promise<void> {
       };
       tx.onerror = () => {
         db.close();
-        reject(tx.error ?? new Error("Gagal mengosongkan IndexedDB Evidence Studio."));
+        reject(tx.error ?? new Error("Gagal membersihkan daftar gambar dari penyimpanan browser."));
       };
     });
   } catch {
@@ -274,7 +312,7 @@ export function parseEvidenceBundleFromJson(rawJson: string): {
     if (!Array.isArray(candidateList)) {
       return {
         items: [],
-        error: "Format JSON harus berupa array bukti atau objek dengan properti 'items'.",
+        error: "File tidak cocok. Pilih file cadangan (.json) dari IBDS.",
       };
     }
 
@@ -286,7 +324,7 @@ export function parseEvidenceBundleFromJson(rawJson: string): {
     if (validItems.length === 0) {
       return {
         items: [],
-        error: "Tidak ditemukan entri screenshot bukti yang valid di dalam JSON.",
+        error: "File cadangan tidak berisi gambar bukti yang lengkap.",
       };
     }
 
@@ -294,7 +332,7 @@ export function parseEvidenceBundleFromJson(rawJson: string): {
   } catch {
     return {
       items: [],
-      error: "Berkas JSON bukti tidak valid atau gagal diparsing.",
+      error: "File tidak cocok. Pilih file cadangan (.json) dari IBDS.",
     };
   }
 }
@@ -365,7 +403,7 @@ export async function compressImageFileToDataUrl(
   quality = 0.85,
 ): Promise<CompressedImageResult> {
   if (typeof window === "undefined" || typeof document === "undefined") {
-    throw new Error("Kompresi gambar hanya tersedia di lingkungan browser.");
+    throw new Error("Pengolahan gambar hanya tersedia langsung di browser.");
   }
 
   if (typeof createImageBitmap === "function") {
@@ -378,7 +416,7 @@ export async function compressImageFileToDataUrl(
         canvas.height = dims.height;
         const ctx = canvas.getContext("2d");
         if (!ctx) {
-          throw new Error("Canvas 2D context tidak tersedia.");
+          throw new Error("Gambar tidak dapat diproses di peramban ini.");
         }
         ctx.drawImage(bitmap, 0, 0, dims.width, dims.height);
         const encoded = encodeCanvasToDataUrl(canvas, quality);
@@ -399,16 +437,18 @@ export async function compressImageFileToDataUrl(
 
   return new Promise<CompressedImageResult>((resolve, reject) => {
     const reader = new FileReader();
-    reader.onerror = () => reject(new Error("Gagal membaca berkas gambar."));
+    reader.onerror = () =>
+      reject(new Error("Gambar tidak dapat dibaca. Coba pilih file PNG, JPG, atau WebP lain."));
     reader.onload = () => {
       const rawUrl = typeof reader.result === "string" ? reader.result : "";
       if (!rawUrl) {
-        reject(new Error("Data gambar kosong."));
+        reject(new Error("File gambar kosong. Silakan pilih file gambar lain."));
         return;
       }
 
       const img = new Image();
-      img.onerror = () => reject(new Error("Format gambar tidak dapat dimuat."));
+      img.onerror = () =>
+        reject(new Error("Format gambar tidak didukung. Gunakan PNG, JPG, atau WebP."));
       img.onload = () => {
         const dims = computeTargetDimensions(img.width, img.height, maxDim);
         const canvas = document.createElement("canvas");

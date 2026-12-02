@@ -5,4 +5,4 @@
 
 export const APP_VERSION = "0.6.22";
 export const WASM_VERSION = "0.5.0";
-export const BUILD_DATE = "2026-12-02T00:12:10.927Z";
+export const BUILD_DATE = "2026-12-02T13:49:45.182Z";

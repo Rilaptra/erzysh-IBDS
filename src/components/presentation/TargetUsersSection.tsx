@@ -22,6 +22,7 @@ import type { PersonaItem } from "@/types/presentation-types";
 export interface TargetUsersSectionProps {
   readonly onNavigateToSlide?: (slideNumber: number) => void;
   readonly onStartDeckMode?: (slideNumber?: number) => void;
+  readonly compact?: boolean;
   readonly className?: string;
 }
 
@@ -31,6 +32,14 @@ const PERSONA_ICONS: Readonly<Record<string, ComponentType<{ className?: string 
   engineer: HardHatIcon,
   drafter: PenToolIcon,
   developer: TerminalIcon,
+};
+
+const COMPACT_PERSONA_SHORT_NAMES: Readonly<Record<string, string>> = {
+  student: "Mahasiswa",
+  lecturer: "Dosen",
+  engineer: "Engineer",
+  drafter: "BIM Drafter",
+  developer: "Tim Lomba / Dev",
 };
 
 function renderPersonaAction(
@@ -44,9 +53,9 @@ function renderPersonaAction(
         type="button"
         size="sm"
         onClick={() => onNavigateToSlide(11)}
-        className="shrink-0 bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 text-xs font-bold text-slate-950 hover:brightness-110"
+        className="shrink-0 cursor-pointer bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 text-xs font-bold text-slate-950 hover:brightness-110"
       >
-        <span>Lihat Pratinjau GitHub (Slide 11)</span>
+        <span>Lihat GitHub (Slide 11)</span>
         <ArrowRightIcon className="size-3.5" aria-hidden="true" />
       </Button>
     );
@@ -58,7 +67,7 @@ function renderPersonaAction(
         type="button"
         size="sm"
         onClick={() => onStartDeckMode(1)}
-        className="shrink-0 bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 text-xs font-bold text-slate-950 hover:brightness-110"
+        className="shrink-0 cursor-pointer bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 text-xs font-bold text-slate-950 hover:brightness-110"
       >
         <span>{persona.ctaLabel}</span>
         <ArrowRightIcon className="size-3.5" aria-hidden="true" />
@@ -71,7 +80,7 @@ function renderPersonaAction(
       <Button
         asChild
         size="sm"
-        className="shrink-0 bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 text-xs font-bold text-slate-950 hover:brightness-110"
+        className="shrink-0 cursor-pointer bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 text-xs font-bold text-slate-950 hover:brightness-110"
       >
         <a href={persona.ctaHref} target="_blank" rel="noopener noreferrer">
           <span>{persona.ctaLabel}</span>
@@ -85,7 +94,7 @@ function renderPersonaAction(
     <Button
       asChild
       size="sm"
-      className="shrink-0 bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 text-xs font-bold text-slate-950 hover:brightness-110"
+      className="shrink-0 cursor-pointer bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 text-xs font-bold text-slate-950 hover:brightness-110"
     >
       <Link href={persona.ctaHref} prefetch={false}>
         <span>{persona.ctaLabel}</span>
@@ -98,11 +107,56 @@ function renderPersonaAction(
 export function TargetUsersSection({
   onNavigateToSlide,
   onStartDeckMode,
+  compact = false,
   className,
 }: TargetUsersSectionProps): ReactElement {
   const [selectedId, setSelectedId] = useState<string>(TARGET_PERSONAS[0]?.id ?? "student");
   const activePersona =
     TARGET_PERSONAS.find((persona) => persona.id === selectedId) ?? TARGET_PERSONAS[0];
+
+  if (compact) {
+    return (
+      <div className={cn("space-y-2", className)}>
+        <div
+          className="flex flex-wrap items-center gap-1.5"
+          role="group"
+          aria-label="5 Target Pengguna IBDS"
+        >
+          {TARGET_PERSONAS.map((persona) => {
+            const Icon = PERSONA_ICONS[persona.id] ?? GraduationCapIcon;
+            const isSelected = persona.id === activePersona?.id;
+            const shortName = COMPACT_PERSONA_SHORT_NAMES[persona.id] ?? persona.role;
+            return (
+              <button
+                key={persona.id}
+                type="button"
+                onClick={() => setSelectedId(persona.id)}
+                aria-pressed={isSelected}
+                className={cn(
+                  "erzysh-interactive-card inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-[11px] font-semibold focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+                  isSelected
+                    ? "border-cyan-400/75 bg-cyan-500/18 text-white"
+                    : "border-cyan-500/20 bg-[#060d19]/85 text-slate-300",
+                )}
+              >
+                <Icon className="size-3 text-cyan-300" aria-hidden="true" />
+                <span>{shortName}</span>
+              </button>
+            );
+          })}
+        </div>
+
+        {activePersona ? (
+          <div className="rounded-lg border border-cyan-500/18 bg-[#050b16]/90 px-3 py-2">
+            <p className="line-clamp-2 text-[11px] leading-snug text-slate-200">
+              <strong className="text-emerald-300">{activePersona.role}:</strong>{" "}
+              {activePersona.workflow}
+            </p>
+          </div>
+        ) : null}
+      </div>
+    );
+  }
 
   return (
     <div className={cn("space-y-4", className)}>
@@ -119,8 +173,8 @@ export function TargetUsersSection({
               aria-pressed={isSelected}
               className={cn(
                 glassPanelClass,
-                "group flex flex-col justify-between p-3.5 text-left transition-all duration-200 hover:-translate-y-0.5 hover:border-cyan-400/45 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
-                isSelected ? "border-cyan-400/65 bg-cyan-500/12 ring-1 ring-cyan-400/30" : "",
+                "erzysh-interactive-card group flex flex-col justify-between p-3.5 text-left focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+                isSelected ? "border-cyan-400/70 bg-cyan-500/14 ring-1 ring-cyan-400/30" : "",
               )}
             >
               <div>
