@@ -1,8 +1,9 @@
 //! Internal force diagram evaluator (SFD, NFD, BMD, TFD) across M = 256 discrete span stations.
 
 use crate::supports::{
-    evaluate_simple_span_moment_m0, evaluate_simple_span_shear_v0, AppliedMomentItem,
-    DistributedLoadItem, MechanicsError, PointLoadItem, SupportReactionsResult, STATION_COUNT,
+    evaluate_simple_span_moment_m0, evaluate_simple_span_shear_v0, macaulay_ramp,
+    AppliedMomentItem, DistributedLoadItem, MechanicsError, PointLoadItem, SupportReactionsResult,
+    STATION_COUNT,
 };
 
 /// Summary of extreme internal forces along the beam span `[0, L]`.
@@ -20,6 +21,8 @@ pub struct DiagramExtremaSummary {
     pub max_moment_station_m: f64,
     /// Maximum absolute axial force |N|_max in kN.
     pub max_normal_abs_kn: f64,
+    /// Signed governing axial force N_gov in kN (+ tension, - compression; favors compression on equal magnitude tie).
+    pub governing_normal_kn: f64,
     /// Maximum absolute torsional moment |T|_max in kNm.
     pub max_torsion_abs_knm: f64,
 }
@@ -71,6 +74,66 @@ pub fn evaluate_superimposed_shear_at(
     v0 + (reactions.mb_moment_knm - reactions.ma_moment_knm) / span_m
 }
 
+/// Evaluates internal axial normal force `N(s)` in kN (+ tension, - compression) at coordinate `s` (in meters).
+///
+/// Follows the Macaulay equilibrium cut from left support A (`s = 0`):
+/// `N(s) = N_const - R_Ax,loads - sum(P_parallel,i <s - a_i>^0) - sum(q_parallel,j (<s - s1_j>^1 - <s - s2_j>^1))`
+#[inline]
+pub fn evaluate_internal_normal_at(
+    s: f64,
+    span_m: f64,
+    reactions: &SupportReactionsResult,
+    point_loads: &[PointLoadItem],
+    distributed_loads: &[DistributedLoadItem],
+    axial_force_kn: f64,
+) -> f64 {
+    let mut n = axial_force_kn - reactions.ra_axial_loads_kn;
+
+    for pl in point_loads {
+        let a = pl.position_m;
+        let is_active = if a >= span_m - 1e-9 { s > a } else { s >= a };
+        if is_active {
+            n -= pl.axial_kn;
+        }
+    }
+
+    for dl in distributed_loads {
+        n -= dl.axial_kn_per_m * (macaulay_ramp(s, dl.start_m) - macaulay_ramp(s, dl.end_m));
+    }
+
+    n
+}
+
+/// Evaluates internal torsional moment `T(s)` in kNm about `+x` at coordinate `s` (in meters).
+///
+/// Follows the Saint-Venant equilibrium cut from left support A (`s = 0`):
+/// `T(s) = T_const - T_RA - sum(T_ext,i <s - a_i>^0) - sum(t_ext,j (<s - s1_j>^1 - <s - s2_j>^1))`
+#[inline]
+pub fn evaluate_internal_torsion_at(
+    s: f64,
+    span_m: f64,
+    reactions: &SupportReactionsResult,
+    point_loads: &[PointLoadItem],
+    distributed_loads: &[DistributedLoadItem],
+    torsion_knm: f64,
+) -> f64 {
+    let mut t = torsion_knm - reactions.ra_torsion_knm;
+
+    for pl in point_loads {
+        let a = pl.position_m;
+        let is_active = if a >= span_m - 1e-9 { s > a } else { s >= a };
+        if is_active {
+            t -= pl.torsion_knm;
+        }
+    }
+
+    for dl in distributed_loads {
+        t -= dl.torsion_knm_per_m * (macaulay_ramp(s, dl.start_m) - macaulay_ramp(s, dl.end_m));
+    }
+
+    t
+}
+
 /// Populates the 256-node internal force arrays (`stations_m`, `shear_v_kn`, `normal_n_kn`,
 /// `moment_major_knm`, `moment_minor_knm`, `torsion_t_knm`) in place without heap allocations.
 ///
@@ -119,6 +182,26 @@ pub fn compute_internal_force_diagrams_in_place(
     let mut max_negative_moment_knm = 0.0_f64;
     let mut max_moment_abs_knm = 0.0_f64;
     let mut max_moment_station_m = 0.0_f64;
+    let mut max_normal_abs_kn = 0.0_f64;
+    let mut governing_normal_kn = 0.0_f64;
+    let mut max_torsion_abs_knm = 0.0_f64;
+
+    let mut update_normal_extrema = |n_val: f64| {
+        let n_abs = n_val.abs();
+        if n_abs > max_normal_abs_kn + 1e-12
+            || ((n_abs - max_normal_abs_kn).abs() <= 1e-12 && n_val < governing_normal_kn)
+        {
+            max_normal_abs_kn = n_abs;
+            governing_normal_kn = n_val;
+        }
+    };
+
+    let mut update_torsion_extrema = |t_val: f64| {
+        let t_abs = t_val.abs();
+        if t_abs > max_torsion_abs_knm {
+            max_torsion_abs_knm = t_abs;
+        }
+    };
 
     for m in 0..STATION_COUNT {
         let s = if m == STATION_COUNT - 1 {
@@ -127,6 +210,14 @@ pub fn compute_internal_force_diagrams_in_place(
             (m as f64) * ds
         };
         let v = evaluate_superimposed_shear_at(s, span_m, reactions, point_loads, distributed_loads);
+        let n = evaluate_internal_normal_at(
+            s,
+            span_m,
+            reactions,
+            point_loads,
+            distributed_loads,
+            axial_force_kn,
+        );
         let mom = evaluate_superimposed_moment_at(
             s,
             span_m,
@@ -135,13 +226,21 @@ pub fn compute_internal_force_diagrams_in_place(
             distributed_loads,
             applied_moments,
         );
+        let tor = evaluate_internal_torsion_at(
+            s,
+            span_m,
+            reactions,
+            point_loads,
+            distributed_loads,
+            torsion_knm,
+        );
 
         stations_m[m] = s;
         shear_v_kn[m] = v;
-        normal_n_kn[m] = axial_force_kn;
+        normal_n_kn[m] = n;
         moment_major_knm[m] = mom;
         moment_minor_knm[m] = minor_moment_knm;
-        torsion_t_knm[m] = torsion_knm;
+        torsion_t_knm[m] = tor;
 
         let v_abs = v.abs();
         if v_abs > max_shear_abs_kn {
@@ -158,10 +257,13 @@ pub fn compute_internal_force_diagrams_in_place(
             max_moment_abs_knm = mom_abs;
             max_moment_station_m = s;
         }
+        update_normal_extrema(n);
+        update_torsion_extrema(tor);
     }
 
     // Also inspect exact concentrated load positions and zero-shear crossings between stations
-    // so peak bending moments (e.g. P*L/4 at s = L/2) are captured with zero grid-sampling loss.
+    // so peak bending moments (e.g. P*L/4 at s = L/2), axial steps, and torsional steps are
+    // captured with zero grid-sampling loss.
     let mut inspect_station = |s_cand: f64| {
         let s_clamped = s_cand.clamp(0.0, span_m);
         let mom = evaluate_superimposed_moment_at(
@@ -183,11 +285,42 @@ pub fn compute_internal_force_diagrams_in_place(
             max_moment_abs_knm = mom_abs;
             max_moment_station_m = s_clamped;
         }
+        let n = evaluate_internal_normal_at(
+            s_clamped,
+            span_m,
+            reactions,
+            point_loads,
+            distributed_loads,
+            axial_force_kn,
+        );
+        let tor = evaluate_internal_torsion_at(
+            s_clamped,
+            span_m,
+            reactions,
+            point_loads,
+            distributed_loads,
+            torsion_knm,
+        );
+        update_normal_extrema(n);
+        update_torsion_extrema(tor);
     };
 
+    let eps = 1e-9;
+    inspect_station(0.0);
     inspect_station(0.5 * span_m);
+    inspect_station(span_m);
     for pl in point_loads {
+        if pl.position_m > eps {
+            inspect_station(pl.position_m - eps);
+        }
         inspect_station(pl.position_m);
+        if pl.position_m < span_m - eps {
+            inspect_station(pl.position_m + eps);
+        }
+    }
+    for dl in distributed_loads {
+        inspect_station(dl.start_m);
+        inspect_station(dl.end_m);
     }
     for m in 1..STATION_COUNT {
         let v_prev = shear_v_kn[m - 1];
@@ -207,7 +340,8 @@ pub fn compute_internal_force_diagrams_in_place(
         max_negative_moment_knm,
         max_moment_abs_knm,
         max_moment_station_m,
-        max_normal_abs_kn: axial_force_kn.abs(),
-        max_torsion_abs_knm: torsion_knm.abs(),
+        max_normal_abs_kn,
+        governing_normal_kn,
+        max_torsion_abs_knm,
     })
 }

@@ -176,20 +176,28 @@ impl SupportOrientation {
     }
 }
 
-/// Concentrated vertical point load acting downward at `position_m`.
+/// Concentrated 3D point load acting at `position_m` (decomposed into perpendicular, axial, and torsional components).
 #[derive(Debug, Clone, Copy)]
 pub struct PointLoadItem {
-    /// Downward force magnitude in kN.
+    /// Downward perpendicular force magnitude `P_perp` in kN.
     pub magnitude_kn: f64,
+    /// Axial force component `P_parallel` along `+x` (end A -> end B) in kN.
+    pub axial_kn: f64,
+    /// Concentrated external torsional moment `T_ext` about `+x` in kNm.
+    pub torsion_knm: f64,
     /// Distance from left end (s=0) in meters.
     pub position_m: f64,
 }
 
-/// Uniformly distributed vertical load acting downward on `[start_m, end_m]`.
+/// Uniformly distributed 3D load acting on `[start_m, end_m]`.
 #[derive(Debug, Clone, Copy)]
 pub struct DistributedLoadItem {
-    /// Downward load intensity in kN/m.
+    /// Downward perpendicular load intensity `q_perp` in kN/m.
     pub magnitude_kn_per_m: f64,
+    /// Axial distributed load intensity `q_parallel` along `+x` in kN/m.
+    pub axial_kn_per_m: f64,
+    /// Distributed external torsional moment intensity `t_ext` about `+x` in kNm/m.
+    pub torsion_knm_per_m: f64,
     /// Segment start coordinate in meters.
     pub start_m: f64,
     /// Segment end coordinate in meters.
@@ -216,10 +224,16 @@ pub struct SupportReactionsResult {
     pub ma_moment_knm: f64,
     /// Internal bending moment at right support B (s=L) in kNm (sagging +, hogging -).
     pub mb_moment_knm: f64,
-    /// Axial reaction along beam axis at left support A (s=0) in kN.
+    /// Total axial reaction along beam axis at left support A (s=0) in kN.
     pub ra_axial_kn: f64,
-    /// Axial reaction along beam axis at right support B (s=L) in kN.
+    /// Total axial reaction along beam axis at right support B (s=L) in kN.
     pub rb_axial_kn: f64,
+    /// Axial reaction at left support A (s=0) induced strictly by external inclined loads in kN.
+    pub ra_axial_loads_kn: f64,
+    /// Torsional reaction about `+x` at left support A (s=0) in kNm.
+    pub ra_torsion_knm: f64,
+    /// Torsional reaction about `+x` at right support B (s=L) in kNm.
+    pub rb_torsion_knm: f64,
     /// Total downward external vertical force sum in kN.
     pub total_downward_load_kn: f64,
     /// Simple-span reference reaction at A (s=0) in kN.
@@ -361,12 +375,28 @@ pub fn solve_support_reactions(
     let mut total_downward_kn = 0.0;
     let mut moment_about_b_knm = 0.0;
     let mut moment_about_a_knm = 0.0;
+    let mut total_axial_loads_kn = 0.0;
+    let mut axial_ra_compat_kn = 0.0;
+    let mut total_torsion_loads_knm = 0.0;
+    let mut torsion_ra_compat_knm = 0.0;
 
     for pl in point_loads {
         if !pl.magnitude_kn.is_finite() {
             return Err(MechanicsError::InvalidLoadParameter(
                 "point_load.magnitude_kn",
                 pl.magnitude_kn,
+            ));
+        }
+        if !pl.axial_kn.is_finite() {
+            return Err(MechanicsError::InvalidLoadParameter(
+                "point_load.axial_kn",
+                pl.axial_kn,
+            ));
+        }
+        if !pl.torsion_knm.is_finite() {
+            return Err(MechanicsError::InvalidLoadParameter(
+                "point_load.torsion_knm",
+                pl.torsion_knm,
             ));
         }
         if !pl.position_m.is_finite() || pl.position_m < -eps || pl.position_m > span_m + eps {
@@ -376,9 +406,16 @@ pub fn solve_support_reactions(
             ));
         }
         let a = pl.position_m.clamp(0.0, span_m);
+        let b_ratio = (span_m - a) / span_m;
         total_downward_kn += pl.magnitude_kn;
         moment_about_b_knm += pl.magnitude_kn * (span_m - a);
         moment_about_a_knm += pl.magnitude_kn * a;
+
+        total_axial_loads_kn += pl.axial_kn;
+        axial_ra_compat_kn -= pl.axial_kn * b_ratio;
+
+        total_torsion_loads_knm += pl.torsion_knm;
+        torsion_ra_compat_knm -= pl.torsion_knm * b_ratio;
     }
 
     for dl in distributed_loads {
@@ -386,6 +423,18 @@ pub fn solve_support_reactions(
             return Err(MechanicsError::InvalidLoadParameter(
                 "distributed_load.magnitude_kn_per_m",
                 dl.magnitude_kn_per_m,
+            ));
+        }
+        if !dl.axial_kn_per_m.is_finite() {
+            return Err(MechanicsError::InvalidLoadParameter(
+                "distributed_load.axial_kn_per_m",
+                dl.axial_kn_per_m,
+            ));
+        }
+        if !dl.torsion_knm_per_m.is_finite() {
+            return Err(MechanicsError::InvalidLoadParameter(
+                "distributed_load.torsion_knm_per_m",
+                dl.torsion_knm_per_m,
             ));
         }
         if !dl.start_m.is_finite()
@@ -403,10 +452,20 @@ pub fn solve_support_reactions(
         let s2 = dl.end_m.clamp(0.0, span_m);
         let length = s2 - s1;
         let centroid = 0.5 * (s1 + s2);
+        let b_ratio = (span_m - centroid) / span_m;
+
         let resultant = dl.magnitude_kn_per_m * length;
         total_downward_kn += resultant;
         moment_about_b_knm += resultant * (span_m - centroid);
         moment_about_a_knm += resultant * centroid;
+
+        let axial_resultant = dl.axial_kn_per_m * length;
+        total_axial_loads_kn += axial_resultant;
+        axial_ra_compat_kn -= axial_resultant * b_ratio;
+
+        let torsion_resultant = dl.torsion_knm_per_m * length;
+        total_torsion_loads_knm += torsion_resultant;
+        torsion_ra_compat_knm -= torsion_resultant * b_ratio;
     }
 
     let mut sum_applied_moments_knm = 0.0;
@@ -481,7 +540,7 @@ pub fn solve_support_reactions(
     };
 
     // Axial reaction distribution based on horizontal translational restraint ux
-    let (ra_axial_kn, rb_axial_kn) = match orientation {
+    let (ra_axial_scalar_kn, rb_axial_scalar_kn) = match orientation {
         SupportOrientation::CantileverLeft
         | SupportOrientation::PinnedRoller
         | SupportOrientation::FixedRoller => (-axial_force_kn, 0.0),
@@ -493,6 +552,42 @@ pub fn solve_support_reactions(
         | SupportOrientation::PinnedFixed => (-0.5 * axial_force_kn, -0.5 * axial_force_kn),
     };
 
+    let (ra_axial_loads_kn, rb_axial_loads_kn) = match orientation {
+        SupportOrientation::CantileverLeft
+        | SupportOrientation::PinnedRoller
+        | SupportOrientation::FixedRoller => (-total_axial_loads_kn, 0.0),
+        SupportOrientation::CantileverRight
+        | SupportOrientation::RollerPinned
+        | SupportOrientation::RollerFixed => (0.0, -total_axial_loads_kn),
+        SupportOrientation::FixedFixed
+        | SupportOrientation::FixedPinned
+        | SupportOrientation::PinnedFixed => (
+            axial_ra_compat_kn,
+            -total_axial_loads_kn - axial_ra_compat_kn,
+        ),
+    };
+
+    let ra_axial_kn = ra_axial_scalar_kn + ra_axial_loads_kn;
+    let rb_axial_kn = rb_axial_scalar_kn + rb_axial_loads_kn;
+
+    // Torsional reaction distribution (Saint-Venant prismatic GJ = const):
+    // Cantilevers react all twist at the single fixed root; all two-support beams enforce
+    // torsional fork restraint phi(0) = phi(L) = 0 with compatibility integral int_0^L T(s) ds = 0.
+    let (ra_torsion_knm, rb_torsion_knm) = match orientation {
+        SupportOrientation::CantileverLeft => (-total_torsion_loads_knm, 0.0),
+        SupportOrientation::CantileverRight => (0.0, -total_torsion_loads_knm),
+        SupportOrientation::PinnedRoller
+        | SupportOrientation::RollerPinned
+        | SupportOrientation::FixedFixed
+        | SupportOrientation::FixedRoller
+        | SupportOrientation::RollerFixed
+        | SupportOrientation::FixedPinned
+        | SupportOrientation::PinnedFixed => (
+            torsion_ra_compat_knm,
+            -total_torsion_loads_knm - torsion_ra_compat_knm,
+        ),
+    };
+
     Ok(SupportReactionsResult {
         ra_vertical_kn,
         rb_vertical_kn,
@@ -500,6 +595,9 @@ pub fn solve_support_reactions(
         mb_moment_knm,
         ra_axial_kn,
         rb_axial_kn,
+        ra_axial_loads_kn,
+        ra_torsion_knm,
+        rb_torsion_knm,
         total_downward_load_kn: total_downward_kn,
         ra0_simple_kn,
         rb0_simple_kn,

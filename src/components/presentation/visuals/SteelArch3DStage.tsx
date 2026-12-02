@@ -13,6 +13,7 @@ import type { PointerEvent, ReactElement } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 import * as THREE from "three";
 
+import { SteelArchBlueprintFallbackSvg } from "@/components/presentation/visuals/SteelArchBlueprintFallbackSvg";
 import { cn } from "@/lib/utils";
 
 export interface SteelArch3DStageProps {
@@ -723,18 +724,15 @@ export function SteelArch3DStage({
             L = 100 m · f = 20 m
           </span>
         </div>
-        <div className="my-3 overflow-hidden rounded-lg border border-cyan-500/20 bg-[#030712]">
-          <img
-            src="/presentation/validation/civec/padmadhara-3d-isometric.png"
-            alt="Render 3D Isometrik Jembatan Pelengkung Baja Bentang 100 Meter"
-            width={1040}
-            height={584}
-            className="h-auto w-full object-cover"
+        <div className="my-3 aspect-video overflow-hidden rounded-lg border border-cyan-500/20 bg-[#040a16]">
+          <SteelArchBlueprintFallbackSvg
+            ariaLabel="Skema Blueprint Jembatan Pelengkung Baja Bentang 100 Meter"
+            className="h-full w-full"
           />
         </div>
         <p className="text-[11px] text-slate-400">
-          WebGL tidak aktif di peramban ini — menampilkan render isometrik terverifikasi Model 4 (δ
-          = 7,028 cm &lt; L/800 = 12,5 cm).
+          WebGL tidak aktif di peramban ini — menampilkan skema blueprint parabolik Model 4 (δ =
+          7,028 cm &lt; L/800 = 12,5 cm).
         </p>
       </div>
     );

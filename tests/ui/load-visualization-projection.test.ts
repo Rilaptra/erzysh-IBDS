@@ -222,4 +222,82 @@ describe("LoadVisualization2DOverlay 3D projection & collision avoidance", () =>
     expect(overlap).toBe(false);
     expect(p2!.labelPos.y).toBeLessThan(p1!.labelPos.y);
   });
+
+  it("tilts point and distributed load arrows along -cos(alpha)*worldUp + sin(alpha)*spanDir for alpha = ±30°", () => {
+    const snapshot = buildSnapshot({ coordinateMode: "Z-Up", preset: "FRONT_2D" });
+    const projector = createBeamLoadProjector(snapshot, snapshot.endAScreen, snapshot.endBScreen)!;
+
+    const posPoint: PointLoad = {
+      ...makePointLoad("P1", 2, 50),
+      angleDeg: 30,
+    };
+    const negPoint: PointLoad = {
+      ...makePointLoad("P2", 4, 50),
+      angleDeg: -30,
+    };
+    const tiltedDist: DistributedLoad = {
+      ...makeDistributedLoad("Q1", 0, 6, 12),
+      angleDeg: 30,
+    };
+
+    const layout = computeLoadLayout(6, [posPoint, negPoint], [tiltedDist], projector);
+    const p1 = layout.point[0]!;
+    const p2 = layout.point[1]!;
+    const q1 = layout.distributed[0]!;
+
+    // In FRONT_2D: +30° points downward + right (sin 30° = +0.5, cos 30° = 0.866)
+    expect(p1.dirX).toBeCloseTo(0.5, 2);
+    expect(p1.dirY).toBeCloseTo(Math.cos(Math.PI / 6), 2);
+    expect(p1.labelText).toContain("+30°");
+
+    // -30° points downward + left (sin -30° = -0.5, cos -30° = 0.866)
+    expect(p2.dirX).toBeCloseTo(-0.5, 2);
+    expect(p2.dirY).toBeCloseTo(Math.cos(Math.PI / 6), 2);
+    expect(p2.labelText).toContain("-30°");
+
+    // Every distributed load arrow shares the exact +30° inclination
+    for (const arrow of q1.arrows) {
+      expect(arrow.dirX).toBeCloseTo(0.5, 2);
+      expect(arrow.dirY).toBeCloseTo(Math.cos(Math.PI / 6), 2);
+    }
+    expect(q1.labelText).toContain("+30°");
+  });
+
+  it("shifts eccentric load contact laterally in 3D isometric view and emits lever-arm cues with badge suffix", () => {
+    const snapshot = buildSnapshot({ coordinateMode: "Z-Up", preset: "ISOMETRIC_3D" });
+    const projector = createBeamLoadProjector(snapshot, snapshot.endAScreen, snapshot.endBScreen)!;
+
+    const centered = computeLoadLayout(6, [makePointLoad("P1", 3, 40)], [], projector).point[0]!;
+    const eccPos = computeLoadLayout(
+      6,
+      [{ ...makePointLoad("P1", 3, 40), eccentricityMm: 150 }],
+      [],
+      projector,
+    ).point[0]!;
+    const eccNeg = computeLoadLayout(
+      6,
+      [{ ...makePointLoad("P1", 3, 40), eccentricityMm: -150 }],
+      [],
+      projector,
+    ).point[0]!;
+
+    expect(centered.eccentricityCue).toBeNull();
+    expect(eccPos.eccentricityCue).not.toBeNull();
+    expect(eccNeg.eccentricityCue).not.toBeNull();
+
+    // Positive and negative eccentricities shift the contact point to opposite sides of the centerline
+    const shiftPosX = eccPos.end.x - centered.end.x;
+    const shiftPosY = eccPos.end.y - centered.end.y;
+    const shiftNegX = eccNeg.end.x - centered.end.x;
+    const shiftNegY = eccNeg.end.y - centered.end.y;
+    expect(Math.hypot(shiftPosX, shiftPosY)).toBeGreaterThan(4);
+    expect(Math.hypot(shiftNegX, shiftNegY)).toBeGreaterThan(4);
+    // Opposite directions -> negative dot product
+    expect(shiftPosX * shiftNegX + shiftPosY * shiftNegY).toBeLessThan(0);
+
+    // Badge suffix includes eccentricity and widens badgeWidth beyond default 88px
+    expect(eccPos.labelText).toContain("e=+150mm");
+    expect(eccPos.badgeWidth).toBeGreaterThan(88);
+    expect(eccPos.labelRect.right - eccPos.labelRect.left).toBeCloseTo(eccPos.badgeWidth, 4);
+  });
 });

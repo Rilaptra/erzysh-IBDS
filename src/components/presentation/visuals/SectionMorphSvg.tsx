@@ -1,7 +1,7 @@
 "use client";
 
 import gsap from "gsap";
-import { PauseIcon, PlayIcon } from "lucide-react";
+import { MousePointerClickIcon, PauseIcon, PlayIcon } from "lucide-react";
 import type { ReactElement } from "react";
 import { useCallback, useEffect, useRef, useState } from "react";
 
@@ -26,38 +26,100 @@ function pointsToClosedPath(points: readonly Point2D[]): string {
 }
 
 /**
- * Evenly resamples a closed polygon perimeter into exactly `vertexCount` vertices
- * by cumulative arc length, guaranteeing identical SVG path topology for silky GSAP morphs.
+ * Appends `count` evenly spaced points along segment `a -> b`, including `a` (t = 0)
+ * and excluding `b` (which is emitted as the exact start vertex of the next segment).
+ * Guarantees every polygon corner is hit with zero beveling or diagonal chopping.
  */
-function sampleClosedPolygon(corners: readonly Point2D[], vertexCount: number): string {
-  const n = corners.length;
-  const edgeLengths: number[] = [];
-  let totalPerimeter = 0;
-
-  for (let i = 0; i < n; i++) {
-    const a = corners[i]!;
-    const b = corners[(i + 1) % n]!;
-    const len = Math.hypot(b[0] - a[0], b[1] - a[1]);
-    edgeLengths.push(len);
-    totalPerimeter += len;
+function appendLine(pts: Point2D[], a: Point2D, b: Point2D, count: number): void {
+  for (let i = 0; i < count; i++) {
+    const t = i / count;
+    pts.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
   }
+}
 
-  const sampled: Point2D[] = [];
-  for (let k = 0; k < vertexCount; k++) {
-    let targetDist = (k / vertexCount) * totalPerimeter;
-    let edgeIdx = 0;
-    while (edgeIdx < n - 1 && targetDist > edgeLengths[edgeIdx]!) {
-      targetDist -= edgeLengths[edgeIdx]!;
-      edgeIdx++;
-    }
-    const a = corners[edgeIdx]!;
-    const b = corners[(edgeIdx + 1) % n]!;
-    const edgeLen = edgeLengths[edgeIdx] || 1;
-    const t = Math.max(0, Math.min(1, targetDist / edgeLen));
-    sampled.push([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+/**
+ * Appends `count` points along a circular arc centered at `(cx, cy)` with radius `r`,
+ * sweeping from `startRad` toward `endRad` (excluding `endRad`, which begins the next segment).
+ * Used for authentic JIS G 3192 concave root fillets at all 4 web-to-flange junctions.
+ */
+function appendArc(
+  pts: Point2D[],
+  cx: number,
+  cy: number,
+  r: number,
+  startRad: number,
+  endRad: number,
+  count: number,
+): void {
+  for (let i = 0; i < count; i++) {
+    const angle = startRad + ((endRad - startRad) * i) / count;
+    pts.push([cx + Math.cos(angle) * r, cy + Math.sin(angle) * r]);
   }
+}
 
-  return pointsToClosedPath(sampled);
+/**
+ * Builds an exact 64-vertex clockwise IWF cross-section centered at (170, 135):
+ * - All 8 outer & flange-tip corners are pinned to exact 90° orthogonal coordinates.
+ * - All 4 web-to-flange roots use true concave quarter-circle JIS G 3192 fillets (r = 12).
+ * - Starts at bottom-left [110, 224] (k=0) and reaches top-right [230, 46] at k=32
+ *   for 100% symmetric, twist-free GSAP morphing against BOX and Parabolic Arch Rib.
+ */
+function buildIwfOuterPath(): string {
+  const xL = 110;
+  const xR = 230;
+  const yT = 46;
+  const yB = 224;
+  const tf = 20;
+  const yTF = yT + tf; // 66
+  const yBF = yB - tf; // 204
+  const xWL = 160;
+  const xWR = 180;
+  const r = 12;
+
+  const halfPi = Math.PI / 2;
+  const pts: Point2D[] = [];
+
+  // Left half + top outer flange face (32 vertices: 2+3+4+6+4+3+2+8 = 32)
+  appendLine(pts, [xL, yB], [xL, yBF], 2);
+  appendLine(pts, [xL, yBF], [xWL - r, yBF], 3);
+  appendArc(pts, xWL - r, yBF - r, r, halfPi, 0, 4);
+  appendLine(pts, [xWL, yBF - r], [xWL, yTF + r], 6);
+  appendArc(pts, xWL - r, yTF + r, r, 0, -halfPi, 4);
+  appendLine(pts, [xWL - r, yTF], [xL, yTF], 3);
+  appendLine(pts, [xL, yTF], [xL, yT], 2);
+  appendLine(pts, [xL, yT], [xR, yT], 8);
+
+  // Right half + bottom outer flange face (32 vertices: 2+3+4+6+4+3+2+8 = 32)
+  appendLine(pts, [xR, yT], [xR, yTF], 2);
+  appendLine(pts, [xR, yTF], [xWR + r, yTF], 3);
+  appendArc(pts, xWR + r, yTF + r, r, -halfPi, -Math.PI, 4);
+  appendLine(pts, [xWR, yTF + r], [xWR, yBF - r], 6);
+  appendArc(pts, xWR + r, yBF - r, r, Math.PI, halfPi, 4);
+  appendLine(pts, [xWR + r, yBF], [xR, yBF], 3);
+  appendLine(pts, [xR, yBF], [xR, yB], 2);
+  appendLine(pts, [xR, yB], [xL, yB], 8);
+
+  return pointsToClosedPath(pts);
+}
+
+/**
+ * Builds an exact clockwise axis-aligned rectangle path starting at bottom-left `[x1, y2]`,
+ * hitting all 4 orthogonal corners with `2 * (verticalCount + horizontalCount)` vertices.
+ */
+function buildRectPath(
+  x1: number,
+  y1: number,
+  x2: number,
+  y2: number,
+  verticalCount: number,
+  horizontalCount: number,
+): string {
+  const pts: Point2D[] = [];
+  appendLine(pts, [x1, y2], [x1, y1], verticalCount);
+  appendLine(pts, [x1, y1], [x2, y1], horizontalCount);
+  appendLine(pts, [x2, y1], [x2, y2], verticalCount);
+  appendLine(pts, [x2, y2], [x1, y2], horizontalCount);
+  return pointsToClosedPath(pts);
 }
 
 /**
@@ -102,58 +164,27 @@ function buildCollapsedPath(cx: number, cy: number): string {
   return pointsToClosedPath(pts);
 }
 
-// All 3 outer paths start at bottom-left and traverse clockwise with EXACTLY 64 vertices
-const IWF_OUTER_PATH = sampleClosedPolygon(
-  [
-    [110, 224],
-    [110, 202],
-    [158, 202],
-    [158, 68],
-    [110, 68],
-    [110, 46],
-    [230, 46],
-    [230, 68],
-    [182, 68],
-    [182, 202],
-    [230, 202],
-    [230, 224],
-  ],
-  MORPH_VERTEX_COUNT,
-);
+// All 3 outer paths start at bottom-left (k=0) and traverse clockwise with EXACTLY 64 vertices
+const IWF_OUTER_PATH = buildIwfOuterPath();
 
-const BOX_OUTER_PATH = sampleClosedPolygon(
-  [
-    [102, 224],
-    [102, 46],
-    [238, 46],
-    [238, 224],
-  ],
-  MORPH_VERTEX_COUNT,
-);
+const BOX_OUTER_PATH = buildRectPath(102, 46, 238, 224, 18, 14);
 
-const BOX_INNER_PATH = sampleClosedPolygon(
-  [
-    [124, 202],
-    [124, 68],
-    [216, 68],
-    [216, 202],
-  ],
-  MORPH_VERTEX_COUNT,
-);
+const BOX_INNER_PATH = buildRectPath(124, 68, 216, 202, 18, 14);
 
 const ARCH_OUTER_PATH = buildSmoothParabolicArchPath();
 
-const ARCH_TIE_BEAM_PATH = sampleClosedPolygon(
-  [
-    [48, 216],
-    [48, 204],
-    [292, 204],
-    [292, 216],
-  ],
-  MORPH_VERTEX_COUNT,
-);
+const ARCH_TIE_BEAM_PATH = buildRectPath(48, 204, 292, 216, 4, 28);
 
 const COLLAPSED_INNER_PATH = buildCollapsedPath(170, 135);
+
+export const SECTION_MORPH_PATHS = {
+  iwfOuter: IWF_OUTER_PATH,
+  boxOuter: BOX_OUTER_PATH,
+  boxInner: BOX_INNER_PATH,
+  archOuter: ARCH_OUTER_PATH,
+  archTieBeam: ARCH_TIE_BEAM_PATH,
+  collapsedInner: COLLAPSED_INNER_PATH,
+} as const;
 
 interface StructuralProfileSpec {
   readonly id: "iwf" | "box" | "arch";
@@ -430,7 +461,7 @@ export function SectionMorphSvg({ paused = false, className }: SectionMorphSvgPr
             hasInteracted ? "opacity-45" : "opacity-95",
           )}
         >
-          <span aria-hidden="true">👆</span>
+          <MousePointerClickIcon className="size-3 text-cyan-300" aria-hidden="true" />
           <span>Klik Profil untuk Morph</span>
         </div>
 
@@ -536,7 +567,8 @@ export function SectionMorphSvg({ paused = false, className }: SectionMorphSvgPr
               fill="url(#sec-morph-fill)"
               stroke={activeSpec.accentHex}
               strokeWidth="2.8"
-              strokeLinejoin="round"
+              strokeLinejoin="miter"
+              strokeMiterlimit={4}
               filter="url(#sec-morph-glow)"
             />
 
@@ -546,7 +578,8 @@ export function SectionMorphSvg({ paused = false, className }: SectionMorphSvgPr
               fill="#040914"
               stroke={activeSpec.accentHex}
               strokeWidth="1.8"
-              strokeLinejoin="round"
+              strokeLinejoin="miter"
+              strokeMiterlimit={4}
               opacity={INITIAL_INNER_OPACITY}
             />
           </g>

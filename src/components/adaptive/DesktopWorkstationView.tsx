@@ -11,7 +11,7 @@
 
 "use client";
 
-import { Gamepad2 } from "lucide-react";
+import { ArrowDownToLine, Crosshair, Gamepad2 } from "lucide-react";
 import dynamic from "next/dynamic";
 import React, { type ReactElement, useEffect, useMemo, useRef, useState } from "react";
 
@@ -377,7 +377,7 @@ export function DesktopWorkstationView(): ReactElement {
       <div className="pointer-events-none absolute inset-x-3 top-3 z-40 flex flex-wrap items-center justify-between gap-2 xl:inset-x-4">
         <div
           data-tutorial-id="window-dock"
-          className="bg-card/85 border-border/40 pointer-events-auto order-1 flex flex-wrap items-center gap-1 rounded-lg border px-1.5 py-1 shadow-xl backdrop-blur-md xl:gap-1.5 xl:px-2 xl:py-1.5"
+          className="pointer-events-auto order-1 flex flex-wrap items-center gap-1 rounded-lg border border-slate-800/90 bg-[#0b111c]/95 px-1.5 py-1 shadow-2xl shadow-black/50 backdrop-blur-md xl:gap-1.5 xl:px-2 xl:py-1.5"
           onPointerDown={(e) => e.stopPropagation()}
         >
           {(
@@ -399,8 +399,9 @@ export function DesktopWorkstationView(): ReactElement {
                 size="xs"
                 onClick={() => floatingWindowActions.toggleWindow(id as FloatingWindowId)}
                 className={cn(
-                  "text-[11px] font-medium transition-colors",
-                  isOpen && "bg-sky-500/20 font-bold text-sky-400 hover:bg-sky-500/30",
+                  "h-6 rounded-md px-2 text-[11px] font-medium text-slate-400 transition-colors hover:bg-slate-800/80 hover:text-slate-100",
+                  isOpen &&
+                    "border border-sky-500/40 bg-sky-500/15 font-semibold text-sky-300 hover:bg-sky-500/20 hover:text-sky-200",
                 )}
               >
                 {label}
@@ -414,7 +415,7 @@ export function DesktopWorkstationView(): ReactElement {
           role="toolbar"
           aria-label="Kontrol kamera balok 3D"
           data-tutorial-id="camera-toolbar"
-          className="bg-card/85 border-border/40 pointer-events-auto order-2 flex flex-wrap items-center gap-1 rounded-lg border px-1.5 py-1 shadow-xl backdrop-blur-md xl:py-1.5"
+          className="pointer-events-auto order-2 flex flex-wrap items-center gap-1 rounded-lg border border-slate-800/90 bg-[#0b111c]/95 px-1.5 py-1 shadow-2xl shadow-black/50 backdrop-blur-md xl:py-1.5"
           onPointerDown={(e) => e.stopPropagation()}
           onDoubleClick={(e) => e.stopPropagation()}
         >
@@ -425,9 +426,9 @@ export function DesktopWorkstationView(): ReactElement {
             onClick={() => setCameraPreset("ISOMETRIC_3D")}
             title="Kamera perspektif isometrik (tombol 3)"
             className={cn(
-              "text-[11px] font-medium transition-colors",
+              "h-6 rounded-md px-2 text-[11px] font-medium text-slate-400 transition-colors hover:bg-slate-800/80 hover:text-slate-100",
               cameraPreset === "ISOMETRIC_3D" &&
-                "bg-sky-500/20 font-bold text-sky-400 hover:bg-sky-500/30",
+                "border border-sky-500/40 bg-sky-500/15 font-semibold text-sky-300 hover:bg-sky-500/20 hover:text-sky-200",
             )}
           >
             3D Isometrik
@@ -439,9 +440,9 @@ export function DesktopWorkstationView(): ReactElement {
             onClick={() => setCameraPreset("FRONT_2D")}
             title="Proyeksi ortografis tampak depan, sejajar overlay 2D (tombol 1)"
             className={cn(
-              "text-[11px] font-medium transition-colors",
+              "h-6 rounded-md px-2 text-[11px] font-medium text-slate-400 transition-colors hover:bg-slate-800/80 hover:text-slate-100",
               cameraPreset === "FRONT_2D" &&
-                "bg-sky-500/20 font-bold text-sky-400 hover:bg-sky-500/30",
+                "border border-sky-500/40 bg-sky-500/15 font-semibold text-sky-300 hover:bg-sky-500/20 hover:text-sky-200",
             )}
           >
             Tampak Depan 2D
@@ -452,14 +453,14 @@ export function DesktopWorkstationView(): ReactElement {
             size="xs"
             onClick={() => window.dispatchEvent(new CustomEvent("app:camera-fit"))}
             title="Pusatkan balok ke layar (tombol F / klik ganda)"
-            className="text-[11px] font-medium transition-colors"
+            className="h-6 rounded-md px-2 text-[11px] font-medium text-slate-400 transition-colors hover:bg-slate-800/80 hover:text-slate-100"
           >
             Fit
           </Button>
 
           {store.materialKind === "CONCRETE" && (
             <>
-              <span aria-hidden className="bg-border/60 mx-0.5 h-4 w-px" />
+              <span aria-hidden className="mx-0.5 h-4 w-px bg-slate-800" />
               <Button
                 type="button"
                 variant={
@@ -469,9 +470,9 @@ export function DesktopWorkstationView(): ReactElement {
                 onClick={() => beamSimulatorActions.setConcreteViewMode("SOLID_WITH_END_SECTION")}
                 title="Beton solid dengan gambar potongan ujung"
                 className={cn(
-                  "text-[11px] font-medium transition-colors",
+                  "h-6 rounded-md px-2 text-[11px] font-medium text-slate-400 transition-colors hover:bg-slate-800/80 hover:text-slate-100",
                   store.concreteViewMode === "SOLID_WITH_END_SECTION" &&
-                    "bg-sky-500/20 font-bold text-sky-400 hover:bg-sky-500/30",
+                    "border border-sky-500/40 bg-sky-500/15 font-semibold text-sky-300 hover:bg-sky-500/20 hover:text-sky-200",
                 )}
               >
                 Solid + Potongan
@@ -483,9 +484,9 @@ export function DesktopWorkstationView(): ReactElement {
                 onClick={() => beamSimulatorActions.setConcreteViewMode("WIREFRAME_REBAR_CAGE")}
                 title="Selubung transparan dengan tulangan pokok & cincin sengkang"
                 className={cn(
-                  "text-[11px] font-medium transition-colors",
+                  "h-6 rounded-md px-2 text-[11px] font-medium text-slate-400 transition-colors hover:bg-slate-800/80 hover:text-slate-100",
                   store.concreteViewMode === "WIREFRAME_REBAR_CAGE" &&
-                    "bg-sky-500/20 font-bold text-sky-400 hover:bg-sky-500/30",
+                    "border border-sky-500/40 bg-sky-500/15 font-semibold text-sky-300 hover:bg-sky-500/20 hover:text-sky-200",
                 )}
               >
                 Wireframe Tulangan
@@ -506,11 +507,11 @@ export function DesktopWorkstationView(): ReactElement {
             onClick={() => tutorialTourActions.startTutorial(0)}
             data-testid="desktop-tutorial-trigger-btn"
             className={cn(
-              "bg-card/85 h-7 gap-1 border-cyan-500/40 px-2.5 text-[11px] font-bold backdrop-blur-md transition-colors hover:border-cyan-400/70 hover:bg-cyan-500/15 hover:text-cyan-200",
-              tutorial.isActive && "border-cyan-400 bg-cyan-500/20 text-cyan-200",
+              "h-7 gap-1.5 rounded-lg border-slate-800/90 bg-[#0b111c]/95 px-2.5 text-[11px] font-semibold text-slate-200 backdrop-blur-md transition-colors hover:border-sky-500/50 hover:bg-sky-500/15 hover:text-sky-200",
+              tutorial.isActive && "border-sky-500/60 bg-sky-500/15 text-sky-300",
             )}
           >
-            <Gamepad2 className="h-3.5 w-3.5 text-cyan-300" />
+            <Gamepad2 className="size-3.5 text-sky-400" />
             Tutorial
           </Button>
           <CustomEpochVisitorFlexBadge />
@@ -596,6 +597,18 @@ export function DesktopWorkstationView(): ReactElement {
               width={420}
               height={70}
             />
+            <SingleDiagramCard
+              title="TFD — Bidang Momen Puntir / Torsi (Tu)"
+              unit={DIAGRAM_THEME.tfd.unit}
+              strokeColor={DIAGRAM_THEME.tfd.stroke}
+              fillColor={DIAGRAM_THEME.tfd.fill}
+              negativeStrokeColor={DIAGRAM_THEME.tfd.negStroke}
+              negativeFillColor={DIAGRAM_THEME.tfd.negFill}
+              stations={stationViews.stationsM}
+              values={stationViews.torsionMomentKnm}
+              width={420}
+              height={70}
+            />
           </div>
         ) : (
           <Empty className="border-dashed py-6">
@@ -644,25 +657,26 @@ export function DesktopWorkstationView(): ReactElement {
       {/* 9b. Beam Gesture Inspection HUD Overlay */}
       {pointInspection && (
         <div
-          className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-full rounded-lg border border-cyan-400/80 bg-slate-950/92 px-3 py-1.5 shadow-2xl backdrop-blur-md"
+          className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-full rounded-lg border border-sky-500/50 bg-[#0b111c]/95 px-3 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-md"
           style={{
             left: `${pointInspection.screenX}px`,
             top: `${pointInspection.screenY - 14}px`,
           }}
         >
-          <div className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
-            <span>👉 Titik Balok: x = {pointInspection.xM.toFixed(2)} m</span>
+          <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-sky-300 tabular-nums">
+            <Crosshair className="size-3.5 text-sky-400" />
+            <span>Titik Balok: x = {pointInspection.xM.toFixed(2)} m</span>
           </div>
-          <div className="mt-1 flex items-center gap-2.5 font-mono text-[11px] text-slate-200">
+          <div className="mt-1 flex items-center gap-2.5 font-mono text-[11px] text-slate-300 tabular-nums">
             <span>
               Δ ={" "}
-              <strong className="text-amber-300">
+              <strong className="text-slate-100">
                 {pointInspection.deflectionMm.toFixed(2)} mm
               </strong>
             </span>
             <span>
               Mu ={" "}
-              <strong className="text-cyan-300">{pointInspection.momentKnm.toFixed(1)} kNm</strong>
+              <strong className="text-sky-300">{pointInspection.momentKnm.toFixed(1)} kNm</strong>
             </span>
             <span>
               Vu ={" "}
@@ -677,19 +691,19 @@ export function DesktopWorkstationView(): ReactElement {
         tracking.state.activeGesture === "FIST_LOAD" &&
         beamInteraction && (
           <div
-            className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-full rounded-lg border border-amber-400/80 bg-slate-950/92 px-3 py-1.5 shadow-2xl backdrop-blur-md"
+            className="pointer-events-none fixed z-[9999] -translate-x-1/2 -translate-y-full rounded-lg border border-amber-500/50 bg-[#0b111c]/95 px-3 py-1.5 shadow-2xl shadow-black/60 backdrop-blur-md"
             style={{
               left: `${beamInteraction.projX}px`,
               top: `${beamInteraction.projY - 14}px`,
             }}
           >
-            <div className="flex items-center gap-1.5 text-xs font-bold text-amber-300">
+            <div className="flex items-center gap-1.5 font-mono text-xs font-semibold text-amber-300 tabular-nums">
+              <ArrowDownToLine className="size-3.5 text-amber-400" />
               <span>
-                ✊ Beban P = {beamInteraction.magKn} kN @ x = {beamInteraction.stationM.toFixed(2)}{" "}
-                m
+                Beban P = {beamInteraction.magKn} kN @ x = {beamInteraction.stationM.toFixed(2)} m
               </span>
             </div>
-            <div className="text-[10px] text-slate-300">
+            <div className="mt-0.5 text-[10px] text-slate-400">
               Geser horizontal untuk posisi (x) · Geser vertikal untuk besar beban (P)
             </div>
           </div>

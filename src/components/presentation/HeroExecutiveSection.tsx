@@ -15,6 +15,7 @@ import Link from "next/link";
 import { type ReactElement, useEffect, useRef } from "react";
 
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
+import { SteelArchBlueprintFallbackSvg } from "@/components/presentation/visuals/SteelArchBlueprintFallbackSvg";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { APP_VERSION } from "@/config/version";
@@ -269,12 +270,9 @@ export function HeroExecutiveSection({
             {isMobileLite ? (
               <figure className="overflow-hidden rounded-xl border border-cyan-500/25 bg-[#050c19]/90 shadow-xl">
                 <div className="relative aspect-video w-full bg-[#040914]">
-                  <img
-                    src="/presentation/validation/civec/padmadhara-3d-isometric.png"
-                    alt="Model 3D Isometrik Jembatan Pelengkung Baja L=100 m f=20 m"
-                    width={1040}
-                    height={584}
-                    className="h-full w-full object-cover"
+                  <SteelArchBlueprintFallbackSvg
+                    ariaLabel="Skema Blueprint Jembatan Pelengkung Baja L=100 m f=20 m"
+                    className="h-full w-full"
                   />
                   <div className="absolute inset-x-0 bottom-0 bg-linear-to-t from-[#050a14] via-[#050a14]/70 to-transparent p-3">
                     <div
@@ -313,13 +311,10 @@ export function HeroExecutiveSection({
                   </div>
                 </div>
 
-                <div className="print-only overflow-hidden rounded-xl border border-slate-300">
-                  <img
-                    src="/presentation/validation/civec/padmadhara-3d-isometric.png"
-                    alt="Model 3D Jembatan Pelengkung Baja — Bentang 100 m, Tinggi Busur 20 m"
-                    width={1040}
-                    height={584}
-                    className="h-auto w-full object-cover"
+                <div className="print-only overflow-hidden rounded-xl border border-slate-300 bg-[#040a16]">
+                  <SteelArchBlueprintFallbackSvg
+                    ariaLabel="Skema Blueprint Jembatan Pelengkung Baja — Bentang 100 m, Tinggi Busur 20 m"
+                    className="aspect-video h-auto w-full"
                   />
                 </div>
               </div>

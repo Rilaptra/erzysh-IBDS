@@ -4,7 +4,8 @@
  * Supports 3 flexible placement modes:
  * - Mode 1 (`IN_PLACE_BEAM_AXIS`): True 3D-projected SVG overlay along the beam centerline
  *   using `ViewportProjectionSnapshot` (`worldUp` + perspective/orthographic matrix)
- * - Mode 2 (`STACKED_VERTICAL`): Series of 2D diagram cards stacked below the beam
+ * - Mode 2 (`STACKED_VERTICAL`): True 3D-projected stacked vertical diagram planes suspended
+ *   beneath the 3D beam along `-worldUp`, orbiting 360° with the camera
  * - Mode 3 (`FLOATING_WINDOW`): Dedicated Floating Window mode (rendered in Window 5)
  */
 
@@ -29,12 +30,49 @@ export interface DiagramPoint2D {
   readonly y: number;
 }
 
+export interface BeamDiagramProjectorOptions {
+  /** Vertical baseline shift along `worldUp` in CSS pixels at midspan (negative = below beam). Default `0`. */
+  readonly baselineOffsetPx?: number;
+  /** Optional override for target peak ordinate height in CSS pixels. */
+  readonly peakHeightPxOverride?: number;
+  /** Minimum projected span pixel length required to return a projector (default `20`). */
+  readonly minSpanPixelLength?: number;
+}
+
+export interface StackedVerticalDiagramSlot {
+  readonly key: DiagramKey;
+  readonly shortLabel: string;
+  readonly unit: string;
+  readonly baselineOffsetPx: number;
+  readonly minVal: number;
+  readonly maxVal: number;
+  readonly maxAbs: number;
+  readonly projector: BeamDiagramProjector | null;
+  readonly diagram: ProjectedDiagram3D | null;
+  readonly pillX: number;
+  readonly pillY: number;
+}
+
+export interface StackedVerticalSuspensionRail {
+  readonly side: "left" | "right";
+  readonly top: DiagramPoint2D;
+  readonly bottom: DiagramPoint2D;
+}
+
+export interface StackedVerticalDiagramLayout {
+  readonly isEdgeOn: boolean;
+  readonly stackPeakPx: number;
+  readonly slotPitchPx: number;
+  readonly rails: readonly StackedVerticalSuspensionRail[];
+  readonly slots: readonly StackedVerticalDiagramSlot[];
+}
+
 export interface BeamDiagramProjector {
   /** Projects normalized span position `t ∈ [0, 1]` and visual ordinate `offsetPx` along `worldUp`. */
   readonly project: (t: number, offsetPx: number) => DiagramPoint2D | null;
-  /** Projected beam centerline end A (`t = 0`). */
+  /** Projected beam baseline end A (`t = 0`). */
   readonly endA: DiagramPoint2D;
-  /** Projected beam centerline end B (`t = 1`). */
+  /** Projected beam baseline end B (`t = 1`). */
   readonly endB: DiagramPoint2D;
   /** Projected beam span length in CSS px. */
   readonly spanPixelLength: number;
@@ -134,74 +172,92 @@ const PILL_HALF_W = PILL_WIDTH / 2;
 const PILL_HEIGHT = 20;
 const PILL_HALF_H = PILL_HEIGHT / 2;
 const PILL_STEP_Y = 24;
+const STACK_FIRST_SLOT_DROP_PX = 84;
+const STACK_EDGE_ON_SPAN_PX = 8;
+const STACK_PILL_WIDTH = 192;
+const STACK_PILL_HALF_W = STACK_PILL_WIDTH / 2;
 
 /**
  * Creates a low-allocation 3D projector mapping `(t, offsetPx)` along the beam centerline
- * and `projection.worldUp`. Falls back cleanly to `endAScreen -> endBScreen` + screen-up `(0, -1)`
- * when `projection` is absent.
+ * (optionally shifted vertically by `baselineOffsetPx` along `projection.worldUp`).
+ * Uses exact `projection.beamCenterAWorld`/`beamCenterBWorld` when available, falling back
+ * to `beamTopAWorld` + `endAScreen` derivation or 2D screen endpoints when `projection` is absent.
  */
 export function createBeamDiagramProjector(
   projection: ViewportProjectionSnapshot | null | undefined,
   endAScreen: ScreenProjection | null,
   endBScreen: ScreenProjection | null,
+  options: BeamDiagramProjectorOptions = {},
 ): BeamDiagramProjector | null {
+  const baselineOffsetPx = options.baselineOffsetPx ?? 0;
+  const minSpanPixelLength = options.minSpanPixelLength ?? 20;
   const topA = projection?.beamTopAWorld ?? null;
   const topB = projection?.beamTopBWorld ?? null;
+  const exactCenterA = projection?.beamCenterAWorld ?? null;
+  const exactCenterB = projection?.beamCenterBWorld ?? null;
 
-  if (projection && topA && topB && projection.widthCss > 0 && projection.heightCss > 0) {
+  if (
+    projection &&
+    ((exactCenterA && exactCenterB) || (topA && topB)) &&
+    projection.widthCss > 0 &&
+    projection.heightCss > 0
+  ) {
     const vp = projection.viewProjection;
     const w = projection.widthCss;
     const h = projection.heightCss;
     const up = projection.worldUp;
-
-    const screenTopA = projectWorldToScreen(vp, topA, w, h);
-    const screenTopB = projectWorldToScreen(vp, topB, w, h);
-    if (!screenTopA || !screenTopB) return null;
-
-    // Derive world-space vertical shift from beam top flange down to beam centerline using endAScreen.
     const sampleMm = Math.max(projection.worldUnitsPerPixel * 48, 10);
-    let centerlineShiftMm = 0;
-    const refEndA = projection.endAScreen ?? endAScreen;
-    if (refEndA) {
-      const topAUpWorld: Vec3Tuple = [
-        topA[0] + up[0] * sampleMm,
-        topA[1] + up[1] * sampleMm,
-        topA[2] + up[2] * sampleMm,
-      ];
-      const screenTopAUp = projectWorldToScreen(vp, topAUpWorld, w, h);
-      if (screenTopAUp) {
-        const uX = (screenTopAUp.x - screenTopA.x) / sampleMm;
-        const uY = (screenTopAUp.y - screenTopA.y) / sampleMm;
-        const uLenSq = uX * uX + uY * uY;
-        if (uLenSq > 1e-10) {
-          const rawShift =
-            ((refEndA.x - screenTopA.x) * uX + (refEndA.y - screenTopA.y) * uY) / uLenSq;
-          centerlineShiftMm = Math.max(-2_000, Math.min(0, rawShift));
+
+    let centerA: Vec3Tuple;
+    let centerB: Vec3Tuple;
+
+    if (exactCenterA && exactCenterB) {
+      centerA = exactCenterA;
+      centerB = exactCenterB;
+    } else {
+      const safeTopA = topA!;
+      const safeTopB = topB!;
+      const screenTopA = projectWorldToScreen(vp, safeTopA, w, h);
+      const screenTopB = projectWorldToScreen(vp, safeTopB, w, h);
+      if (!screenTopA || !screenTopB) return null;
+
+      // Derive world-space vertical shift from beam top flange down to beam centerline using endAScreen.
+      let centerlineShiftMm = 0;
+      const refEndA = projection.endAScreen ?? endAScreen;
+      if (refEndA) {
+        const topAUpWorld: Vec3Tuple = [
+          safeTopA[0] + up[0] * sampleMm,
+          safeTopA[1] + up[1] * sampleMm,
+          safeTopA[2] + up[2] * sampleMm,
+        ];
+        const screenTopAUp = projectWorldToScreen(vp, topAUpWorld, w, h);
+        if (screenTopAUp) {
+          const uX = (screenTopAUp.x - screenTopA.x) / sampleMm;
+          const uY = (screenTopAUp.y - screenTopA.y) / sampleMm;
+          const uLenSq = uX * uX + uY * uY;
+          if (uLenSq > 1e-10) {
+            const rawShift =
+              ((refEndA.x - screenTopA.x) * uX + (refEndA.y - screenTopA.y) * uY) / uLenSq;
+            centerlineShiftMm = Math.max(-2_000, Math.min(0, rawShift));
+          }
         }
       }
-    }
 
-    const centerA: Vec3Tuple = [
-      topA[0] + up[0] * centerlineShiftMm,
-      topA[1] + up[1] * centerlineShiftMm,
-      topA[2] + up[2] * centerlineShiftMm,
-    ];
-    const centerB: Vec3Tuple = [
-      topB[0] + up[0] * centerlineShiftMm,
-      topB[1] + up[1] * centerlineShiftMm,
-      topB[2] + up[2] * centerlineShiftMm,
-    ];
+      centerA = [
+        safeTopA[0] + up[0] * centerlineShiftMm,
+        safeTopA[1] + up[1] * centerlineShiftMm,
+        safeTopA[2] + up[2] * centerlineShiftMm,
+      ];
+      centerB = [
+        safeTopB[0] + up[0] * centerlineShiftMm,
+        safeTopB[1] + up[1] * centerlineShiftMm,
+        safeTopB[2] + up[2] * centerlineShiftMm,
+      ];
+    }
 
     const spanDx = centerB[0] - centerA[0];
     const spanDy = centerB[1] - centerA[1];
     const spanDz = centerB[2] - centerA[2];
-
-    const screenA = projectWorldToScreen(vp, centerA, w, h);
-    const screenB = projectWorldToScreen(vp, centerB, w, h);
-    if (!screenA || !screenB) return null;
-
-    const spanPixelLength = Math.hypot(screenB.x - screenA.x, screenB.y - screenA.y);
-    if (spanPixelLength < 20) return null;
 
     // Calibrate CSS pixels per world-mm along `worldUp` at beam midpoint.
     const midWorld: Vec3Tuple = [
@@ -225,19 +281,51 @@ export function createBeamDiagramProjector(
     const minPxPerMmUp = 0.25 / Math.max(projection.worldUnitsPerPixel, 1e-3);
     const useWorldUpProjection = pxPerMmUp > 1e-5;
     const effectivePxPerMmUp = Math.max(pxPerMmUp, minPxPerMmUp);
-    const peakHeightPx = Math.min(
-      TARGET_PEAK_HEIGHT_PX,
-      Math.max(MIN_PEAK_HEIGHT_PX, spanPixelLength * 0.22),
-    );
+
+    let slotA: Vec3Tuple = centerA;
+    let slotB: Vec3Tuple = centerB;
+    if (baselineOffsetPx !== 0 && useWorldUpProjection) {
+      const baselineShiftMm = baselineOffsetPx / effectivePxPerMmUp;
+      slotA = [
+        centerA[0] + up[0] * baselineShiftMm,
+        centerA[1] + up[1] * baselineShiftMm,
+        centerA[2] + up[2] * baselineShiftMm,
+      ];
+      slotB = [
+        centerB[0] + up[0] * baselineShiftMm,
+        centerB[1] + up[1] * baselineShiftMm,
+        centerB[2] + up[2] * baselineShiftMm,
+      ];
+    }
+
+    const rawScreenA = projectWorldToScreen(vp, slotA, w, h);
+    const rawScreenB = projectWorldToScreen(vp, slotB, w, h);
+    if (!rawScreenA || !rawScreenB) return null;
+
+    const screenA: DiagramPoint2D =
+      baselineOffsetPx !== 0 && !useWorldUpProjection
+        ? { x: rawScreenA.x, y: rawScreenA.y - baselineOffsetPx }
+        : { x: rawScreenA.x, y: rawScreenA.y };
+    const screenB: DiagramPoint2D =
+      baselineOffsetPx !== 0 && !useWorldUpProjection
+        ? { x: rawScreenB.x, y: rawScreenB.y - baselineOffsetPx }
+        : { x: rawScreenB.x, y: rawScreenB.y };
+
+    const spanPixelLength = Math.hypot(screenB.x - screenA.x, screenB.y - screenA.y);
+    if (spanPixelLength < minSpanPixelLength) return null;
+
+    const peakHeightPx =
+      options.peakHeightPxOverride ??
+      Math.min(TARGET_PEAK_HEIGHT_PX, Math.max(MIN_PEAK_HEIGHT_PX, spanPixelLength * 0.22));
 
     const scratchWorld: [number, number, number] = [0, 0, 0];
 
     const project = (t: number, offsetPx: number): DiagramPoint2D | null => {
       if (useWorldUpProjection) {
         const worldOffsetMm = offsetPx / effectivePxPerMmUp;
-        scratchWorld[0] = centerA[0] + t * spanDx + up[0] * worldOffsetMm;
-        scratchWorld[1] = centerA[1] + t * spanDy + up[1] * worldOffsetMm;
-        scratchWorld[2] = centerA[2] + t * spanDz + up[2] * worldOffsetMm;
+        scratchWorld[0] = slotA[0] + t * spanDx + up[0] * worldOffsetMm;
+        scratchWorld[1] = slotA[1] + t * spanDy + up[1] * worldOffsetMm;
+        scratchWorld[2] = slotA[2] + t * spanDz + up[2] * worldOffsetMm;
         const p = projectWorldToScreen(vp, scratchWorld, w, h);
         return p ? { x: p.x, y: p.y } : null;
       }
@@ -246,13 +334,13 @@ export function createBeamDiagramProjector(
       scratchWorld[1] = centerA[1] + t * spanDy;
       scratchWorld[2] = centerA[2] + t * spanDz;
       const base = projectWorldToScreen(vp, scratchWorld, w, h);
-      return base ? { x: base.x, y: base.y - offsetPx } : null;
+      return base ? { x: base.x, y: base.y - baselineOffsetPx - offsetPx } : null;
     };
 
     return {
       project,
-      endA: { x: screenA.x, y: screenA.y },
-      endB: { x: screenB.x, y: screenB.y },
+      endA: screenA,
+      endB: screenB,
       spanPixelLength,
       peakHeightPx,
     };
@@ -263,20 +351,19 @@ export function createBeamDiagramProjector(
   const dx = endBScreen.x - endAScreen.x;
   const dy = endBScreen.y - endAScreen.y;
   const spanPixelLength = Math.hypot(dx, dy);
-  if (spanPixelLength < 20) return null;
+  if (spanPixelLength < minSpanPixelLength) return null;
 
-  const peakHeightPx = Math.min(
-    TARGET_PEAK_HEIGHT_PX,
-    Math.max(MIN_PEAK_HEIGHT_PX, spanPixelLength * 0.22),
-  );
+  const peakHeightPx =
+    options.peakHeightPxOverride ??
+    Math.min(TARGET_PEAK_HEIGHT_PX, Math.max(MIN_PEAK_HEIGHT_PX, spanPixelLength * 0.22));
 
   return {
     project: (t: number, offsetPx: number): DiagramPoint2D => ({
       x: endAScreen.x + t * dx,
-      y: endAScreen.y + t * dy - offsetPx,
+      y: endAScreen.y + t * dy - baselineOffsetPx - offsetPx,
     }),
-    endA: { x: endAScreen.x, y: endAScreen.y },
-    endB: { x: endBScreen.x, y: endBScreen.y },
+    endA: { x: endAScreen.x, y: endAScreen.y - baselineOffsetPx },
+    endB: { x: endBScreen.x, y: endBScreen.y - baselineOffsetPx },
     spanPixelLength,
     peakHeightPx,
   };
@@ -520,6 +607,165 @@ export function buildProjectedDiagram3D(
   };
 }
 
+function computeSeriesExtrema(values: Float64Array): {
+  readonly minVal: number;
+  readonly maxVal: number;
+  readonly maxAbs: number;
+} {
+  let minVal = 0;
+  let maxVal = 0;
+  for (let i = 0; i < values.length; i++) {
+    const v = values[i] ?? 0;
+    if (v < minVal) minVal = v;
+    if (v > maxVal) maxVal = v;
+  }
+  return {
+    minVal,
+    maxVal,
+    maxAbs: Math.max(Math.abs(minVal), Math.abs(maxVal)),
+  };
+}
+
+/**
+ * Builds the true 3D-projected Mode 2 (`STACKED_VERTICAL`) diagram layout suspended beneath the
+ * beam centerline along `-worldUp`, orbiting 360° with the active camera.
+ */
+export function buildStackedVerticalDiagramLayout(
+  stationViews: ZeroCopyStationViews,
+  visibility: DiagramVisibilityFlags,
+  projection: ViewportProjectionSnapshot | null | undefined,
+  endAScreen: ScreenProjection | null,
+  endBScreen: ScreenProjection | null,
+  spanLengthM?: number,
+): StackedVerticalDiagramLayout | null {
+  const enabledKeys = DIAGRAM_ORDER.filter((key) => visibility[key]);
+  if (enabledKeys.length === 0) return null;
+
+  const baseProjector = createBeamDiagramProjector(projection, endAScreen, endBScreen, {
+    baselineOffsetPx: 0,
+    minSpanPixelLength: 0,
+  });
+  if (!baseProjector) return null;
+
+  const isEdgeOn = baseProjector.spanPixelLength < STACK_EDGE_ON_SPAN_PX;
+  const targetPeakPx = enabledKeys.length >= 3 ? 32 : 40;
+  const stackPeakPx = Math.min(targetPeakPx, Math.max(18, baseProjector.spanPixelLength * 0.16));
+  const slotPitchPx = stackPeakPx * 2 + 26;
+
+  const seriesMap: Record<DiagramKey, Float64Array> = {
+    bmd: stationViews.bendingMomentMajorKnm,
+    sfd: stationViews.shearForceKn,
+    nfd: stationViews.normalForceKn,
+    tfd: stationViews.torsionMomentKnm,
+  };
+
+  const viewportWidth = projection && projection.widthCss > 0 ? projection.widthCss : 1280;
+  const fallbackPillCenterX = Math.max(
+    STACK_PILL_HALF_W + 8,
+    Math.min(
+      viewportWidth - STACK_PILL_HALF_W - 8,
+      (baseProjector.endA.x + baseProjector.endB.x) * 0.5,
+    ),
+  );
+  const fallbackPillStartY = Math.max(baseProjector.endA.y, baseProjector.endB.y) + 52;
+
+  const slots: StackedVerticalDiagramSlot[] = [];
+  let lowestValidSlotProjector: BeamDiagramProjector | null = null;
+
+  for (let k = 0; k < enabledKeys.length; k++) {
+    const key = enabledKeys[k]!;
+    const theme = DIAGRAM_THEME[key];
+    const values = seriesMap[key];
+    const baselineOffsetPx = -(STACK_FIRST_SLOT_DROP_PX + k * slotPitchPx);
+
+    const slotProjector = isEdgeOn
+      ? null
+      : createBeamDiagramProjector(projection, endAScreen, endBScreen, {
+          baselineOffsetPx,
+          peakHeightPxOverride: stackPeakPx,
+          minSpanPixelLength: STACK_EDGE_ON_SPAN_PX,
+        });
+
+    const diagram = slotProjector
+      ? buildProjectedDiagram3D(key, stationViews.stationsM, values, slotProjector, spanLengthM)
+      : null;
+
+    if (slotProjector && diagram) {
+      lowestValidSlotProjector = slotProjector;
+    }
+
+    const extrema = diagram
+      ? { minVal: diagram.minVal, maxVal: diagram.maxVal, maxAbs: diagram.maxAbs }
+      : computeSeriesExtrema(values);
+
+    let pillX = fallbackPillCenterX;
+    let pillY = fallbackPillStartY + k * PILL_STEP_Y;
+
+    if (slotProjector) {
+      const leftEnd =
+        slotProjector.endA.x <= slotProjector.endB.x ? slotProjector.endA : slotProjector.endB;
+      const roomOnLeft = leftEnd.x >= STACK_PILL_WIDTH + 18;
+      const rawLeftEdge = roomOnLeft ? leftEnd.x - STACK_PILL_WIDTH - 10 : leftEnd.x;
+      const clampedLeftEdge = Math.max(
+        8,
+        Math.min(viewportWidth - STACK_PILL_WIDTH - 8, rawLeftEdge),
+      );
+      pillX = clampedLeftEdge + STACK_PILL_HALF_W;
+      pillY = roomOnLeft ? leftEnd.y : leftEnd.y - stackPeakPx - 12;
+    }
+
+    slots.push({
+      key,
+      shortLabel: theme.shortLabel,
+      unit: theme.unit,
+      baselineOffsetPx,
+      minVal: extrema.minVal,
+      maxVal: extrema.maxVal,
+      maxAbs: extrema.maxAbs,
+      projector: slotProjector,
+      diagram,
+      pillX,
+      pillY,
+    });
+  }
+
+  const rails: StackedVerticalSuspensionRail[] = [];
+  if (!isEdgeOn && lowestValidSlotProjector) {
+    rails.push(
+      {
+        side: "left",
+        top: baseProjector.endA,
+        bottom: lowestValidSlotProjector.endA,
+      },
+      {
+        side: "right",
+        top: baseProjector.endB,
+        bottom: lowestValidSlotProjector.endB,
+      },
+    );
+  }
+
+  return {
+    isEdgeOn,
+    stackPeakPx,
+    slotPitchPx,
+    rails,
+    slots,
+  };
+}
+
+function calloutCollidesWithPill(
+  calloutCenterX: number,
+  calloutCenterY: number,
+  pillCenterX: number,
+  pillCenterY: number,
+): boolean {
+  return (
+    Math.abs(calloutCenterX - pillCenterX) < STACK_PILL_HALF_W + 30 &&
+    Math.abs(calloutCenterY - pillCenterY) < PILL_HALF_H + 10
+  );
+}
+
 /**
  * Builds an SVG path string from span station coordinates and value array (used by 2D SingleDiagramCard).
  */
@@ -696,88 +942,263 @@ export function MultiModeDiagram2DOverlay({
   const { stationsM, shearForceKn, bendingMomentMajorKnm, normalForceKn, torsionMomentKnm } =
     stationViews;
 
-  // Mode 2: Stacked Vertical below the beam
+  // Mode 2: True 3D-Projected Stacked Vertical Planes suspended beneath the 3D beam
   if (displayMode === "STACKED_VERTICAL") {
-    if (!endAScreen || !endBScreen) return null;
-
-    const spanWidthPx = Math.max(Math.abs(endBScreen.x - endAScreen.x), 200);
-    const leftPx = Math.min(endAScreen.x, endBScreen.x);
-    const topPx = Math.max(endAScreen.y, endBScreen.y) + 40;
+    const stackedLayout = buildStackedVerticalDiagramLayout(
+      stationViews,
+      visibility,
+      projection,
+      endAScreen,
+      endBScreen,
+      spanLengthM,
+    );
+    if (!stackedLayout) return null;
 
     return (
       <div
         className={className}
         data-component="MultiModeDiagram2DOverlay"
         data-display-mode="STACKED_VERTICAL"
+        data-edge-on={stackedLayout.isEdgeOn ? "true" : "false"}
         style={{
           position: "absolute",
-          left: `${leftPx}px`,
-          top: `${topPx}px`,
-          width: `${spanWidthPx}px`,
+          inset: 0,
           zIndex: 6,
           pointerEvents: "none",
+          overflow: "hidden",
           ...style,
         }}
       >
-        {visibility.bmd ? (
-          <SingleDiagramCard
-            title={DIAGRAM_THEME.bmd.label}
-            unit={DIAGRAM_THEME.bmd.unit}
-            strokeColor={DIAGRAM_THEME.bmd.stroke}
-            fillColor={DIAGRAM_THEME.bmd.fill}
-            negativeStrokeColor={DIAGRAM_THEME.bmd.negStroke}
-            negativeFillColor={DIAGRAM_THEME.bmd.negFill}
-            stations={stationsM}
-            values={bendingMomentMajorKnm}
-            width={spanWidthPx}
-            height={80}
-          />
-        ) : null}
+        <svg
+          width="100%"
+          height="100%"
+          style={{ position: "absolute", inset: 0, overflow: "visible" }}
+        >
+          {/* Layer 1: 3D-projected vertical dashed suspension rails at t=0 and t=1 */}
+          {stackedLayout.rails.map((rail) => (
+            <line
+              key={`rail-${rail.side}`}
+              data-diagram-suspension-rail={rail.side}
+              x1={rail.top.x.toFixed(1)}
+              y1={rail.top.y.toFixed(1)}
+              x2={rail.bottom.x.toFixed(1)}
+              y2={rail.bottom.y.toFixed(1)}
+              stroke="rgba(148, 163, 184, 0.22)"
+              strokeWidth="1.2"
+              strokeDasharray="3 4"
+            />
+          ))}
 
-        {visibility.sfd ? (
-          <SingleDiagramCard
-            title={DIAGRAM_THEME.sfd.label}
-            unit={DIAGRAM_THEME.sfd.unit}
-            strokeColor={DIAGRAM_THEME.sfd.stroke}
-            fillColor={DIAGRAM_THEME.sfd.fill}
-            negativeStrokeColor={DIAGRAM_THEME.sfd.negStroke}
-            negativeFillColor={DIAGRAM_THEME.sfd.negFill}
-            stations={stationsM}
-            values={shearForceKn}
-            width={spanWidthPx}
-            height={80}
-          />
-        ) : null}
+          {/* Layer 2: Per-slot 3D-projected hanging planes, baselines, ribbons, and extrema */}
+          {stackedLayout.slots.map((slot) => {
+            const theme = DIAGRAM_THEME[slot.key];
+            const diagram = slot.diagram;
+            const slotProjector = slot.projector;
+            if (!diagram || !slotProjector) return null;
 
-        {visibility.nfd ? (
-          <SingleDiagramCard
-            title={DIAGRAM_THEME.nfd.label}
-            unit={DIAGRAM_THEME.nfd.unit}
-            strokeColor={DIAGRAM_THEME.nfd.stroke}
-            fillColor={DIAGRAM_THEME.nfd.fill}
-            negativeStrokeColor={DIAGRAM_THEME.nfd.negStroke}
-            negativeFillColor={DIAGRAM_THEME.nfd.negFill}
-            stations={stationsM}
-            values={normalForceKn}
-            width={spanWidthPx}
-            height={70}
-          />
-        ) : null}
+            const posCalloutX = diagram.positivePeak?.curvePoint.x ?? 0;
+            const posCalloutY = (diagram.positivePeak?.curvePoint.y ?? 0) - 10;
+            const showPosCallout =
+              diagram.positivePeak !== null &&
+              !calloutCollidesWithPill(posCalloutX, posCalloutY, slot.pillX, slot.pillY);
 
-        {visibility.tfd ? (
-          <SingleDiagramCard
-            title={DIAGRAM_THEME.tfd.label}
-            unit={DIAGRAM_THEME.tfd.unit}
-            strokeColor={DIAGRAM_THEME.tfd.stroke}
-            fillColor={DIAGRAM_THEME.tfd.fill}
-            negativeStrokeColor={DIAGRAM_THEME.tfd.negStroke}
-            negativeFillColor={DIAGRAM_THEME.tfd.negFill}
-            stations={stationsM}
-            values={torsionMomentKnm}
-            width={spanWidthPx}
-            height={70}
-          />
-        ) : null}
+            const negCalloutX = diagram.negativePeak?.curvePoint.x ?? 0;
+            const negCalloutY = (diagram.negativePeak?.curvePoint.y ?? 0) + 14;
+            const negCollidesPos =
+              showPosCallout &&
+              diagram.negativePeak !== null &&
+              Math.abs(negCalloutX - posCalloutX) < 52 &&
+              Math.abs(negCalloutY - posCalloutY) < 16;
+            const showNegCallout =
+              diagram.negativePeak !== null &&
+              !negCollidesPos &&
+              !calloutCollidesWithPill(negCalloutX, negCalloutY, slot.pillX, slot.pillY);
+
+            return (
+              <g
+                key={`stacked-slot-${slot.key}`}
+                data-diagram-slot={slot.key}
+                data-diagram-key={slot.key}
+              >
+                {/* 3D-projected slot baseline */}
+                <line
+                  data-diagram-baseline={slot.key}
+                  x1={slotProjector.endA.x.toFixed(1)}
+                  y1={slotProjector.endA.y.toFixed(1)}
+                  x2={slotProjector.endB.x.toFixed(1)}
+                  y2={slotProjector.endB.y.toFixed(1)}
+                  stroke="rgba(148, 163, 184, 0.5)"
+                  strokeWidth="1.2"
+                  strokeDasharray="4 4"
+                />
+                <circle
+                  cx={slotProjector.endA.x.toFixed(1)}
+                  cy={slotProjector.endA.y.toFixed(1)}
+                  r="2.2"
+                  fill="rgba(148, 163, 184, 0.55)"
+                />
+                <circle
+                  cx={slotProjector.endB.x.toFixed(1)}
+                  cy={slotProjector.endB.y.toFixed(1)}
+                  r="2.2"
+                  fill="rgba(148, 163, 184, 0.55)"
+                />
+
+                {/* Dual-color positive/negative filled polygons & strokes */}
+                {diagram.segments.length > 0 ? (
+                  diagram.segments.map((seg, sIdx) => {
+                    const isPos = seg.sign === "positive";
+                    return (
+                      <g key={sIdx} data-diagram-sign={seg.sign}>
+                        <path d={seg.fillPath} fill={isPos ? theme.fill : theme.negFill} />
+                        <path
+                          d={seg.strokePath}
+                          fill="none"
+                          stroke={isPos ? theme.stroke : theme.negStroke}
+                          strokeWidth="2"
+                          strokeLinecap="round"
+                          strokeLinejoin="round"
+                        />
+                      </g>
+                    );
+                  })
+                ) : (
+                  <path
+                    d={diagram.zeroLinePath}
+                    fill="none"
+                    stroke={theme.stroke}
+                    strokeWidth="1.5"
+                    strokeDasharray="3 3"
+                    opacity="0.65"
+                  />
+                )}
+
+                {/* Positive peak tick, dot, and upright value callout */}
+                {diagram.positivePeak ? (
+                  <g data-diagram-peak="positive">
+                    <line
+                      x1={diagram.positivePeak.basePoint.x.toFixed(1)}
+                      y1={diagram.positivePeak.basePoint.y.toFixed(1)}
+                      x2={diagram.positivePeak.curvePoint.x.toFixed(1)}
+                      y2={diagram.positivePeak.curvePoint.y.toFixed(1)}
+                      stroke={theme.stroke}
+                      strokeWidth="1"
+                      strokeDasharray="2 2"
+                      opacity="0.7"
+                    />
+                    <circle
+                      cx={diagram.positivePeak.curvePoint.x.toFixed(1)}
+                      cy={diagram.positivePeak.curvePoint.y.toFixed(1)}
+                      r="3"
+                      fill={theme.stroke}
+                      stroke="#0F1416"
+                      strokeWidth="1"
+                    />
+                    {showPosCallout ? (
+                      <text
+                        x={posCalloutX.toFixed(1)}
+                        y={posCalloutY.toFixed(1)}
+                        textAnchor="middle"
+                        fill={theme.stroke}
+                        fontSize="9.5"
+                        fontWeight="700"
+                        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                        style={{ paintOrder: "stroke", stroke: "#0B111C", strokeWidth: 3 }}
+                      >
+                        {`+${diagram.positivePeak.value.toFixed(1)}`}
+                      </text>
+                    ) : null}
+                  </g>
+                ) : null}
+
+                {/* Negative peak tick, dot, and upright value callout */}
+                {diagram.negativePeak ? (
+                  <g data-diagram-peak="negative">
+                    <line
+                      x1={diagram.negativePeak.basePoint.x.toFixed(1)}
+                      y1={diagram.negativePeak.basePoint.y.toFixed(1)}
+                      x2={diagram.negativePeak.curvePoint.x.toFixed(1)}
+                      y2={diagram.negativePeak.curvePoint.y.toFixed(1)}
+                      stroke={theme.negStroke}
+                      strokeWidth="1"
+                      strokeDasharray="2 2"
+                      opacity="0.7"
+                    />
+                    <circle
+                      cx={diagram.negativePeak.curvePoint.x.toFixed(1)}
+                      cy={diagram.negativePeak.curvePoint.y.toFixed(1)}
+                      r="3"
+                      fill={theme.negStroke}
+                      stroke="#0F1416"
+                      strokeWidth="1"
+                    />
+                    {showNegCallout ? (
+                      <text
+                        x={negCalloutX.toFixed(1)}
+                        y={negCalloutY.toFixed(1)}
+                        textAnchor="middle"
+                        fill={theme.negStroke}
+                        fontSize="9.5"
+                        fontWeight="700"
+                        fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                        style={{ paintOrder: "stroke", stroke: "#0B111C", strokeWidth: 3 }}
+                      >
+                        {diagram.negativePeak.value.toFixed(1)}
+                      </text>
+                    ) : null}
+                  </g>
+                ) : null}
+              </g>
+            );
+          })}
+
+          {/* Layer 3: Always-upright floating slot legend pills (never mirrored on 180° back views) */}
+          {stackedLayout.slots.map((slot) => {
+            const theme = DIAGRAM_THEME[slot.key];
+            return (
+              <g
+                key={`stacked-pill-${slot.key}`}
+                data-diagram-pill={slot.key}
+                transform={`translate(${slot.pillX.toFixed(1)}, ${slot.pillY.toFixed(1)})`}
+              >
+                <rect
+                  x={-STACK_PILL_HALF_W}
+                  y={-PILL_HALF_H}
+                  width={STACK_PILL_WIDTH}
+                  height={PILL_HEIGHT}
+                  rx="5"
+                  fill="rgba(11, 17, 28, 0.90)"
+                  stroke={theme.stroke}
+                  strokeOpacity="0.55"
+                  strokeWidth="1"
+                />
+                <circle cx={-STACK_PILL_HALF_W + 10} cy="0" r="3.2" fill={theme.stroke} />
+                <text
+                  x={-STACK_PILL_HALF_W + 18}
+                  y="3.5"
+                  fill={theme.stroke}
+                  fontSize="10"
+                  fontWeight="700"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                >
+                  {slot.shortLabel}
+                </text>
+                <text
+                  x={-STACK_PILL_HALF_W + 48}
+                  y="3.5"
+                  fontSize="9.5"
+                  fontWeight="600"
+                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+                >
+                  <tspan fill={theme.stroke}>{`+${slot.maxVal.toFixed(1)}`}</tspan>
+                  <tspan fill="#64748B">{" / "}</tspan>
+                  <tspan fill={theme.negStroke}>{`${slot.minVal.toFixed(1)}`}</tspan>
+                  <tspan fill="#94A3B8">{` ${slot.unit}`}</tspan>
+                </text>
+              </g>
+            );
+          })}
+        </svg>
       </div>
     );
   }

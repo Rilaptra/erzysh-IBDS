@@ -147,6 +147,14 @@ export class SolverWorkspace {
     return ret >>> 0;
   }
   /**
+   * Signed governing axial force `N_gov` in kN (`+` tension, `-` compression).
+   * @returns {number}
+   */
+  governing_normal_kn() {
+    const ret = wasm.solverworkspace_governing_normal_kn(this.__wbg_ptr);
+    return ret;
+  }
+  /**
    * Whether the active support configuration is statically indeterminate.
    * @returns {boolean}
    */
@@ -243,6 +251,14 @@ export class SolverWorkspace {
     return ret;
   }
   /**
+   * Maximum absolute axial force `|N|_max` in kN.
+   * @returns {number}
+   */
+  max_normal_abs_kn() {
+    const ret = wasm.solverworkspace_max_normal_abs_kn(this.__wbg_ptr);
+    return ret;
+  }
+  /**
    * Maximum positive (sagging) bending moment `M_max^+` in kNm.
    * @returns {number}
    */
@@ -264,6 +280,14 @@ export class SolverWorkspace {
    */
   max_shear_abs_kn() {
     const ret = wasm.solverworkspace_max_shear_abs_kn(this.__wbg_ptr);
+    return ret;
+  }
+  /**
+   * Maximum absolute torsional moment `|T|_max` in kNm.
+   * @returns {number}
+   */
+  max_torsion_abs_knm() {
+    const ret = wasm.solverworkspace_max_torsion_abs_knm(this.__wbg_ptr);
     return ret;
   }
   /**
@@ -405,6 +429,25 @@ export class SolverWorkspace {
     wasm.solverworkspace_push_applied_moment(this.__wbg_ptr, magnitude_knm, position_m);
   }
   /**
+   * Pushes a 3D uniform distributed load with perpendicular (`q_perp_kn_per_m`), axial (`q_axial_kn_per_m` along `+x`),
+   * and torsional (`t_ext_knm_per_m` about `+x`) intensities on `[start_m, end_m]` in meters.
+   * @param {number} q_perp_kn_per_m
+   * @param {number} q_axial_kn_per_m
+   * @param {number} t_ext_knm_per_m
+   * @param {number} start_m
+   * @param {number} end_m
+   */
+  push_distributed_load_3d(q_perp_kn_per_m, q_axial_kn_per_m, t_ext_knm_per_m, start_m, end_m) {
+    wasm.solverworkspace_push_distributed_load_3d(
+      this.__wbg_ptr,
+      q_perp_kn_per_m,
+      q_axial_kn_per_m,
+      t_ext_knm_per_m,
+      start_m,
+      end_m,
+    );
+  }
+  /**
    * Pushes a uniform downward distributed load (`q` in kN/m on `[start_m, end_m]` in meters).
    * @param {number} magnitude_kn_per_m
    * @param {number} start_m
@@ -412,6 +455,23 @@ export class SolverWorkspace {
    */
   push_distributed_load(magnitude_kn_per_m, start_m, end_m) {
     wasm.solverworkspace_push_distributed_load(this.__wbg_ptr, magnitude_kn_per_m, start_m, end_m);
+  }
+  /**
+   * Pushes a 3D concentrated point load with perpendicular (`p_perp_kn`), axial (`p_axial_kn` along `+x`),
+   * and torsional (`t_ext_knm` about `+x`) components at `position_m` in meters.
+   * @param {number} p_perp_kn
+   * @param {number} p_axial_kn
+   * @param {number} t_ext_knm
+   * @param {number} position_m
+   */
+  push_point_load_3d(p_perp_kn, p_axial_kn, t_ext_knm, position_m) {
+    wasm.solverworkspace_push_point_load_3d(
+      this.__wbg_ptr,
+      p_perp_kn,
+      p_axial_kn,
+      t_ext_knm,
+      position_m,
+    );
   }
   /**
    * Pushes a concentrated downward point load (`P` in kN at `position_m` in meters).
@@ -430,6 +490,14 @@ export class SolverWorkspace {
     return ret;
   }
   /**
+   * Torsional reaction about `+x` at left support A (`s = 0`) in kNm.
+   * @returns {number}
+   */
+  ra_torsion_knm() {
+    const ret = wasm.solverworkspace_ra_torsion_knm(this.__wbg_ptr);
+    return ret;
+  }
+  /**
    * Vertical upward reaction at left support A (`s = 0`) in kN.
    * @returns {number}
    */
@@ -443,6 +511,14 @@ export class SolverWorkspace {
    */
   rb_axial_kn() {
     const ret = wasm.solverworkspace_rb_axial_kn(this.__wbg_ptr);
+    return ret;
+  }
+  /**
+   * Torsional reaction about `+x` at right support B (`s = L`) in kNm.
+   * @returns {number}
+   */
+  rb_torsion_knm() {
+    const ret = wasm.solverworkspace_rb_torsion_knm(this.__wbg_ptr);
     return ret;
   }
   /**

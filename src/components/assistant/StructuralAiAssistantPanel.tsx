@@ -12,7 +12,7 @@
 
 "use client";
 
-import { cn } from "cn";
+import { Bot, Camera, Send, VideoOff, Volume2 } from "lucide-react";
 import React, { type ReactElement, useEffect, useRef, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -25,6 +25,7 @@ import {
 } from "@/components/ui/input-group";
 import { ScrollArea } from "@/components/ui/scroll-area";
 import { synthesizeAudioTone } from "@/hooks/use-web-speech-command";
+import { cn } from "@/lib/utils";
 import { useBeamSimulatorStore } from "@/state/beam-simulator-store";
 
 /**
@@ -76,39 +77,39 @@ function generateLocalConsultantHeuristic(
 
   if (q.includes("iwf") || q.includes("box") || q.includes("bandingkan")) {
     return [
-      `📊 **Perbandingan Profil Baja (SNI 1729:2020) untuk Bentang ${span.toFixed(1)} m:**`,
+      `**Perbandingan Profil Baja (SNI 1729:2020) untuk Bentang ${span.toFixed(1)} m:**`,
       `1. **Profil IWF (Wide Flange):** Efisiensi lentur sumbu kuat ($I_x$) sangat tinggi per satuan berat. Ideal untuk balok lantai tipikal dengan pengekangan lateral yang memadai. Waspadai bahaya tekuk torsi lateral (*Lateral-Torsional Buckling / LTB*) bila bentang tak terkekang $L_b$ cukup panjang.`,
       `2. **Profil Hollow (BOX):** Memiliki konstanta puntir torsi ($J$) hingga 100x lebih besar dari IWF. Sangat direkomendasikan bila balok menerima momen puntir eksentris ($T_u$) atau tidak memiliki sokongan lateral flens tekan.`,
-      `💡 **Rekomendasi:** Gunakan **IWF** untuk efisiensi biaya jika flens atas tertahan pelat beton; beralih ke **BOX** jika terjadi torsi gabungan atau ruang vertikal terbatas.`,
+      `**Rekomendasi:** Gunakan **IWF** untuk efisiensi biaya jika flens atas tertahan pelat beton; beralih ke **BOX** jika terjadi torsi gabungan atau ruang vertikal terbatas.`,
     ].join("\n\n");
   }
 
   if (q.includes("geser") || q.includes("sengkang") || q.includes("stirrup")) {
     const vu = state.governingForces.absoluteMaxVu;
     return [
-      `🔩 **Evaluasi Tulangan Geser & Sengkang (SNI 2847:2019 Pasal 22.5):**`,
+      `**Evaluasi Tulangan Geser & Sengkang (SNI 2847:2019 Pasal 22.5):**`,
       `- Gaya geser terfaktor maksimum: $V_u = ${vu.toFixed(1)}$ kN.`,
       `- Ketentuan spasi sengkang maksimum: $s_{\\max} = \\min(d/2, 600\\text{ mm})$.`,
       `- Bila $V_s > 0.33\\sqrt{f'_c} b_w d$, spasi diperketat menjadi $\\min(d/4, 300\\text{ mm})$.`,
-      `💡 **Rekomendasi Detailing:** Pasang sengkang rapat ($s = 100\\text{ mm}$) pada zona sendi plastis ($2h$ dari muka tumpuan), lalu perlebar menjadi $s = 150\\text{–}200\\text{ mm}$ di tengah bentang.`,
+      `**Rekomendasi Detailing:** Pasang sengkang rapat ($s = 100\\text{ mm}$) pada zona sendi plastis ($2h$ dari muka tumpuan), lalu perlebar menjadi $s = 150\\text{–}200\\text{ mm}$ di tengah bentang.`,
     ].join("\n\n");
   }
 
   if (q.includes("lendutan") || q.includes("360") || q.includes("defleksi")) {
     const ratio = (defl / Math.max(allowDefl, 0.001)) * 100;
     return [
-      `📏 **Pemeriksaan Batas Lendutan SNI (${span.toFixed(2)} m):**`,
+      `**Pemeriksaan Batas Lendutan SNI (${span.toFixed(2)} m):**`,
       `- Lendutan maksimum terhitung: $\\Delta_{\\max} = -${defl.toFixed(2)}$ mm.`,
       `- Batas izin lendutan ($L/${state.deflectionLimitDenominator}$): $\\Delta_{\\text{allow}} = ${allowDefl.toFixed(2)}$ mm.`,
       `- Rasio lendutan: **${ratio.toFixed(1)}%** [${deflPass ? "MEMENUHI SYARAT (OK)" : "MELEBIHI BATAS IZIN (NOT OK)"}].`,
       deflPass
-        ? `✅ Lendutan balok berada dalam batas aman kelayanan lendutan lentur.`
-        : `⚠️ Balok mengalami defleksi berlebih! Disarankan memperbesar tinggi penampang $h$ atau inersia $I_x$ untuk meningkatkan kekakuan $EI$.`,
+        ? `**[OK]** Lendutan balok berada dalam batas aman kelayanan lendutan lentur.`
+        : `**[PERINGATAN]** Balok mengalami defleksi berlebih. Disarankan memperbesar tinggi penampang $h$ atau inersia $I_x$ untuk meningkatkan kekakuan $EI$.`,
     ].join("\n\n");
   }
 
   return [
-    `📐 **Konsultasi Struktur IBDS (SNI 2847:2019 / SNI 1729:2020):**`,
+    `**Konsultasi Struktur IBDS (SNI 2847:2019 / SNI 1729:2020):**`,
     `- Material aktif: **${state.materialKind === "STEEL" ? "Baja Struktural" : "Beton Bertulang"}**.`,
     `- Bentang: **${span.toFixed(2)} m** | Momen maksimum: **${state.governingForces.absoluteMaxMux.toFixed(1)} kNm**.`,
     `- Status defleksi: **${defl.toFixed(2)} mm** dari batas **${allowDefl.toFixed(1)} mm** [${deflPass ? "AMAN" : "PERIKSA KEMBALI"}].`,
@@ -428,10 +429,13 @@ export function StructuralAiAssistantPanel({
   };
 
   return (
-    <div className={cn("text-foreground flex w-full min-w-0 flex-col gap-2 text-xs", className)}>
-      {/* Quick Action Top Bar (Camera Toggle & Reset) */}
-      <div className="border-border/40 flex shrink-0 items-center justify-between gap-2 border-b pb-2">
-        <span className="text-[11px] font-bold text-sky-400">🤖 Consultant AI & Multimodal</span>
+    <div className={cn("flex w-full min-w-0 flex-col gap-2 text-xs text-slate-200", className)}>
+      {/* Quick Action Top Bar (Audio Test & Camera Toggle) */}
+      <div className="flex shrink-0 items-center justify-between gap-2 border-b border-slate-800/80 pb-2">
+        <span className="flex items-center gap-1.5 text-[11px] font-semibold tracking-tight text-slate-200">
+          <Bot className="size-3.5 text-sky-400" />
+          Consultant AI & Multimodal
+        </span>
         <div className="flex items-center gap-1.5">
           <Button
             type="button"
@@ -439,9 +443,10 @@ export function StructuralAiAssistantPanel({
             variant="outline"
             onClick={() => synthesizeAudioTone("SUCCESS")}
             title="Klik untuk menguji bunyi audio speaker"
-            className="h-6 border-emerald-500/30 bg-emerald-500/15 px-2 text-[10px] font-semibold text-emerald-400 hover:bg-emerald-500/25 hover:text-emerald-300"
+            className="h-6 gap-1 border-slate-700/80 bg-slate-900/70 px-2 text-[10px] font-medium text-slate-300 hover:border-slate-600 hover:bg-slate-800 hover:text-slate-100"
           >
-            🔊 Uji Audio
+            <Volume2 className="size-3 text-slate-400" />
+            Uji Audio
           </Button>
           {onToggleCamera && (
             <Button
@@ -450,13 +455,23 @@ export function StructuralAiAssistantPanel({
               variant="outline"
               onClick={onToggleCamera}
               className={cn(
-                "h-6 px-2 text-[10px] font-semibold transition-colors",
+                "h-6 gap-1 px-2 text-[10px] font-medium transition-colors",
                 isCameraRunning
-                  ? "border-destructive/30 bg-destructive/15 text-destructive hover:bg-destructive/25"
-                  : "border-cyan-500/30 bg-cyan-500/15 text-cyan-400 hover:bg-cyan-500/25",
+                  ? "border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25"
+                  : "border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20",
               )}
             >
-              {isCameraRunning ? "🛑 Stop Cam" : "📷 Cam Tracking"}
+              {isCameraRunning ? (
+                <>
+                  <VideoOff className="size-3" />
+                  Stop Cam
+                </>
+              ) : (
+                <>
+                  <Camera className="size-3" />
+                  Cam Tracking
+                </>
+              )}
             </Button>
           )}
         </div>
@@ -473,7 +488,7 @@ export function StructuralAiAssistantPanel({
               "cursor-pointer px-2 py-0.5 text-[10px] font-normal transition-colors select-none",
               isLoading
                 ? "cursor-not-allowed opacity-50"
-                : "border-border/60 bg-muted/30 text-muted-foreground hover:bg-muted/70 hover:text-foreground",
+                : "border-slate-800 bg-slate-900/60 text-slate-400 hover:border-slate-700 hover:bg-slate-800/80 hover:text-slate-200",
             )}
           >
             {prompt}
@@ -482,7 +497,7 @@ export function StructuralAiAssistantPanel({
       </div>
 
       {/* Chat Messages Scrolling History */}
-      <ScrollArea className="border-border/30 bg-background/50 h-[220px] min-h-0 w-full overflow-hidden rounded-md border p-2.5">
+      <ScrollArea className="h-[220px] min-h-0 w-full overflow-hidden rounded-lg border border-slate-800/90 bg-slate-950/60 p-2.5">
         <div className="flex flex-col gap-2.5 pr-2">
           {messages.map((msg) => {
             const isUser = msg.sender === "user";
@@ -490,17 +505,17 @@ export function StructuralAiAssistantPanel({
               <div
                 key={msg.id}
                 className={cn(
-                  "max-w-[92%] rounded-xl px-3 py-2 text-xs shadow-xs",
+                  "max-w-[92%] rounded-lg px-3 py-2 text-xs shadow-xs",
                   isUser
-                    ? "bg-primary text-primary-foreground ml-auto rounded-br-xs"
-                    : "border-border/60 bg-card text-card-foreground mr-auto rounded-bl-xs border",
+                    ? "ml-auto rounded-br-xs bg-sky-500 text-slate-950"
+                    : "mr-auto rounded-bl-xs border border-slate-800/90 bg-slate-900/80 text-slate-200",
                 )}
               >
                 <FormattedMessageText text={msg.text} isUser={isUser} />
                 <div
                   className={cn(
-                    "mt-1 text-right text-[8px]",
-                    isUser ? "text-primary-foreground/70" : "text-muted-foreground",
+                    "mt-1 text-right font-mono text-[9px] tabular-nums",
+                    isUser ? "text-slate-950/70" : "text-slate-500",
                   )}
                 >
                   {msg.timestamp > 0
@@ -516,7 +531,7 @@ export function StructuralAiAssistantPanel({
 
           {/* Loading / Thinking Indicator */}
           {isLoading && (
-            <div className="bg-card mr-auto rounded-xl rounded-bl-xs border border-sky-500/30 px-3 py-1.5 text-[11px] text-sky-400 italic">
+            <div className="mr-auto rounded-lg rounded-bl-xs border border-sky-500/30 bg-slate-900/80 px-3 py-1.5 text-[11px] text-sky-400 italic">
               Memeriksa parameter struktur & SNI...
             </div>
           )}
@@ -532,14 +547,14 @@ export function StructuralAiAssistantPanel({
         }}
         className="shrink-0"
       >
-        <InputGroup className="border-border/60 bg-background/60 h-9">
+        <InputGroup className="h-9 border-slate-800 bg-slate-950/70">
           <InputGroupInput
             type="text"
             value={inputText}
             onChange={(e) => setInputText(e.target.value)}
             placeholder="Tanya saran optimasi balok..."
             disabled={isLoading}
-            className="text-xs"
+            className="text-xs text-slate-100 placeholder:text-slate-500"
           />
           <InputGroupAddon align="inline-end">
             <InputGroupButton
@@ -547,8 +562,9 @@ export function StructuralAiAssistantPanel({
               size="xs"
               variant="default"
               disabled={isLoading || !inputText.trim()}
-              className="bg-linear-to-r from-cyan-500 to-blue-600 font-bold text-white hover:from-cyan-600 hover:to-blue-700"
+              className="gap-1 bg-sky-500 font-semibold text-slate-950 hover:bg-sky-400"
             >
+              <Send className="size-3" />
               Kirim
             </InputGroupButton>
           </InputGroupAddon>

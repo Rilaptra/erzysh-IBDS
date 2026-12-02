@@ -10,7 +10,7 @@
 
 "use client";
 
-import { Gamepad2 } from "lucide-react";
+import { ArrowRight, Gamepad2 } from "lucide-react";
 import React, { type ReactElement, useEffect, useState } from "react";
 
 import { ErzyshDarkGridBackground } from "@/components/canvas/ErzyshDarkGridBackground";
@@ -70,13 +70,13 @@ export function AndroidCompanionView(): ReactElement {
       style={{ height: "100dvh", width: "100%", overflow: "hidden" }}
     >
       {/* Top Mobile Header */}
-      <header className="bg-card/95 border-border/50 shrink-0 border-b px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-4">
+      <header className="shrink-0 border-b border-slate-800/90 bg-[#0b111c]/95 px-3 py-2.5 pt-[max(0.625rem,env(safe-area-inset-top))] backdrop-blur-md sm:px-4">
         <div className="mx-auto flex w-full max-w-2xl flex-col gap-2 sm:flex-row sm:items-center sm:justify-between">
           <div className="min-w-0">
-            <h1 className="text-foreground truncate text-sm font-extrabold">
+            <h1 className="truncate text-sm font-semibold tracking-tight text-slate-100">
               IBDS Mobile Companion
             </h1>
-            <p className="text-muted-foreground truncate text-[11px]">
+            <p className="truncate text-[11px] text-slate-400">
               Kalkulator Desain Balok SNI (Mode Lapangan)
             </p>
           </div>
@@ -88,9 +88,9 @@ export function AndroidCompanionView(): ReactElement {
               variant={tutorial.isActive ? "secondary" : "outline"}
               onClick={() => tutorialTourActions.startTutorial(0)}
               data-testid="mobile-tutorial-trigger-btn"
-              className="h-7 gap-1 border-cyan-500/40 bg-slate-900/70 px-2.5 text-[10px] font-bold text-cyan-200 hover:border-cyan-400/70 hover:bg-cyan-500/15"
+              className="h-7 gap-1 border-slate-700/80 bg-slate-900/70 px-2.5 text-[11px] font-medium text-slate-200 hover:border-sky-500/50 hover:bg-sky-500/15 hover:text-sky-200"
             >
-              <Gamepad2 className="h-3 w-3 text-cyan-300" />
+              <Gamepad2 className="size-3.5 text-sky-400" />
               Tutorial
             </Button>
 
@@ -103,7 +103,7 @@ export function AndroidCompanionView(): ReactElement {
       </header>
 
       {/* Mobile Telemetry Visitor Bar */}
-      <div className="border-border/30 flex shrink-0 justify-center border-b bg-[#0b1014]/95 px-3 py-1.5">
+      <div className="flex shrink-0 justify-center border-b border-slate-800/70 bg-[#080d16]/95 px-3 py-1.5">
         <CustomEpochVisitorFlexBadge className="max-w-full" />
       </div>
 
@@ -115,7 +115,7 @@ export function AndroidCompanionView(): ReactElement {
       >
         <TabsList
           variant="line"
-          className="border-border/50 h-11 w-full shrink-0 justify-around rounded-none border-b bg-[#0d1317] p-0 group-data-horizontal/tabs:h-11"
+          className="h-11 w-full shrink-0 justify-around rounded-none border-b border-slate-800/90 bg-[#0b111c] p-0 group-data-horizontal/tabs:h-11"
         >
           <TabsTrigger value="RESULTS" className={ANDROID_TAB_TRIGGER_CLASS}>
             Hasil Desain
@@ -144,7 +144,7 @@ export function AndroidCompanionView(): ReactElement {
           </TabsContent>
 
           <TabsContent value="INPUT" className="mt-0 min-w-0">
-            <Card className="bg-card/95 border-border/50 flex min-w-0 flex-col gap-3 overflow-hidden p-3 py-3 sm:p-4 sm:py-4">
+            <Card className="flex min-w-0 flex-col gap-3 overflow-hidden rounded-lg border-slate-800/90 bg-[#0b111c]/95 p-3 py-3 sm:p-4 sm:py-4">
               <ToggleGroup
                 type="single"
                 variant="outline"
@@ -161,13 +161,13 @@ export function AndroidCompanionView(): ReactElement {
               >
                 <ToggleGroupItem
                   value="MODE_A_EXTERNAL_LOADS"
-                  className="h-auto min-h-8 px-2 py-1.5 text-center text-[11px] leading-tight whitespace-normal sm:text-xs"
+                  className="h-auto min-h-8 px-2 py-1.5 text-center text-[11px] leading-tight font-medium whitespace-normal data-[state=on]:border-sky-500/60 data-[state=on]:bg-sky-500/15 data-[state=on]:text-sky-300 sm:text-xs"
                 >
                   Mode A: Beban Luar
                 </ToggleGroupItem>
                 <ToggleGroupItem
                   value="MODE_B_DIRECT_INTERNAL_FORCES"
-                  className="h-auto min-h-8 px-2 py-1.5 text-center text-[11px] leading-tight whitespace-normal sm:text-xs"
+                  className="h-auto min-h-8 px-2 py-1.5 text-center text-[11px] leading-tight font-medium whitespace-normal data-[state=on]:border-sky-500/60 data-[state=on]:bg-sky-500/15 data-[state=on]:text-sky-300 sm:text-xs"
                 >
                   Mode B: Gaya Dalam
                 </ToggleGroupItem>
@@ -180,9 +180,10 @@ export function AndroidCompanionView(): ReactElement {
                     type="button"
                     size="sm"
                     onClick={() => setActiveTab("RESULTS")}
-                    className="h-auto min-h-8 w-full bg-linear-to-r from-cyan-500 to-blue-600 py-1.5 text-center text-xs font-bold whitespace-normal text-white shadow-sm hover:from-cyan-600 hover:to-blue-700"
+                    className="h-8 w-full gap-1.5 bg-sky-500 text-xs font-semibold text-slate-950 shadow-xs hover:bg-sky-400"
                   >
-                    Lihat Hasil Desain →
+                    Lihat Hasil Desain
+                    <ArrowRight className="size-3.5" />
                   </Button>
                 </>
               ) : (
@@ -192,11 +193,11 @@ export function AndroidCompanionView(): ReactElement {
           </TabsContent>
 
           <TabsContent value="PARAMETERS" className="mt-0 flex min-w-0 flex-col gap-3">
-            <Card className="bg-card/95 border-border/50 min-w-0 overflow-hidden p-3 py-3 sm:p-4 sm:py-4">
+            <Card className="min-w-0 overflow-hidden rounded-lg border-slate-800/90 bg-[#0b111c]/95 p-3 py-3 sm:p-4 sm:py-4">
               <MaterialAndLoadModeSelector />
             </Card>
 
-            <Card className="bg-card/95 border-border/50 min-w-0 overflow-hidden p-3 py-3 sm:p-4 sm:py-4">
+            <Card className="min-w-0 overflow-hidden rounded-lg border-slate-800/90 bg-[#0b111c]/95 p-3 py-3 sm:p-4 sm:py-4">
               {store.materialKind === "CONCRETE" ? (
                 <ConcreteDesignParametersForm />
               ) : (

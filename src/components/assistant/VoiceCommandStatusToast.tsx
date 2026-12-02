@@ -2,15 +2,15 @@
  * @file VoiceCommandStatusToast.tsx
  * @description Floating toast notification UI anchored at the bottom of the viewport.
  * Features:
- * - Live microphone status pill with pulsating red/cyan audio listening wave.
+ * - Live microphone status pill with subtle active pulse ring.
  * - Real-time display of recognized speech transcript and instant execution feedback.
- * - Built with shadcn/ui primitives and Erzysh Dark Void theme.
- * - Quick mic mute/unmute action button, audio test chime trigger, and dismiss control.
+ * - Precision CAD/CAE dark slate theme with crisp Lucide icons.
+ * - Quick mic mute/unmute action button and dismiss control.
  */
 
 "use client";
 
-import { X } from "lucide-react";
+import { AlertTriangle, Lightbulb, Mic, MicOff, X } from "lucide-react";
 import React, { type CSSProperties, type ReactElement, useEffect, useRef, useState } from "react";
 
 import { Button } from "@/components/ui/button";
@@ -48,7 +48,7 @@ export interface VoiceCommandStatusToastProps {
 }
 
 /**
- * Floating voice command status HUD toast refactored with shadcn primitives.
+ * Floating voice command status HUD toast styled as a precision workstation status bar.
  *
  * @param props {@link VoiceCommandStatusToastProps}
  * @returns ReactElement | null
@@ -88,30 +88,33 @@ export function VoiceCommandStatusToast({
 
   const isSuccess = lastExecution ? lastExecution.success : true;
   const accentColor = error
-    ? "#EF4444"
+    ? "#FB7185"
     : isMutedState
       ? "#64748B"
       : isListening
         ? "#38BDF8"
         : isSuccess
-          ? "#10B981"
-          : "#F59E0B";
+          ? "#34D399"
+          : "#FBBF24";
 
   return (
     <div
       className={cn(
-        "fixed bottom-6 left-1/2 z-[9998] flex w-[540px] max-w-[92vw] -translate-x-1/2 flex-col rounded-xl border bg-slate-900/95 p-3 text-slate-100 shadow-2xl backdrop-blur-xl transition-all duration-200",
+        "fixed bottom-5 left-1/2 z-[9998] flex w-[520px] max-w-[92vw] -translate-x-1/2 flex-col rounded-lg border border-slate-800/90 bg-[#0b111c]/95 p-2.5 text-slate-100 shadow-2xl shadow-black/60 backdrop-blur-md transition-all duration-150",
         className,
       )}
       style={{
-        borderColor: `${accentColor}40`,
-        boxShadow: `0 12px 32px rgba(0, 0, 0, 0.45), 0 0 16px ${accentColor}25`,
+        borderColor: error
+          ? "rgba(244, 63, 94, 0.45)"
+          : !isMutedState
+            ? "rgba(56, 189, 248, 0.35)"
+            : undefined,
         ...style,
       }}
       role="status"
       aria-live="polite"
     >
-      <div className="flex w-full items-center justify-between gap-3">
+      <div className="flex w-full items-center justify-between gap-2.5">
         {/* Mic Status & Icon Toggle */}
         <button
           type="button"
@@ -122,45 +125,46 @@ export function VoiceCommandStatusToast({
               : "Klik untuk menjeda mikrofon (Mute)"
           }
           className={cn(
-            "flex size-[38px] shrink-0 cursor-pointer items-center justify-center rounded-full text-base transition-transform duration-150 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+            "flex size-8 shrink-0 cursor-pointer items-center justify-center rounded-md border transition-colors focus-visible:ring-2 focus-visible:ring-sky-400 focus-visible:outline-none",
+            !isMutedState
+              ? "border-sky-500/50 bg-sky-500/15 text-sky-300 hover:bg-sky-500/25"
+              : "border-slate-700/80 bg-slate-900 text-slate-400 hover:bg-slate-800 hover:text-slate-200",
           )}
           style={{
-            border: `1.5px solid ${accentColor}`,
-            background: !isMutedState
-              ? "linear-gradient(135deg, #0284C7 0%, #0369A1 100%)"
-              : "rgba(30, 41, 59, 0.8)",
-            color: "#FFFFFF",
             animation: !isMutedState && isListening ? "micPulseGlow 1.4s infinite" : "none",
           }}
         >
-          {!isMutedState ? "🎙️" : "🎤"}
+          {!isMutedState ? <Mic className="size-4" /> : <MicOff className="size-4" />}
         </button>
 
         {/* Transcript & Execution Message Content */}
         <div className="flex min-w-0 flex-1 flex-col gap-0.5">
           {/* Status Title & Transcript */}
-          <div className="flex items-center gap-1.5 text-[11px] font-bold">
+          <div className="flex items-center gap-1.5 text-[10px] font-semibold">
             <span className="tracking-wider uppercase" style={{ color: accentColor }}>
               {isMutedState ? "Mikrofon Dijeda" : isListening ? "Mendengarkan..." : "Voice Command"}
             </span>
             {transcript && (
-              <span className="truncate font-medium text-slate-400">"{transcript}"</span>
+              <span className="truncate font-mono text-[11px] font-normal text-slate-400">
+                &ldquo;{transcript}&rdquo;
+              </span>
             )}
           </div>
 
           {/* Execution Feedback Action Text */}
           <div
             className={cn(
-              "truncate text-xs leading-tight",
-              error ? "text-red-300" : "text-slate-200",
+              "flex items-center gap-1 truncate text-xs leading-tight",
+              error ? "text-rose-300" : "text-slate-200",
             )}
           >
-            {error ? `⚠️ ${error}` : feedbackMessage}
+            {error ? <AlertTriangle className="size-3 shrink-0 text-rose-400" /> : null}
+            <span className="truncate">{error ?? feedbackMessage}</span>
           </div>
         </div>
 
         {/* Action & Dismiss Controls */}
-        <div className="flex items-center gap-1.5">
+        <div className="flex shrink-0 items-center gap-1">
           <Button
             type="button"
             variant="outline"
@@ -168,10 +172,10 @@ export function VoiceCommandStatusToast({
             onClick={onToggleListening}
             title={isMutedState ? "Aktifkan Mikrofon (Listen)" : "Bisukan Mikrofon (Mute)"}
             className={cn(
-              "font-semibold",
+              "h-7 px-2 text-[11px] font-medium",
               isMutedState
-                ? "border-cyan-500/30 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 hover:text-cyan-200"
-                : "border-red-500/30 bg-red-500/20 text-red-200 hover:bg-red-500/30 hover:text-red-100",
+                ? "border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
+                : "border-rose-500/40 bg-rose-500/15 text-rose-300 hover:bg-rose-500/25",
             )}
           >
             {isMutedState ? "Listen" : "Mute"}
@@ -183,7 +187,7 @@ export function VoiceCommandStatusToast({
             size="icon-xs"
             onClick={() => setIsDismissed(true)}
             title="Tutup Toast"
-            className="text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+            className="size-7 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
           >
             <X className="size-3.5" />
             <span className="sr-only">Tutup</span>
@@ -193,9 +197,10 @@ export function VoiceCommandStatusToast({
 
       {/* Suggested Commands Reference */}
       {suggestions && suggestions.length > 0 && (
-        <div className="mt-2.5 flex w-full flex-col gap-1.5 border-t border-slate-700/60 pt-2">
-          <span className="text-[11px] font-semibold text-amber-300">
-            💡 Mungkin yang Anda maksud:
+        <div className="mt-2 flex w-full flex-col gap-1.5 border-t border-slate-800/80 pt-2">
+          <span className="flex items-center gap-1 text-[10px] font-medium tracking-wider text-slate-400 uppercase">
+            <Lightbulb className="size-3 text-amber-400" />
+            Mungkin yang Anda maksud
           </span>
           <div className="flex flex-wrap gap-1.5">
             {suggestions.map((suggestion) => (
@@ -203,7 +208,7 @@ export function VoiceCommandStatusToast({
                 key={suggestion}
                 type="button"
                 onClick={() => onSelectSuggestion?.(suggestion)}
-                className="cursor-pointer rounded-md border border-cyan-500/30 bg-cyan-950/50 px-2 py-0.5 text-[11px] font-medium text-cyan-200 transition-colors hover:border-cyan-400 hover:bg-cyan-900/70 hover:text-white"
+                className="cursor-pointer rounded border border-slate-700/80 bg-slate-900/80 px-2 py-0.5 text-[11px] font-medium text-slate-200 transition-colors hover:border-sky-500/50 hover:bg-sky-500/15 hover:text-sky-200"
               >
                 {suggestion}
               </button>

@@ -47,6 +47,8 @@ export interface SolvedInternalForceDiagrams {
   readonly maxMomentStationM: Meter;
   /** Maximum absolute axial force `|N|_max` in kN. */
   readonly maxNormalAbsKn: Kilonewton;
+  /** Signed governing axial force `N_gov` in kN (`+` tension, `-` compression). */
+  readonly governingNormalKn: Kilonewton;
   /** Maximum absolute torsional moment `|T|_max` in kNm. */
   readonly maxTorsionAbsKnm: KilonewtonMeter;
 }
@@ -120,7 +122,8 @@ export function solveInternalForceDiagrams(
     maxNegativeMomentKnm: kilonewtonMeter(workspace.max_negative_moment_knm()),
     maxMomentAbsKnm: kilonewtonMeter(workspace.max_moment_abs_knm()),
     maxMomentStationM: meter(workspace.max_moment_station_m()),
-    maxNormalAbsKn: kilonewton(Math.abs(axialForceKn)),
-    maxTorsionAbsKnm: kilonewtonMeter(Math.abs(torsionKnm)),
+    maxNormalAbsKn: kilonewton(workspace.max_normal_abs_kn()),
+    governingNormalKn: kilonewton(workspace.governing_normal_kn()),
+    maxTorsionAbsKnm: kilonewtonMeter(workspace.max_torsion_abs_knm()),
   };
 }

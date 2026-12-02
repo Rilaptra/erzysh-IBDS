@@ -344,7 +344,7 @@ export function generateEvidenceTsSnippet(item: IndependentEvidenceItem): string
     isSeed: true,
     dataUrl:
       item.dataUrl && item.dataUrl.startsWith("data:")
-        ? `/presentation/validation/civec/${safeSlug}.png`
+        ? `/presentation/validation/uploads/${safeSlug}.png`
         : item.dataUrl,
   };
 

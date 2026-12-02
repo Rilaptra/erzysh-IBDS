@@ -126,8 +126,8 @@ export function DraggableFloatingWindow({
       data-component="DraggableFloatingWindow"
       data-window-id={id}
       className={cn(
-        "bg-card/90 border-border/40 absolute gap-0 overflow-hidden py-0 shadow-2xl backdrop-blur-md select-none",
-        isDragging ? "transition-none" : "transition-shadow duration-200",
+        "absolute gap-0 overflow-hidden rounded-lg border border-slate-800/90 bg-[#0b111c]/95 py-0 shadow-2xl shadow-black/60 backdrop-blur-md select-none",
+        isDragging ? "border-sky-500/50 transition-none" : "transition-colors duration-150",
         className,
       )}
       onPointerDown={(e) => {
@@ -151,15 +151,17 @@ export function DraggableFloatingWindow({
         onPointerUp={handlePointerUp}
         onPointerCancel={handlePointerUp}
         className={cn(
-          "bg-muted/40 border-border/30 flex flex-row items-center justify-between rounded-t-xl border-b px-3 py-2",
-          isMinimized && "rounded-b-xl border-b-0",
+          "group/header flex h-9 flex-row items-center justify-between gap-2 rounded-t-lg border-b border-slate-800/80 bg-slate-950/65 px-3 py-0",
+          isMinimized && "rounded-b-lg border-b-0",
           isDragging ? "cursor-grabbing" : "cursor-grab",
         )}
       >
-        <CardTitle className="text-foreground text-xs font-bold tracking-wider">{title}</CardTitle>
+        <CardTitle className="truncate text-xs font-semibold tracking-tight text-slate-200">
+          {title}
+        </CardTitle>
 
         {/* Action Buttons: Minimize & Close */}
-        <div className="flex items-center gap-1">
+        <div className="flex shrink-0 items-center gap-0.5 opacity-60 transition-opacity group-hover/header:opacity-100">
           <Button
             type="button"
             variant="ghost"
@@ -169,6 +171,7 @@ export function DraggableFloatingWindow({
               floatingWindowActions.toggleMinimize(id);
             }}
             title={isMinimized ? "Perbesar Jendela" : "Kecilkan Jendela"}
+            className="size-6 rounded text-slate-400 hover:bg-slate-800/90 hover:text-slate-100"
           >
             {isMinimized ? <SquareIcon className="size-3" /> : <MinusIcon className="size-3" />}
           </Button>
@@ -182,6 +185,7 @@ export function DraggableFloatingWindow({
               floatingWindowActions.closeWindow(id);
             }}
             title="Tutup Jendela"
+            className="size-6 rounded text-slate-400 hover:bg-slate-800/90 hover:text-rose-300"
           >
             <XIcon className="size-3.5" />
           </Button>
@@ -196,6 +200,7 @@ export function DraggableFloatingWindow({
             display: isMinimized ? "none" : undefined,
             maxHeight: `min(${maxHeight}px, calc(100dvh - 7rem))`,
             scrollbarWidth: "thin",
+            scrollbarColor: "rgba(51, 65, 85, 0.75) transparent",
           }}
         >
           {children}

@@ -154,6 +154,25 @@ impl SolverWorkspace {
     pub fn push_point_load(&mut self, magnitude_kn: f64, position_m: f64) {
         self.point_loads.push(PointLoadItem {
             magnitude_kn,
+            axial_kn: 0.0,
+            torsion_knm: 0.0,
+            position_m,
+        });
+    }
+
+    /// Pushes a 3D concentrated point load with perpendicular (`p_perp_kn`), axial (`p_axial_kn` along `+x`),
+    /// and torsional (`t_ext_knm` about `+x`) components at `position_m` in meters.
+    pub fn push_point_load_3d(
+        &mut self,
+        p_perp_kn: f64,
+        p_axial_kn: f64,
+        t_ext_knm: f64,
+        position_m: f64,
+    ) {
+        self.point_loads.push(PointLoadItem {
+            magnitude_kn: p_perp_kn,
+            axial_kn: p_axial_kn,
+            torsion_knm: t_ext_knm,
             position_m,
         });
     }
@@ -162,6 +181,27 @@ impl SolverWorkspace {
     pub fn push_distributed_load(&mut self, magnitude_kn_per_m: f64, start_m: f64, end_m: f64) {
         self.distributed_loads.push(DistributedLoadItem {
             magnitude_kn_per_m,
+            axial_kn_per_m: 0.0,
+            torsion_knm_per_m: 0.0,
+            start_m,
+            end_m,
+        });
+    }
+
+    /// Pushes a 3D uniform distributed load with perpendicular (`q_perp_kn_per_m`), axial (`q_axial_kn_per_m` along `+x`),
+    /// and torsional (`t_ext_knm_per_m` about `+x`) intensities on `[start_m, end_m]` in meters.
+    pub fn push_distributed_load_3d(
+        &mut self,
+        q_perp_kn_per_m: f64,
+        q_axial_kn_per_m: f64,
+        t_ext_knm_per_m: f64,
+        start_m: f64,
+        end_m: f64,
+    ) {
+        self.distributed_loads.push(DistributedLoadItem {
+            magnitude_kn_per_m: q_perp_kn_per_m,
+            axial_kn_per_m: q_axial_kn_per_m,
+            torsion_knm_per_m: t_ext_knm_per_m,
             start_m,
             end_m,
         });
@@ -515,6 +555,16 @@ impl SolverWorkspace {
         self.reactions.rb_axial_kn
     }
 
+    /// Torsional reaction about `+x` at left support A (`s = 0`) in kNm.
+    pub fn ra_torsion_knm(&self) -> f64 {
+        self.reactions.ra_torsion_knm
+    }
+
+    /// Torsional reaction about `+x` at right support B (`s = L`) in kNm.
+    pub fn rb_torsion_knm(&self) -> f64 {
+        self.reactions.rb_torsion_knm
+    }
+
     /// Total downward vertical force sum in kN.
     pub fn total_downward_load_kn(&self) -> f64 {
         self.reactions.total_downward_load_kn
@@ -558,6 +608,21 @@ impl SolverWorkspace {
     /// Span coordinate `s` in meters where `|M|_max` occurs.
     pub fn max_moment_station_m(&self) -> f64 {
         self.diagram_extrema.max_moment_station_m
+    }
+
+    /// Maximum absolute axial force `|N|_max` in kN.
+    pub fn max_normal_abs_kn(&self) -> f64 {
+        self.diagram_extrema.max_normal_abs_kn
+    }
+
+    /// Signed governing axial force `N_gov` in kN (`+` tension, `-` compression).
+    pub fn governing_normal_kn(&self) -> f64 {
+        self.diagram_extrema.governing_normal_kn
+    }
+
+    /// Maximum absolute torsional moment `|T|_max` in kNm.
+    pub fn max_torsion_abs_knm(&self) -> f64 {
+        self.diagram_extrema.max_torsion_abs_knm
     }
 
     /// Signed peak deflection `Delta_max` in mm (strictly negative `< 0` under downward gravity loads).
@@ -950,5 +1015,150 @@ mod tests {
                 dot
             );
         }
+    }
+
+    #[test]
+    fn test_inclined_and_eccentric_point_loads_across_all_support_categories() {
+        let mut ws = SolverWorkspace::new();
+        let l_m = 6.0;
+        let p_total = 100.0; // kN
+        let alpha_rad = 30.0_f64.to_radians();
+        let p_perp = p_total * alpha_rad.cos(); // 86.60254 kN
+        let p_axial = p_total * alpha_rad.sin(); // 50.0 kN
+        let e_m = 0.15; // 150 mm
+        let t_ext = p_perp * e_m; // 12.990381 kNm
+        let a_m = 2.0; // asymmetric so R_Ax != R_Bx and T_RA != T_RB
+
+        // Verify equilibrium across all 9 orientations (all 5 support categories)
+        for code in 0..=8_u8 {
+            ws.clear_loads();
+            ws.push_point_load_3d(p_perp, p_axial, t_ext, a_m);
+            assert_eq!(
+                ws.solve_mode_a(l_m, code, E_STEEL_MPA, I_TEST_MM4, 0.0, 0.0, 0.0),
+                0
+            );
+
+            // Global horizontal equilibrium: R_Ax + R_Bx + P_axial = 0
+            assert!(
+                (ws.ra_axial_kn() + ws.rb_axial_kn() + p_axial).abs() < 1e-9,
+                "Horizontal equilibrium failed for code {}",
+                code
+            );
+
+            // Global torsional equilibrium: T_RA + T_RB + T_ext = 0
+            assert!(
+                (ws.ra_torsion_knm() + ws.rb_torsion_knm() + t_ext).abs() < 1e-9,
+                "Torsional equilibrium failed for code {}",
+                code
+            );
+
+            match code {
+                // Left ux only: CantileverLeft(0), PinnedRoller(2), FixedRoller(5)
+                0 | 2 | 5 => {
+                    assert!((ws.ra_axial_kn() + p_axial).abs() < 1e-9);
+                    assert!(ws.rb_axial_kn().abs() < 1e-9);
+                    assert!((ws.max_normal_abs_kn() - p_axial).abs() < 1e-9);
+                    assert!((ws.governing_normal_kn() - p_axial).abs() < 1e-9);
+                }
+                // Right ux only: CantileverRight(1), RollerPinned(3), RollerFixed(6)
+                1 | 3 | 6 => {
+                    assert!(ws.ra_axial_kn().abs() < 1e-9);
+                    assert!((ws.rb_axial_kn() + p_axial).abs() < 1e-9);
+                    assert!((ws.max_normal_abs_kn() - p_axial).abs() < 1e-9);
+                    assert!((ws.governing_normal_kn() - (-p_axial)).abs() < 1e-9);
+                }
+                // Both ux restrained: FixedFixed(4), FixedPinned(7), PinnedFixed(8)
+                4 | 7 | 8 => {
+                    let expected_ra = -p_axial * (l_m - a_m) / l_m; // -33.3333 kN
+                    let expected_rb = -p_axial * a_m / l_m; // -16.6667 kN
+                    assert!((ws.ra_axial_kn() - expected_ra).abs() < 1e-9);
+                    assert!((ws.rb_axial_kn() - expected_rb).abs() < 1e-9);
+                    assert!((ws.max_normal_abs_kn() - expected_ra.abs()).abs() < 1e-9);
+                    assert!((ws.governing_normal_kn() - (-expected_ra)).abs() < 1e-9);
+                }
+                _ => unreachable!(),
+            }
+
+            // Torsion check
+            match code {
+                0 => {
+                    // CantileverLeft: all torsion reacted at A
+                    assert!((ws.ra_torsion_knm() + t_ext).abs() < 1e-9);
+                    assert!(ws.rb_torsion_knm().abs() < 1e-9);
+                    assert!((ws.max_torsion_abs_knm() - t_ext).abs() < 1e-9);
+                }
+                1 => {
+                    // CantileverRight: all torsion reacted at B
+                    assert!(ws.ra_torsion_knm().abs() < 1e-9);
+                    assert!((ws.rb_torsion_knm() + t_ext).abs() < 1e-9);
+                    assert!((ws.max_torsion_abs_knm() - t_ext).abs() < 1e-9);
+                }
+                2..=8 => {
+                    let expected_tra = -t_ext * (l_m - a_m) / l_m;
+                    let expected_trb = -t_ext * a_m / l_m;
+                    assert!((ws.ra_torsion_knm() - expected_tra).abs() < 1e-9);
+                    assert!((ws.rb_torsion_knm() - expected_trb).abs() < 1e-9);
+                    assert!((ws.max_torsion_abs_knm() - expected_tra.abs()).abs() < 1e-9);
+                }
+                _ => unreachable!(),
+            }
+        }
+    }
+
+    #[test]
+    fn test_inclined_and_eccentric_distributed_load_compatibility_and_extrema() {
+        let mut ws = SolverWorkspace::new();
+        let l_m = 6.0;
+        let q_total = 20.0; // kN/m
+        let alpha_rad = 30.0_f64.to_radians();
+        let q_perp = q_total * alpha_rad.cos();
+        let q_axial = q_total * alpha_rad.sin(); // 10.0 kN/m
+        let e_m = -0.2; // -200 mm
+        let t_per_m = q_perp * e_m;
+
+        ws.push_distributed_load_3d(q_perp, q_axial, t_per_m, 0.0, l_m);
+        // Fixed-Fixed (code 4): both axial & torsion have compatibility int_0^L = 0
+        assert_eq!(
+            ws.solve_mode_a(l_m, 4, E_STEEL_MPA, I_TEST_MM4, 0.0, 0.0, 0.0),
+            0
+        );
+
+        let total_fx = q_axial * l_m; // 60 kN
+        let total_t = t_per_m * l_m;
+        assert!((ws.ra_axial_kn() - (-0.5 * total_fx)).abs() < 1e-9);
+        assert!((ws.rb_axial_kn() - (-0.5 * total_fx)).abs() < 1e-9);
+        assert!((ws.ra_torsion_knm() - (-0.5 * total_t)).abs() < 1e-9);
+        assert!((ws.rb_torsion_knm() - (-0.5 * total_t)).abs() < 1e-9);
+
+        // Peak axial magnitude is 30 kN; tie between +30 and -30 favors compression (-30)
+        assert!((ws.max_normal_abs_kn() - 30.0).abs() < 1e-9);
+        assert!((ws.governing_normal_kn() - (-30.0)).abs() < 1e-9);
+        assert!((ws.max_torsion_abs_knm() - (0.5 * total_t).abs()).abs() < 1e-9);
+
+        // Numerical trapezoidal integral of N(s) and T(s) over [0, L] must be ~0
+        let ds = l_m / ((STATION_COUNT - 1) as f64);
+        let mut int_n = 0.0;
+        let mut int_t = 0.0;
+        for m in 1..STATION_COUNT {
+            int_n += 0.5 * (ws.normal_n_kn[m - 1] + ws.normal_n_kn[m]) * ds;
+            int_t += 0.5 * (ws.torsion_t_knm[m - 1] + ws.torsion_t_knm[m]) * ds;
+        }
+        assert!(int_n.abs() < 1e-9, "Axial compatibility failed: {}", int_n);
+        assert!(int_t.abs() < 1e-9, "Torsion compatibility failed: {}", int_t);
+
+        // Verify legacy constant axial_force_kn / torsion_knm still works cleanly (no double-counting)
+        ws.clear_loads();
+        ws.push_distributed_load(10.0, 0.0, l_m);
+        assert_eq!(
+            ws.solve_mode_a(l_m, 2, E_STEEL_MPA, I_TEST_MM4, -120.0, 0.0, 15.0),
+            0
+        );
+        assert!((ws.ra_axial_kn() - 120.0).abs() < 1e-9);
+        assert!((ws.normal_n_kn[0] - (-120.0)).abs() < 1e-9);
+        assert!((ws.normal_n_kn[STATION_COUNT - 1] - (-120.0)).abs() < 1e-9);
+        assert!((ws.max_normal_abs_kn() - 120.0).abs() < 1e-9);
+        assert!((ws.governing_normal_kn() - (-120.0)).abs() < 1e-9);
+        assert!((ws.torsion_t_knm[0] - 15.0).abs() < 1e-9);
+        assert!((ws.max_torsion_abs_knm() - 15.0).abs() < 1e-9);
     }
 }

@@ -118,30 +118,6 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     ],
     evidenceMedia: [
       {
-        id: "arch01-img-sap-axial",
-        kind: "SAP2000",
-        src: "/presentation/validation/civec/sap2000-axial-force.png",
-        alt: "Diagram gaya aksial 3D SAP2000 Studi Kasus Jembatan Pelengkung Baja",
-        caption:
-          "Diagram Gaya Aksial 3D SAP2000 v22.2.0 — Tied Beam Batang 1 (Pu = +5.947,45 kN) & Busur Utama",
-        width: 1280,
-        height: 689,
-        softwareVersion: "CSI SAP2000 v22.2.0",
-        sheetOrModelRef: "Model_Pelengkung_Baja_100m.sdb",
-      },
-      {
-        id: "arch01-img-sap-pmm",
-        kind: "SAP2000",
-        src: "/presentation/validation/civec/sap2000-steel-pmm-check.png",
-        alt: "Steel Frame Design Check PMM Ratio SAP2000 Studi Kasus Jembatan Pelengkung Baja",
-        caption:
-          "Visualisasi Steel Design Check (PMM Ratio AISC 360-16) seluruh rangka pelengkung baja",
-        width: 1280,
-        height: 690,
-        softwareVersion: "CSI SAP2000 v22.2.0",
-        sheetOrModelRef: "Steel Frame Design AISC 360-16",
-      },
-      {
         id: "arch01-img-ibds",
         kind: "IBDS",
         src: "/presentation/manual/screenshots/06-steel-results.png",
@@ -239,28 +215,6 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
       },
     ],
     evidenceMedia: [
-      {
-        id: "arch02-img-sap-moment",
-        kind: "SAP2000",
-        src: "/presentation/validation/civec/sap2000-moment-m33.png",
-        alt: "Diagram momen lentur M3-3 SAP2000 Studi Kasus Jembatan Pelengkung Baja",
-        caption: "Diagram Momen Lentur (M3-3) SAP2000 v22.2.0 pada sistem gelagar lantai & busur",
-        width: 1280,
-        height: 689,
-        softwareVersion: "CSI SAP2000 v22.2.0",
-        sheetOrModelRef: "Gelagar Memanjang L = 5 m",
-      },
-      {
-        id: "arch02-img-sap-deform",
-        kind: "SAP2000",
-        src: "/presentation/validation/civec/sap2000-deformasi-3d.png",
-        alt: "Deformasi 3D SAP2000 Studi Kasus Jembatan Pelengkung Baja",
-        caption:
-          "Verifikasi Deformasi Global & Gelagar SAP2000 (Δ_truk = 2,68 mm < L/800 = 6,25 mm)",
-        width: 1280,
-        height: 688,
-        softwareVersion: "CSI SAP2000 v22.2.0",
-      },
       {
         id: "arch02-img-ibds",
         kind: "IBDS",
@@ -371,26 +325,15 @@ export const VALIDATION_CASE_CARDS: readonly ValidationCaseCard[] = [
     ],
     evidenceMedia: [
       {
-        id: "arch03-img-sap-shear",
-        kind: "SAP2000",
-        src: "/presentation/validation/civec/sap2000-shear-v22.png",
-        alt: "Diagram gaya geser V2-2 SAP2000 Studi Kasus Jembatan Pelengkung Baja",
-        caption:
-          "Diagram Gaya Geser (V2-2) SAP2000 v22.2.0 pada sistem gelagar melintang & rangka lantai",
-        width: 1280,
-        height: 689,
-        softwareVersion: "CSI SAP2000 v22.2.0",
-      },
-      {
-        id: "arch03-img-iso",
+        id: "arch03-img-ibds",
         kind: "IBDS",
-        src: "/presentation/validation/civec/padmadhara-3d-isometric.png",
-        alt: "Model 3D Isometrik Studi Kasus Jembatan Pelengkung Baja",
+        src: "/presentation/manual/screenshots/05-steel-params.png",
+        alt: "Parameter desain dan katalog profil baja WF & BOX di erzysh-IBDS",
         caption:
-          "Tata letak struktural Gelagar Melintang WF 800×300×241 & Ikatan Angin Bawah BOX 150×150×9",
-        width: 1040,
-        height: 584,
-        softwareVersion: "Model 3D BIM · Studi Kasus Pelengkung Baja",
+          "Panel parameter desain SNI 1729:2020 dan filter katalog profil baja (WF 800×300 & BOX 150×150×9) di erzysh-IBDS",
+        width: 1280,
+        height: 720,
+        softwareVersion: `erzysh-IBDS v${APP_VERSION}`,
       },
     ],
     sniClauses: [

@@ -14,6 +14,7 @@ import {
 } from "@/components/canvas/Beam3DExtrudedViewport";
 import {
   buildProjectedDiagram3D,
+  buildStackedVerticalDiagramLayout,
   createBeamDiagramProjector,
   downsampleDiagramIndices,
   MultiModeDiagram2DOverlay,
@@ -24,23 +25,31 @@ import type { CoordinateSystemMode } from "@/types/branded-units";
 function buildSnapshot(options: {
   coordinateMode: CoordinateSystemMode;
   preset: "ISOMETRIC_3D" | "FRONT_2D";
+  yaw?: number;
+  pitch?: number;
   spanMm?: number;
   halfHeightMm?: number;
   widthCss?: number;
   heightCss?: number;
+  includeExactCenters?: boolean;
 }): ViewportProjectionSnapshot {
   const {
     coordinateMode,
     preset,
+    yaw,
+    pitch,
     spanMm = 6_000,
     halfHeightMm = 150,
     widthCss = 1280,
     heightCss = 720,
+    includeExactCenters = false,
   } = options;
 
   const up = resolveUpVector(coordinateMode);
   const basis = computeOrbitCameraBasis(up, [1, 0, 0]);
   const center: Vec3Tuple = [spanMm * 0.5, 0, 0];
+  const beamCenterAWorld: Vec3Tuple = [0, 0, 0];
+  const beamCenterBWorld: Vec3Tuple = [spanMm, 0, 0];
   const beamTopAWorld: Vec3Tuple = [
     up[0] * halfHeightMm,
     up[1] * halfHeightMm,
@@ -57,16 +66,16 @@ function buildSnapshot(options: {
       ? {
           target: center,
           distance: 10_500,
-          yaw: -0.62,
-          pitch: 0.42,
+          yaw: yaw ?? -0.62,
+          pitch: pitch ?? 0.42,
           orthographic: false,
           preset: "ISOMETRIC_3D",
         }
       : {
           target: center,
           distance: 10_500,
-          yaw: 0,
-          pitch: 0,
+          yaw: yaw ?? 0,
+          pitch: pitch ?? 0,
           orthographic: true,
           preset: "FRONT_2D",
         };
@@ -85,11 +94,22 @@ function buildSnapshot(options: {
     isOrthographic: camera.orthographic,
     worldUnitsPerPixel: (2 * halfHeight) / heightCss,
     cameraPreset: preset,
-    endAScreen: projectWorldToScreen(matrices.viewProjection, [0, 0, 0], widthCss, heightCss),
-    endBScreen: projectWorldToScreen(matrices.viewProjection, [spanMm, 0, 0], widthCss, heightCss),
+    endAScreen: projectWorldToScreen(
+      matrices.viewProjection,
+      beamCenterAWorld,
+      widthCss,
+      heightCss,
+    ),
+    endBScreen: projectWorldToScreen(
+      matrices.viewProjection,
+      beamCenterBWorld,
+      widthCss,
+      heightCss,
+    ),
     worldUp: up,
     beamTopAWorld,
     beamTopBWorld,
+    ...(includeExactCenters ? { beamCenterAWorld, beamCenterBWorld } : {}),
   };
 }
 
@@ -244,25 +264,110 @@ describe("MultiModeDiagram2DOverlay 3D beam-axis projection", () => {
     expect(html).not.toContain("<clipPath");
   });
 
-  it("keeps STACKED_VERTICAL mode rendering SingleDiagramCard intact and supports fallback without projection", () => {
-    const snapshot = buildSnapshot({ coordinateMode: "Z-Up", preset: "FRONT_2D" });
-    const views = makeMockStationViews(128, 6);
+  it("renders true 3D-projected STACKED_VERTICAL slots with suspension rails and orbits 360° across Z-Up and Y-Up", () => {
+    const views = makeMockStationViews(256, 6);
+    const allVisible = { bmd: true, sfd: true, nfd: true, tfd: true };
 
+    for (const coordinateMode of ["Z-Up", "Y-Up"] as const) {
+      for (const yaw of [0, -0.62, Math.PI, 0.75 * Math.PI]) {
+        const snapshot = buildSnapshot({
+          coordinateMode,
+          preset: "ISOMETRIC_3D",
+          yaw,
+          pitch: 0.38,
+          includeExactCenters: true,
+        });
+
+        const layout = buildStackedVerticalDiagramLayout(
+          views,
+          allVisible,
+          snapshot,
+          snapshot.endAScreen,
+          snapshot.endBScreen,
+          6,
+        );
+        expect(layout).not.toBeNull();
+        expect(layout!.isEdgeOn).toBe(false);
+        expect(layout!.rails).toHaveLength(2);
+        expect(layout!.slots).toHaveLength(4);
+
+        // Slots must step cleanly downward below the beam centerline in screen Y
+        for (let k = 0; k < layout!.slots.length; k++) {
+          const slot = layout!.slots[k]!;
+          expect(slot.projector).not.toBeNull();
+          expect(slot.diagram).not.toBeNull();
+          expect(Number.isFinite(slot.pillX)).toBe(true);
+          expect(Number.isFinite(slot.pillY)).toBe(true);
+          if (k > 0) {
+            const prev = layout!.slots[k - 1]!;
+            expect(slot.projector!.endA.y).toBeGreaterThan(prev.projector!.endA.y + 40);
+            expect(slot.projector!.endB.y).toBeGreaterThan(prev.projector!.endB.y + 40);
+          }
+        }
+
+        // At 180° back view (yaw = Math.PI), beam ends flip left-to-right (endA.x > endB.x),
+        // confirming true 360° 3D rotation while badges remain finite and upright.
+        const firstSlot = layout!.slots[0]!;
+        if (Math.abs(yaw - Math.PI) < 1e-6) {
+          expect(firstSlot.projector!.endA.x).toBeGreaterThan(firstSlot.projector!.endB.x);
+        } else if (Math.abs(yaw) < 1e-6) {
+          expect(firstSlot.projector!.endB.x).toBeGreaterThan(firstSlot.projector!.endA.x);
+        }
+      }
+    }
+
+    // Verify SSR SVG markup for STACKED_VERTICAL renders 3D slots + rails (not flat SingleDiagramCard)
+    const isoSnapshot = buildSnapshot({
+      coordinateMode: "Z-Up",
+      preset: "ISOMETRIC_3D",
+      includeExactCenters: true,
+    });
     const stackedHtml = renderToString(
       React.createElement(MultiModeDiagram2DOverlay, {
         stationViews: views,
         displayMode: "STACKED_VERTICAL",
-        visibility: { bmd: true, sfd: true, nfd: false, tfd: false },
-        projection: snapshot,
-        endAScreen: snapshot.endAScreen,
-        endBScreen: snapshot.endBScreen,
+        visibility: allVisible,
+        projection: isoSnapshot,
+        spanLengthM: 6,
+        endAScreen: isoSnapshot.endAScreen,
+        endBScreen: isoSnapshot.endBScreen,
       }),
     );
 
     expect(stackedHtml).toContain('data-display-mode="STACKED_VERTICAL"');
-    expect(stackedHtml).toContain('data-component="SingleDiagramCard"');
+    expect(stackedHtml).toContain('data-diagram-suspension-rail="left"');
+    expect(stackedHtml).toContain('data-diagram-suspension-rail="right"');
+    expect(stackedHtml).toContain('data-diagram-slot="bmd"');
+    expect(stackedHtml).toContain('data-diagram-slot="sfd"');
+    expect(stackedHtml).toContain('data-diagram-slot="nfd"');
+    expect(stackedHtml).toContain('data-diagram-slot="tfd"');
+    expect(stackedHtml).toContain('data-diagram-pill="bmd"');
+    expect(stackedHtml).not.toContain('data-component="SingleDiagramCard"');
+    expect(stackedHtml).not.toContain("<clipPath");
+    expect(stackedHtml).not.toContain("NaN");
 
-    // Fallback without 3D projection snapshot still renders IN_PLACE_BEAM_AXIS cleanly.
+    // Edge-on orbit guard (yaw = Math.PI / 2): skips polygons cleanly and still renders upright legend pills
+    const edgeOnSnapshot = buildSnapshot({
+      coordinateMode: "Z-Up",
+      preset: "ISOMETRIC_3D",
+      yaw: Math.PI / 2,
+      pitch: 0,
+      includeExactCenters: true,
+    });
+    const edgeOnLayout = buildStackedVerticalDiagramLayout(
+      views,
+      { bmd: true, sfd: true, nfd: false, tfd: false },
+      edgeOnSnapshot,
+      edgeOnSnapshot.endAScreen,
+      edgeOnSnapshot.endBScreen,
+      6,
+    );
+    expect(edgeOnLayout).not.toBeNull();
+    expect(edgeOnLayout!.isEdgeOn).toBe(true);
+    expect(edgeOnLayout!.rails).toHaveLength(0);
+    expect(edgeOnLayout!.slots[0]!.diagram).toBeNull();
+
+    // Fallback without 3D projection snapshot still renders both IN_PLACE_BEAM_AXIS & STACKED_VERTICAL cleanly.
     const fallbackHtml = renderToString(
       React.createElement(MultiModeDiagram2DOverlay, {
         stationViews: views,

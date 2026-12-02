@@ -49,6 +49,10 @@ export interface SolvedSupportReactions {
   readonly raAxialKn: Kilonewton;
   /** Horizontal axial reaction force `R_Bs` at right support (`s = L`) in kN. */
   readonly rbAxialKn: Kilonewton;
+  /** Torsional reaction moment `T_RA` about `+x` at left support (`s = 0`) in kNm. */
+  readonly raTorsionKnm?: KilonewtonMeter;
+  /** Torsional reaction moment `T_RB` about `+x` at right support (`s = L`) in kNm. */
+  readonly rbTorsionKnm?: KilonewtonMeter;
   /** Total downward vertical load sum `F_down` in kN. */
   readonly totalDownwardLoadKn: Kilonewton;
   /** Mohr compatibility rotation integral `Phi_A` in kNm. */
@@ -99,10 +103,22 @@ export function solveSupportReactions(
 
   workspace.clear_loads();
   for (const pl of config.pointLoads) {
-    workspace.push_point_load(pl.magnitude, pl.position);
+    const angleDeg = pl.angleDeg ?? 0;
+    const eccentricityMm = pl.eccentricityMm ?? 0;
+    const alphaRad = (angleDeg * Math.PI) / 180;
+    const pPerp = angleDeg === 0 ? pl.magnitude : pl.magnitude * Math.cos(alphaRad);
+    const pAxial = angleDeg === 0 ? 0 : pl.magnitude * Math.sin(alphaRad);
+    const tExt = eccentricityMm === 0 ? 0 : pPerp * (eccentricityMm / 1000);
+    workspace.push_point_load_3d(pPerp, pAxial, tExt, pl.position);
   }
   for (const dl of config.distributedLoads) {
-    workspace.push_distributed_load(dl.magnitude, dl.startPosition, dl.endPosition);
+    const angleDeg = dl.angleDeg ?? 0;
+    const eccentricityMm = dl.eccentricityMm ?? 0;
+    const alphaRad = (angleDeg * Math.PI) / 180;
+    const qPerp = angleDeg === 0 ? dl.magnitude : dl.magnitude * Math.cos(alphaRad);
+    const qAxial = angleDeg === 0 ? 0 : dl.magnitude * Math.sin(alphaRad);
+    const tExtPerM = eccentricityMm === 0 ? 0 : qPerp * (eccentricityMm / 1000);
+    workspace.push_distributed_load_3d(qPerp, qAxial, tExtPerM, dl.startPosition, dl.endPosition);
   }
   if (config.includeSelfWeight && selfWeightKnPerM > 0) {
     workspace.push_distributed_load(selfWeightKnPerM, 0, config.spanLength);
@@ -132,6 +148,8 @@ export function solveSupportReactions(
     mbMomentKnm: kilonewtonMeter(workspace.mb_moment_knm()),
     raAxialKn: kilonewton(workspace.ra_axial_kn()),
     rbAxialKn: kilonewton(workspace.rb_axial_kn()),
+    raTorsionKnm: kilonewtonMeter(workspace.ra_torsion_knm()),
+    rbTorsionKnm: kilonewtonMeter(workspace.rb_torsion_knm()),
     totalDownwardLoadKn: kilonewton(workspace.total_downward_load_kn()),
     phiAKnm: kilonewtonMeter(workspace.phi_a_knm()),
     phiBKnm: kilonewtonMeter(workspace.phi_b_knm()),

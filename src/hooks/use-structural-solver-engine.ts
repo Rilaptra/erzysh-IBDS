@@ -207,8 +207,8 @@ export function useStructuralSolverEngine(): StructuralSolverEngineResult {
           ),
           absoluteMaxMuy: 0,
           absoluteMaxVu: initialSolve.diagrams.maxShearAbsKn,
-          absoluteMaxPu: Math.abs(initialSolve.diagrams.reactions.raAxialKn),
-          absoluteMaxTu: 0,
+          absoluteMaxPu: initialSolve.diagrams.maxNormalAbsKn,
+          absoluteMaxTu: initialSolve.diagrams.maxTorsionAbsKnm,
         };
 
         // Run SNI section optimization using Mode A governing forces
@@ -232,7 +232,7 @@ export function useStructuralSolverEngine(): StructuralSolverEngineResult {
               factoredMomentMux: kilonewtonMeter(govForces.absoluteMaxMux),
               factoredMomentMuy: kilonewtonMeter(0),
               factoredShearVu: kilonewton(govForces.absoluteMaxVu),
-              factoredAxialPu: kilonewton(govForces.absoluteMaxPu),
+              factoredAxialPu: kilonewton(initialSolve.diagrams.governingNormalKn),
               factoredTorsionTu: kilonewtonMeter(govForces.absoluteMaxTu),
               unbracedLengthLbM: meter(effectiveLbM),
               spanLengthM: meter(activeSpanM),

@@ -5,7 +5,6 @@
  * - Section dimensions (bw x h in mm)
  * - Concrete clear cover (dc in mm)
  * - Longitudinal and stirrup rebar grade selectors (BJTP / BJTS)
- * - Maximum aggregate size
  */
 
 "use client";
@@ -56,20 +55,21 @@ export function ConcreteDesignParametersForm(): ReactElement {
   } = useBeamSimulatorStore();
 
   return (
-    <FieldGroup className="gap-2.5 text-xs">
+    <FieldGroup className="gap-3 text-xs">
       {/* 1. Mutu Beton: Silinder fc' atau Kubus K */}
       <Field>
-        <FieldLabel className="text-muted-foreground font-semibold">
+        <FieldLabel className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
           Mutu Kuat Tekan Beton
         </FieldLabel>
         <div className="grid grid-cols-2 gap-2">
           <Field>
-            <span className="text-muted-foreground text-[10px]">Silinder fc'</span>
-            <InputGroup>
+            <span className="text-[11px] font-medium text-slate-300">Silinder fc&apos;</span>
+            <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
               <InputGroupInput
                 type="number"
                 min="17"
                 max="60"
+                className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
                 value={Number(concreteFcMpa)}
                 onChange={(e) =>
                   beamSimulatorActions.setConcreteParameters({
@@ -78,12 +78,17 @@ export function ConcreteDesignParametersForm(): ReactElement {
                   })
                 }
               />
-              <InputGroupAddon align="inline-end">MPa</InputGroupAddon>
+              <InputGroupAddon
+                align="inline-end"
+                className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+              >
+                MPa
+              </InputGroupAddon>
             </InputGroup>
           </Field>
 
           <Field>
-            <span className="text-muted-foreground text-[10px]">Atau Kubus K-xxx</span>
+            <span className="text-[11px] font-medium text-slate-300">Kubus K-xxx</span>
             <Select
               value={concreteCubeGrade ?? "NONE"}
               onValueChange={(val) => {
@@ -96,14 +101,16 @@ export function ConcreteDesignParametersForm(): ReactElement {
                 }
               }}
             >
-              <SelectTrigger className="w-full">
+              <SelectTrigger className="h-8 w-full border-slate-800 bg-slate-900/70 text-xs text-slate-100">
                 <SelectValue placeholder="Pilih K-xxx..." />
               </SelectTrigger>
               <SelectContent onPointerDown={(e) => e.stopPropagation()}>
                 <SelectGroup>
-                  <SelectItem value="NONE">Manual fc'</SelectItem>
+                  <SelectItem value="NONE" className="text-xs">
+                    Manual fc&apos;
+                  </SelectItem>
                   {CUBE_GRADES.map((k) => (
-                    <SelectItem key={k} value={k}>
+                    <SelectItem key={k} value={k} className="font-mono text-xs">
                       {k}
                     </SelectItem>
                   ))}
@@ -117,11 +124,12 @@ export function ConcreteDesignParametersForm(): ReactElement {
       {/* 2. Dimensi Penampang Balok (bw x h) */}
       <div className="grid grid-cols-2 gap-2">
         <Field>
-          <FieldLabel className="text-muted-foreground font-semibold">Lebar bw</FieldLabel>
-          <InputGroup>
+          <FieldLabel className="text-[11px] font-medium text-slate-300">Lebar bw</FieldLabel>
+          <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
             <InputGroupInput
               type="number"
               step="25"
+              className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
               value={Number(concreteBwMm)}
               onChange={(e) =>
                 beamSimulatorActions.setConcreteParameters({
@@ -129,16 +137,22 @@ export function ConcreteDesignParametersForm(): ReactElement {
                 })
               }
             />
-            <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+            <InputGroupAddon
+              align="inline-end"
+              className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+            >
+              mm
+            </InputGroupAddon>
           </InputGroup>
         </Field>
 
         <Field>
-          <FieldLabel className="text-muted-foreground font-semibold">Tinggi h</FieldLabel>
-          <InputGroup>
+          <FieldLabel className="text-[11px] font-medium text-slate-300">Tinggi h</FieldLabel>
+          <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
             <InputGroupInput
               type="number"
               step="50"
+              className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
               value={Number(concreteHMm)}
               onChange={(e) =>
                 beamSimulatorActions.setConcreteParameters({
@@ -146,20 +160,26 @@ export function ConcreteDesignParametersForm(): ReactElement {
                 })
               }
             />
-            <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+            <InputGroupAddon
+              align="inline-end"
+              className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+            >
+              mm
+            </InputGroupAddon>
           </InputGroup>
         </Field>
       </div>
 
       {/* 3. Selimut Beton (dc) */}
       <Field>
-        <FieldLabel className="text-muted-foreground font-semibold">
+        <FieldLabel className="text-xs font-medium text-slate-300">
           Tebal Selimut Bersih dc
         </FieldLabel>
-        <InputGroup>
+        <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
           <InputGroupInput
             type="number"
             step="5"
+            className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
             value={Number(concreteCoverMm)}
             onChange={(e) =>
               beamSimulatorActions.setConcreteParameters({
@@ -167,13 +187,18 @@ export function ConcreteDesignParametersForm(): ReactElement {
               })
             }
           />
-          <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+          <InputGroupAddon
+            align="inline-end"
+            className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+          >
+            mm
+          </InputGroupAddon>
         </InputGroup>
       </Field>
 
       {/* 4. Mutu Tulangan Pokok Memanjang */}
       <Field>
-        <FieldLabel className="text-muted-foreground font-semibold">
+        <FieldLabel className="text-xs font-medium text-slate-300">
           Mutu Tulangan Pokok Memanjang
         </FieldLabel>
         <Select
@@ -184,13 +209,13 @@ export function ConcreteDesignParametersForm(): ReactElement {
             })
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="h-8 w-full border-slate-800 bg-slate-900/70 text-xs text-slate-100">
             <SelectValue />
           </SelectTrigger>
           <SelectContent onPointerDown={(e) => e.stopPropagation()}>
             <SelectGroup>
               {REBAR_GRADES.map((rg) => (
-                <SelectItem key={rg.value} value={rg.value}>
+                <SelectItem key={rg.value} value={rg.value} className="text-xs">
                   {rg.label}
                 </SelectItem>
               ))}
@@ -201,7 +226,7 @@ export function ConcreteDesignParametersForm(): ReactElement {
 
       {/* 5. Mutu Tulangan Sengkang Geser */}
       <Field>
-        <FieldLabel className="text-muted-foreground font-semibold">
+        <FieldLabel className="text-xs font-medium text-slate-300">
           Mutu Tulangan Sengkang Geser
         </FieldLabel>
         <Select
@@ -212,13 +237,13 @@ export function ConcreteDesignParametersForm(): ReactElement {
             })
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="h-8 w-full border-slate-800 bg-slate-900/70 text-xs text-slate-100">
             <SelectValue />
           </SelectTrigger>
           <SelectContent onPointerDown={(e) => e.stopPropagation()}>
             <SelectGroup>
               {REBAR_GRADES.map((rg) => (
-                <SelectItem key={rg.value} value={rg.value}>
+                <SelectItem key={rg.value} value={rg.value} className="text-xs">
                   {rg.label}
                 </SelectItem>
               ))}

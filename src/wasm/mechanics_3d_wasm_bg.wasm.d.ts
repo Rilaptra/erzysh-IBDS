@@ -43,6 +43,7 @@ export const solverworkspace_build_rebar_cage_3d: (
 export const solverworkspace_clear_loads: (a: number) => void;
 export const solverworkspace_curvature_ptr: (a: number) => number;
 export const solverworkspace_deflection_ptr: (a: number) => number;
+export const solverworkspace_governing_normal_kn: (a: number) => number;
 export const solverworkspace_is_statically_indeterminate: (a: number) => number;
 export const solverworkspace_iwf_fillet_segments: (a: number) => number;
 export const solverworkspace_iwf_perimeter_vertex_count: (a: number) => number;
@@ -54,9 +55,11 @@ export const solverworkspace_max_deflection_station_m: (a: number) => number;
 export const solverworkspace_max_moment_abs_knm: (a: number) => number;
 export const solverworkspace_max_moment_station_m: (a: number) => number;
 export const solverworkspace_max_negative_moment_knm: (a: number) => number;
+export const solverworkspace_max_normal_abs_kn: (a: number) => number;
 export const solverworkspace_max_positive_moment_knm: (a: number) => number;
 export const solverworkspace_max_rotation_abs_rad: (a: number) => number;
 export const solverworkspace_max_shear_abs_kn: (a: number) => number;
+export const solverworkspace_max_torsion_abs_knm: (a: number) => number;
 export const solverworkspace_mb_moment_knm: (a: number) => number;
 export const solverworkspace_mesh_colors_len: (a: number) => number;
 export const solverworkspace_mesh_colors_ptr: (a: number) => number;
@@ -80,10 +83,27 @@ export const solverworkspace_push_distributed_load: (
   c: number,
   d: number,
 ) => void;
+export const solverworkspace_push_distributed_load_3d: (
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+  e: number,
+  f: number,
+) => void;
 export const solverworkspace_push_point_load: (a: number, b: number, c: number) => void;
+export const solverworkspace_push_point_load_3d: (
+  a: number,
+  b: number,
+  c: number,
+  d: number,
+  e: number,
+) => void;
 export const solverworkspace_ra_axial_kn: (a: number) => number;
+export const solverworkspace_ra_torsion_knm: (a: number) => number;
 export const solverworkspace_ra_vertical_kn: (a: number) => number;
 export const solverworkspace_rb_axial_kn: (a: number) => number;
+export const solverworkspace_rb_torsion_knm: (a: number) => number;
 export const solverworkspace_rb_vertical_kn: (a: number) => number;
 export const solverworkspace_rebar_indices_len: (a: number) => number;
 export const solverworkspace_rebar_indices_ptr: (a: number) => number;

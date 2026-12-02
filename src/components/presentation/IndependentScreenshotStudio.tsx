@@ -4,6 +4,7 @@ import gsap from "gsap";
 import {
   CheckCircle2Icon,
   CheckIcon,
+  ClipboardPasteIcon,
   Code2Icon,
   Columns2Icon,
   DownloadIcon,
@@ -120,10 +121,10 @@ export function IndependentScreenshotStudio({
   const [rightMode, setRightMode] = useState<RightViewMode>("gallery");
   const [activeFilter, setActiveFilter] = useState<StudioFilterKey>("all");
   const [compareLeftId, setCompareLeftId] = useState<string>(
-    CIVEC_SEED_EVIDENCE_ITEMS[1]?.id ?? "",
+    CIVEC_SEED_EVIDENCE_ITEMS[0]?.id ?? "",
   );
   const [compareRightId, setCompareRightId] = useState<string>(
-    CIVEC_SEED_EVIDENCE_ITEMS[5]?.id ?? "",
+    CIVEC_SEED_EVIDENCE_ITEMS[1]?.id ?? "",
   );
   const [lightboxItem, setLightboxItem] = useState<IndependentEvidenceItem | null>(null);
   const [zoomIndex, setZoomIndex] = useState(0);
@@ -291,7 +292,16 @@ export function IndependentScreenshotStudio({
         setFormTitle("");
         setFormMetrics("");
         if (savedBatch[0]) {
-          setCompareLeftId(savedBatch[0].id);
+          setCompareLeftId((prev) => prev || savedBatch[0]!.id);
+          if (savedBatch[1]) {
+            setCompareRightId(savedBatch[1].id);
+          } else if (refreshed.length >= 2) {
+            setCompareRightId((prev) =>
+              prev && prev !== savedBatch[0]!.id
+                ? prev
+                : (refreshed.find((item) => item.id !== savedBatch[0]!.id)?.id ?? ""),
+            );
+          }
         }
         setStatusBanner({
           tone: "success",
@@ -384,7 +394,15 @@ export function IndependentScreenshotStudio({
   };
 
   const handleExportJson = (): void => {
-    const json = exportEvidenceBundleToJson(userItems.length > 0 ? userItems : allItems);
+    const itemsToExport = userItems.length > 0 ? userItems : allItems;
+    if (itemsToExport.length === 0) {
+      setStatusBanner({
+        tone: "error",
+        text: "Belum ada screenshot yang tersimpan untuk diekspor ke JSON.",
+      });
+      return;
+    }
+    const json = exportEvidenceBundleToJson(itemsToExport);
     const blob = new Blob([json], { type: "application/json" });
     const url = URL.createObjectURL(blob);
     const link = document.createElement("a");
@@ -556,7 +574,7 @@ export function IndependentScreenshotStudio({
             />
 
             <span className="inline-flex items-center gap-1 rounded-full border border-cyan-400/35 bg-[#050c18]/90 px-2 py-0.5 font-mono text-[8.5px] font-semibold text-cyan-200">
-              <span aria-hidden="true">📋</span>
+              <ClipboardPasteIcon className="size-2.5 text-cyan-300" aria-hidden="true" />
               <span>Seret / Ctrl+V / Pilih Gambar</span>
             </span>
 
@@ -741,85 +759,148 @@ export function IndependentScreenshotStudio({
             )}
           </div>
 
-          {rightMode === "compare" && compareLeft && compareRight ? (
-            /* SIDE-BY-SIDE COMPARE STAGE */
-            <div className="grid flex-1 gap-3 sm:grid-cols-2">
-              {(
-                [
-                  {
-                    slotLabel: "Panel Kiri",
-                    selected: compareLeft,
-                    onChange: setCompareLeftId,
-                  },
-                  {
-                    slotLabel: "Panel Kanan",
-                    selected: compareRight,
-                    onChange: setCompareRightId,
-                  },
-                ] as const
-              ).map(({ slotLabel, selected, onChange }) => (
-                <div
-                  key={slotLabel}
-                  className="flex flex-col overflow-hidden rounded-xl border border-cyan-500/20 bg-[#050b16]"
-                >
-                  <div className="flex items-center justify-between gap-2 border-b border-cyan-500/15 bg-[#091426] px-2.5 py-2">
-                    <span className="font-mono text-[9px] font-bold text-cyan-300 uppercase">
-                      {slotLabel}
-                    </span>
-                    <select
-                      value={selected.id}
-                      onChange={(e) => onChange(e.target.value)}
-                      className="max-w-[200px] truncate rounded border border-cyan-500/25 bg-[#050b16] px-1.5 py-0.5 text-[10px] text-slate-100"
-                    >
-                      {allItems.map((item) => (
-                        <option key={item.id} value={item.id}>
-                          [{SOURCE_META[item.source].label}] {item.title.slice(0, 34)}
-                        </option>
-                      ))}
-                    </select>
-                  </div>
-
-                  <button
-                    type="button"
-                    onClick={() => setLightboxItem(selected)}
-                    className="group relative aspect-16/10 w-full cursor-pointer overflow-hidden bg-[#030712]"
+          {rightMode === "compare" ? (
+            allItems.length >= 2 && compareLeft && compareRight ? (
+              /* SIDE-BY-SIDE COMPARE STAGE */
+              <div className="grid flex-1 gap-3 sm:grid-cols-2">
+                {(
+                  [
+                    {
+                      slotLabel: "Panel Kiri",
+                      selected: compareLeft,
+                      onChange: setCompareLeftId,
+                    },
+                    {
+                      slotLabel: "Panel Kanan",
+                      selected: compareRight,
+                      onChange: setCompareRightId,
+                    },
+                  ] as const
+                ).map(({ slotLabel, selected, onChange }) => (
+                  <div
+                    key={slotLabel}
+                    className="flex flex-col overflow-hidden rounded-xl border border-cyan-500/20 bg-[#050b16]"
                   >
-                    {selected.dataUrl ? (
-                      <img
-                        src={selected.dataUrl}
-                        alt={selected.title}
-                        className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
-                      />
-                    ) : null}
-                    <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-[#050a14]/88 px-2 py-0.5 font-mono text-[9px] text-cyan-200 opacity-85 transition-opacity group-hover:opacity-100">
-                      <Maximize2Icon className="size-2.5" aria-hidden="true" />
-                      Perbesar
-                    </span>
-                  </button>
+                    <div className="flex items-center justify-between gap-2 border-b border-cyan-500/15 bg-[#091426] px-2.5 py-2">
+                      <span className="font-mono text-[9px] font-bold text-cyan-300 uppercase">
+                        {slotLabel}
+                      </span>
+                      <select
+                        value={selected.id}
+                        onChange={(e) => onChange(e.target.value)}
+                        className="max-w-[200px] truncate rounded border border-cyan-500/25 bg-[#050b16] px-1.5 py-0.5 text-[10px] text-slate-100"
+                      >
+                        {allItems.map((item) => (
+                          <option key={item.id} value={item.id}>
+                            [{SOURCE_META[item.source].label}] {item.title.slice(0, 34)}
+                          </option>
+                        ))}
+                      </select>
+                    </div>
 
-                  <div className="space-y-0.5 border-t border-cyan-500/15 px-2.5 py-2">
-                    <p className="line-clamp-1 text-xs font-semibold text-slate-100">
-                      {selected.title}
-                    </p>
-                    <p className="line-clamp-1 font-mono text-[10px] text-emerald-300">
-                      {selected.metricsSummary}
-                    </p>
+                    <button
+                      type="button"
+                      onClick={() => setLightboxItem(selected)}
+                      className="group relative aspect-16/10 w-full cursor-pointer overflow-hidden bg-[#030712]"
+                    >
+                      {selected.dataUrl ? (
+                        <img
+                          src={selected.dataUrl}
+                          alt={selected.title}
+                          className="h-full w-full object-contain transition-transform duration-300 group-hover:scale-[1.03]"
+                        />
+                      ) : null}
+                      <span className="absolute right-2 bottom-2 inline-flex items-center gap-1 rounded-full bg-[#050a14]/88 px-2 py-0.5 font-mono text-[9px] text-cyan-200 opacity-85 transition-opacity group-hover:opacity-100">
+                        <Maximize2Icon className="size-2.5" aria-hidden="true" />
+                        Perbesar
+                      </span>
+                    </button>
+
+                    <div className="space-y-0.5 border-t border-cyan-500/15 px-2.5 py-2">
+                      <p className="line-clamp-1 text-xs font-semibold text-slate-100">
+                        {selected.title}
+                      </p>
+                      <p className="line-clamp-1 font-mono text-[10px] text-emerald-300">
+                        {selected.metricsSummary}
+                      </p>
+                    </div>
                   </div>
+                ))}
+              </div>
+            ) : (
+              /* FRIENDLY COMPARE EMPTY STATE (< 2 uploaded screenshots) */
+              <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-emerald-500/25 bg-[#050b16]/65 px-4 py-8 text-center">
+                <div className="flex size-10 items-center justify-center rounded-full border border-emerald-400/35 bg-emerald-500/10 text-emerald-300">
+                  <Columns2Icon className="size-4.5" aria-hidden="true" />
                 </div>
-              ))}
-            </div>
+                <div className="space-y-1">
+                  <p className="text-xs font-bold text-slate-100">
+                    Unggah minimal 2 screenshot untuk membandingkan berdampingan
+                  </p>
+                  <p className="max-w-md text-[11px] text-slate-400">
+                    Saat ini tersimpan{" "}
+                    <span className="font-mono font-semibold text-cyan-200">{allItems.length}</span>{" "}
+                    bukti. Tambahkan tangkapan layar SAP2000, Excel, atau IBDS lewat panel kiri atau
+                    tekan{" "}
+                    <kbd className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px]">
+                      Ctrl+V
+                    </kbd>
+                    .
+                  </p>
+                </div>
+                <div className="flex flex-wrap items-center justify-center gap-2">
+                  <Button
+                    type="button"
+                    size="sm"
+                    onClick={() => fileInputRef.current?.click()}
+                    className="h-7 cursor-pointer bg-cyan-400 px-3 text-[10.5px] font-bold text-slate-950 hover:bg-cyan-300"
+                  >
+                    <ImagePlusIcon className="size-3" aria-hidden="true" />
+                    <span>Pilih Gambar</span>
+                  </Button>
+                  <Button
+                    type="button"
+                    size="sm"
+                    variant="outline"
+                    onClick={() => setRightMode("gallery")}
+                    className="h-7 cursor-pointer border-cyan-500/30 bg-[#050b16] px-3 text-[10.5px] text-slate-200 hover:border-cyan-400/60"
+                  >
+                    Kembali ke Galeri
+                  </Button>
+                </div>
+              </div>
+            )
           ) : filteredItems.length === 0 ? (
-            <div className="flex flex-1 flex-col items-center justify-center gap-2 rounded-xl border border-dashed border-cyan-500/20 py-10 text-center">
-              <p className="text-xs font-semibold text-slate-200">
-                Belum ada gambar pada kategori ini
-              </p>
-              <p className="max-w-sm text-[11px] text-slate-400">
-                Seret gambar ke panel kiri atau tekan{" "}
-                <kbd className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px]">
-                  Ctrl+V
-                </kbd>{" "}
-                untuk menambahkan screenshot SAP2000 atau Excel.
-              </p>
+            <div className="flex flex-1 flex-col items-center justify-center gap-2.5 rounded-xl border border-dashed border-cyan-500/25 bg-[#050b16]/65 px-4 py-8 text-center">
+              <div className="flex size-10 items-center justify-center rounded-full border border-cyan-400/30 bg-cyan-500/10 text-cyan-300">
+                <ImagePlusIcon className="size-4.5" aria-hidden="true" />
+              </div>
+              <div className="space-y-1">
+                <p className="text-xs font-bold text-slate-100">
+                  {allItems.length === 0
+                    ? "Ruang Bukti Mandiri Siap Digunakan"
+                    : "Belum ada gambar pada filter kategori ini"}
+                </p>
+                <p className="max-w-md text-[11px] text-slate-400">
+                  Seret gambar ke panel kiri, impor berkas cadangan JSON, atau tekan{" "}
+                  <kbd className="rounded bg-slate-800 px-1.5 py-0.5 font-mono text-[10px]">
+                    Ctrl+V
+                  </kbd>{" "}
+                  untuk menyimpan screenshot validasi SAP2000, Excel, atau IBDS Anda secara lokal di
+                  browser.
+                </p>
+              </div>
+              {allItems.length === 0 ? (
+                <Button
+                  type="button"
+                  size="sm"
+                  onClick={() => fileInputRef.current?.click()}
+                  className="h-7 cursor-pointer bg-cyan-400 px-3 text-[10.5px] font-bold text-slate-950 hover:bg-cyan-300"
+                >
+                  <UploadCloudIcon className="size-3.5" aria-hidden="true" />
+                  <span>Unggah Screenshot Pertama</span>
+                </Button>
+              ) : null}
             </div>
           ) : (
             /* COMPACT GALLERY GRID (Scrolls cleanly inside 1 viewport!) */
@@ -855,8 +936,9 @@ export function IndependentScreenshotStudio({
                         >
                           {sourceStyle.label}
                         </span>
-                        <span className="absolute right-1.5 bottom-1.5 rounded bg-[#050a14]/85 px-1.5 py-0.5 font-mono text-[8px] text-cyan-200 opacity-0 transition-opacity group-hover:opacity-100">
-                          🔍 Zoom
+                        <span className="absolute right-1.5 bottom-1.5 inline-flex items-center gap-1 rounded bg-[#050a14]/85 px-1.5 py-0.5 font-mono text-[8px] text-cyan-200 opacity-0 transition-opacity group-hover:opacity-100">
+                          <ZoomInIcon className="size-2.5" aria-hidden="true" />
+                          <span>Zoom</span>
                         </span>
                       </button>
 

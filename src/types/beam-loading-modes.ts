@@ -65,6 +65,15 @@ export const STANDARD_RESTRAINTS: Record<
 // Load Primitives for Mode A (External Interactive Loading)
 // ============================================================================
 
+/** Minimum allowed load inclination angle from vertical (degrees). */
+export const MIN_LOAD_ANGLE_DEG = -75;
+/** Maximum allowed load inclination angle from vertical (degrees). */
+export const MAX_LOAD_ANGLE_DEG = 75;
+/** Minimum allowed lateral load eccentricity from shear center (millimeters). */
+export const MIN_LOAD_ECCENTRICITY_MM = -300;
+/** Maximum allowed lateral load eccentricity from shear center (millimeters). */
+export const MAX_LOAD_ECCENTRICITY_MM = 300;
+
 /**
  * Concentrated point load acting on the beam.
  */
@@ -74,6 +83,17 @@ export interface PointLoad {
   readonly magnitude: Kilonewton;
   /** Position from left support (x=0) in meters. 0 <= position <= L. */
   readonly position: Meter;
+  /**
+   * Optional inclination angle from vertical downward in degrees (default `0`, domain `[-75, +75]`).
+   * Positive angles tilt the load vector toward `+x` (end B), decomposing into
+   * `P_perp = P * cos(alpha)` (vertical) and `P_parallel = P * sin(alpha)` (axial).
+   */
+  readonly angleDeg?: number;
+  /**
+   * Optional lateral eccentricity from the beam shear center in millimeters (default `0`, domain `[-300, +300]`).
+   * Induces concentrated torsional moment `T = P_perp * (e / 1000)` in kNm about `+x`.
+   */
+  readonly eccentricityMm?: number;
 }
 
 /**
@@ -87,6 +107,17 @@ export interface DistributedLoad {
   readonly startPosition: Meter;
   /** End coordinate in meters (x2). startPosition < endPosition <= L. */
   readonly endPosition: Meter;
+  /**
+   * Optional inclination angle from vertical downward in degrees (default `0`, domain `[-75, +75]`).
+   * Positive angles tilt the load vector toward `+x` (end B), decomposing into
+   * `q_perp = q * cos(alpha)` (vertical) and `q_parallel = q * sin(alpha)` (axial).
+   */
+  readonly angleDeg?: number;
+  /**
+   * Optional lateral eccentricity from the beam shear center in millimeters (default `0`, domain `[-300, +300]`).
+   * Induces distributed torsional moment `t = q_perp * (e / 1000)` in kNm/m about `+x`.
+   */
+  readonly eccentricityMm?: number;
 }
 
 /**
@@ -264,6 +295,30 @@ export function validateModeAConfig(config: ExternalLoadsModeAConfig): void {
         `Point load position must be within span [0, ${config.spanLength} m].`,
       );
     }
+    if (
+      pl.angleDeg !== undefined &&
+      (!Number.isFinite(pl.angleDeg) ||
+        pl.angleDeg < MIN_LOAD_ANGLE_DEG ||
+        pl.angleDeg > MAX_LOAD_ANGLE_DEG)
+    ) {
+      throw new BeamLoadingValidationError(
+        `pointLoads[${idx}].angleDeg`,
+        pl.angleDeg,
+        `Point load inclination angle must be within [${MIN_LOAD_ANGLE_DEG}, ${MAX_LOAD_ANGLE_DEG}] deg.`,
+      );
+    }
+    if (
+      pl.eccentricityMm !== undefined &&
+      (!Number.isFinite(pl.eccentricityMm) ||
+        pl.eccentricityMm < MIN_LOAD_ECCENTRICITY_MM ||
+        pl.eccentricityMm > MAX_LOAD_ECCENTRICITY_MM)
+    ) {
+      throw new BeamLoadingValidationError(
+        `pointLoads[${idx}].eccentricityMm`,
+        pl.eccentricityMm,
+        `Point load eccentricity must be within [${MIN_LOAD_ECCENTRICITY_MM}, ${MAX_LOAD_ECCENTRICITY_MM}] mm.`,
+      );
+    }
   }
 
   for (const [idx, dl] of config.distributedLoads.entries()) {
@@ -276,6 +331,30 @@ export function validateModeAConfig(config: ExternalLoadsModeAConfig): void {
         `distributedLoads[${idx}]`,
         `x1=${dl.startPosition}, x2=${dl.endPosition}`,
         `Distributed load range must satisfy 0 <= x1 < x2 <= ${config.spanLength} m.`,
+      );
+    }
+    if (
+      dl.angleDeg !== undefined &&
+      (!Number.isFinite(dl.angleDeg) ||
+        dl.angleDeg < MIN_LOAD_ANGLE_DEG ||
+        dl.angleDeg > MAX_LOAD_ANGLE_DEG)
+    ) {
+      throw new BeamLoadingValidationError(
+        `distributedLoads[${idx}].angleDeg`,
+        dl.angleDeg,
+        `Distributed load inclination angle must be within [${MIN_LOAD_ANGLE_DEG}, ${MAX_LOAD_ANGLE_DEG}] deg.`,
+      );
+    }
+    if (
+      dl.eccentricityMm !== undefined &&
+      (!Number.isFinite(dl.eccentricityMm) ||
+        dl.eccentricityMm < MIN_LOAD_ECCENTRICITY_MM ||
+        dl.eccentricityMm > MAX_LOAD_ECCENTRICITY_MM)
+    ) {
+      throw new BeamLoadingValidationError(
+        `distributedLoads[${idx}].eccentricityMm`,
+        dl.eccentricityMm,
+        `Distributed load eccentricity must be within [${MIN_LOAD_ECCENTRICITY_MM}, ${MAX_LOAD_ECCENTRICITY_MM}] mm.`,
       );
     }
   }

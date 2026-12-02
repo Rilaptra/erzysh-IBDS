@@ -73,6 +73,10 @@ export class SolverWorkspace {
    */
   deflection_ptr(): number;
   /**
+   * Signed governing axial force `N_gov` in kN (`+` tension, `-` compression).
+   */
+  governing_normal_kn(): number;
+  /**
    * Whether the active support configuration is statically indeterminate.
    */
   is_statically_indeterminate(): boolean;
@@ -117,6 +121,10 @@ export class SolverWorkspace {
    */
   max_negative_moment_knm(): number;
   /**
+   * Maximum absolute axial force `|N|_max` in kN.
+   */
+  max_normal_abs_kn(): number;
+  /**
    * Maximum positive (sagging) bending moment `M_max^+` in kNm.
    */
   max_positive_moment_knm(): number;
@@ -128,6 +136,10 @@ export class SolverWorkspace {
    * Maximum absolute shear force `|V|_max` in kN.
    */
   max_shear_abs_kn(): number;
+  /**
+   * Maximum absolute torsional moment `|T|_max` in kNm.
+   */
+  max_torsion_abs_knm(): number;
   /**
    * Internal bending moment at right support B (`s = L`) in kNm (sagging `+`, hogging `-`).
    */
@@ -198,9 +210,30 @@ export class SolverWorkspace {
    */
   push_applied_moment(magnitude_knm: number, position_m: number): void;
   /**
+   * Pushes a 3D uniform distributed load with perpendicular (`q_perp_kn_per_m`), axial (`q_axial_kn_per_m` along `+x`),
+   * and torsional (`t_ext_knm_per_m` about `+x`) intensities on `[start_m, end_m]` in meters.
+   */
+  push_distributed_load_3d(
+    q_perp_kn_per_m: number,
+    q_axial_kn_per_m: number,
+    t_ext_knm_per_m: number,
+    start_m: number,
+    end_m: number,
+  ): void;
+  /**
    * Pushes a uniform downward distributed load (`q` in kN/m on `[start_m, end_m]` in meters).
    */
   push_distributed_load(magnitude_kn_per_m: number, start_m: number, end_m: number): void;
+  /**
+   * Pushes a 3D concentrated point load with perpendicular (`p_perp_kn`), axial (`p_axial_kn` along `+x`),
+   * and torsional (`t_ext_knm` about `+x`) components at `position_m` in meters.
+   */
+  push_point_load_3d(
+    p_perp_kn: number,
+    p_axial_kn: number,
+    t_ext_knm: number,
+    position_m: number,
+  ): void;
   /**
    * Pushes a concentrated downward point load (`P` in kN at `position_m` in meters).
    */
@@ -210,6 +243,10 @@ export class SolverWorkspace {
    */
   ra_axial_kn(): number;
   /**
+   * Torsional reaction about `+x` at left support A (`s = 0`) in kNm.
+   */
+  ra_torsion_knm(): number;
+  /**
    * Vertical upward reaction at left support A (`s = 0`) in kN.
    */
   ra_vertical_kn(): number;
@@ -217,6 +254,10 @@ export class SolverWorkspace {
    * Axial horizontal reaction at right support B (`s = L`) in kN.
    */
   rb_axial_kn(): number;
+  /**
+   * Torsional reaction about `+x` at right support B (`s = L`) in kNm.
+   */
+  rb_torsion_knm(): number;
   /**
    * Vertical upward reaction at right support B (`s = L`) in kN.
    */
@@ -363,6 +404,7 @@ export interface InitOutput {
   readonly solverworkspace_clear_loads: (a: number) => void;
   readonly solverworkspace_curvature_ptr: (a: number) => number;
   readonly solverworkspace_deflection_ptr: (a: number) => number;
+  readonly solverworkspace_governing_normal_kn: (a: number) => number;
   readonly solverworkspace_is_statically_indeterminate: (a: number) => number;
   readonly solverworkspace_iwf_fillet_segments: (a: number) => number;
   readonly solverworkspace_iwf_perimeter_vertex_count: (a: number) => number;
@@ -374,9 +416,11 @@ export interface InitOutput {
   readonly solverworkspace_max_moment_abs_knm: (a: number) => number;
   readonly solverworkspace_max_moment_station_m: (a: number) => number;
   readonly solverworkspace_max_negative_moment_knm: (a: number) => number;
+  readonly solverworkspace_max_normal_abs_kn: (a: number) => number;
   readonly solverworkspace_max_positive_moment_knm: (a: number) => number;
   readonly solverworkspace_max_rotation_abs_rad: (a: number) => number;
   readonly solverworkspace_max_shear_abs_kn: (a: number) => number;
+  readonly solverworkspace_max_torsion_abs_knm: (a: number) => number;
   readonly solverworkspace_mb_moment_knm: (a: number) => number;
   readonly solverworkspace_mesh_colors_len: (a: number) => number;
   readonly solverworkspace_mesh_colors_ptr: (a: number) => number;
@@ -400,10 +444,27 @@ export interface InitOutput {
     c: number,
     d: number,
   ) => void;
+  readonly solverworkspace_push_distributed_load_3d: (
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    e: number,
+    f: number,
+  ) => void;
   readonly solverworkspace_push_point_load: (a: number, b: number, c: number) => void;
+  readonly solverworkspace_push_point_load_3d: (
+    a: number,
+    b: number,
+    c: number,
+    d: number,
+    e: number,
+  ) => void;
   readonly solverworkspace_ra_axial_kn: (a: number) => number;
+  readonly solverworkspace_ra_torsion_knm: (a: number) => number;
   readonly solverworkspace_ra_vertical_kn: (a: number) => number;
   readonly solverworkspace_rb_axial_kn: (a: number) => number;
+  readonly solverworkspace_rb_torsion_knm: (a: number) => number;
   readonly solverworkspace_rb_vertical_kn: (a: number) => number;
   readonly solverworkspace_rebar_indices_len: (a: number) => number;
   readonly solverworkspace_rebar_indices_ptr: (a: number) => number;

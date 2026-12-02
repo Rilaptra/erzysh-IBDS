@@ -10,6 +10,7 @@
 
 "use client";
 
+import { RotateCcw } from "lucide-react";
 import React, { type ReactElement, useMemo } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -64,10 +65,10 @@ export function SteelDesignParametersForm(): ReactElement {
   }, [steelProfileType, customBoxConfig]);
 
   return (
-    <FieldGroup className="gap-2.5 text-xs">
+    <FieldGroup className="gap-3 text-xs">
       {/* 1. Tipe Penampang Baja */}
       <Field>
-        <FieldLabel className="text-muted-foreground font-semibold">
+        <FieldLabel className="text-xs font-medium text-slate-300">
           Tipe Penampang Baja Standar
         </FieldLabel>
         <ToggleGroup
@@ -85,13 +86,13 @@ export function SteelDesignParametersForm(): ReactElement {
         >
           <ToggleGroupItem
             value="IWF"
-            className="h-auto min-h-8 px-2 py-1.5 text-center text-[11px] leading-tight whitespace-normal sm:text-xs"
+            className="h-8 px-2 text-center text-xs font-medium data-[state=on]:border-sky-500/60 data-[state=on]:bg-sky-500/15 data-[state=on]:text-sky-300"
           >
             IWF / H-Beam
           </ToggleGroupItem>
           <ToggleGroupItem
             value="BOX"
-            className="h-auto min-h-8 px-2 py-1.5 text-center text-[11px] leading-tight whitespace-normal sm:text-xs"
+            className="h-8 px-2 text-center text-xs font-medium data-[state=on]:border-sky-500/60 data-[state=on]:bg-sky-500/15 data-[state=on]:text-sky-300"
           >
             BOX / Hollow HSS
           </ToggleGroupItem>
@@ -100,73 +101,75 @@ export function SteelDesignParametersForm(): ReactElement {
 
       {/* 1b. Panel Generator Parametrik BOX Hollow Custom (Khusus jika tipe = BOX) */}
       {steelProfileType === "BOX" ? (
-        <div className="rounded-lg border border-purple-500/35 bg-purple-950/20 p-2.5">
-          <Field orientation="horizontal" className="items-start gap-2">
-            <Checkbox
-              id="toggle-custom-box-generator"
-              checked={customBoxConfig.enabled}
-              onCheckedChange={(checked) =>
-                beamSimulatorActions.setSteelParameters({
-                  customBoxConfig: { enabled: Boolean(checked) },
-                })
-              }
-              className="mt-0.5"
-            />
-            <div className="flex flex-1 flex-col gap-0.5">
-              <FieldLabel
-                htmlFor="toggle-custom-box-generator"
-                className="cursor-pointer font-bold text-purple-300"
-              >
-                ⚡ Gunakan Generator Parametrik Custom (Interval 50 mm & Tebal 20–35 mm)
-              </FieldLabel>
-              <span className="text-muted-foreground text-[10px] leading-snug">
-                Mencari penampang BOX hollow custom paling ringan sesuai SNI 1729:2020 di luar
-                katalog standar JIS G 3466.
+        <div className="rounded-lg border border-slate-800/90 bg-slate-900/55 p-3">
+          {/* Header 1-baris ringkas */}
+          <div className="flex items-center justify-between gap-2">
+            <label
+              htmlFor="toggle-custom-box-generator"
+              className="flex min-w-0 flex-1 cursor-pointer items-center gap-2"
+            >
+              <Checkbox
+                id="toggle-custom-box-generator"
+                checked={customBoxConfig.enabled}
+                onCheckedChange={(checked) =>
+                  beamSimulatorActions.setSteelParameters({
+                    customBoxConfig: { enabled: Boolean(checked) },
+                  })
+                }
+              />
+              <span className="truncate text-xs font-semibold text-slate-100">
+                Custom BOX Parametrik
               </span>
-            </div>
-          </Field>
+            </label>
+
+            {customBoxConfig.enabled ? (
+              <Badge
+                variant="outline"
+                className="h-5 shrink-0 border-slate-700 bg-slate-800/90 px-1.5 py-0 font-mono text-[10px] font-medium text-slate-300 tabular-nums"
+              >
+                {generatedBoxCount} profil
+              </Badge>
+            ) : null}
+          </div>
+
+          <p className="mt-1 text-[11px] leading-snug text-slate-400">
+            Generator hollow box ringan di luar katalog JIS G 3466 sesuai SNI 1729:2020.
+          </p>
 
           {customBoxConfig.enabled ? (
-            <div className="mt-2.5 flex flex-col gap-2 border-t border-purple-500/25 pt-2.5">
-              {/* Badge Info Kombinasi */}
-              <div className="flex flex-wrap items-center justify-between gap-1.5">
-                <Badge
-                  variant="outline"
-                  className="border-purple-500/40 bg-purple-500/15 px-1.5 py-0 text-[10px] font-semibold text-purple-200"
-                >
-                  {generatedBoxCount} variasi penampang diuji real-time
-                </Badge>
-                <Button
-                  type="button"
-                  variant="ghost"
-                  size="xs"
-                  onClick={() =>
-                    beamSimulatorActions.setSteelParameters({
-                      customBoxConfig: {
-                        enabled: true,
-                        hMinMm: 200,
-                        hMaxMm: 600,
-                        bMinMm: 200,
-                        bMaxMm: 600,
-                        dimensionStepMm: 50,
-                        tMinMm: 20,
-                        tMaxMm: 35,
-                        thicknessStepMm: 5,
-                        shapeRule: "ALL",
-                      },
-                    })
-                  }
-                  className="h-5 px-1.5 text-[10px] text-purple-300 hover:bg-purple-500/20"
-                >
-                  ↺ Default (50mm / 20–35mm)
-                </Button>
-              </div>
-
-              {/* Aturan Bentuk Penampang */}
+            <div className="mt-2.5 flex flex-col gap-2.5 border-t border-slate-800/80 pt-2.5">
+              {/* Aturan Bentuk Penampang + Reset Default */}
               <Field>
-                <FieldLabel className="text-muted-foreground text-[10px] font-semibold">
-                  Aturan Bentuk Penampang BOX
-                </FieldLabel>
+                <div className="mb-1 flex items-center justify-between gap-2">
+                  <FieldLabel className="text-[11px] font-medium tracking-wider text-slate-400 uppercase">
+                    Aturan Bentuk
+                  </FieldLabel>
+                  <Button
+                    type="button"
+                    variant="ghost"
+                    size="xs"
+                    onClick={() =>
+                      beamSimulatorActions.setSteelParameters({
+                        customBoxConfig: {
+                          enabled: true,
+                          hMinMm: 200,
+                          hMaxMm: 600,
+                          bMinMm: 200,
+                          bMaxMm: 600,
+                          dimensionStepMm: 50,
+                          tMinMm: 20,
+                          tMaxMm: 35,
+                          thicknessStepMm: 5,
+                          shapeRule: "ALL",
+                        },
+                      })
+                    }
+                    className="h-5 gap-1 px-1.5 text-[10px] font-medium text-slate-400 hover:bg-slate-800 hover:text-slate-100"
+                  >
+                    <RotateCcw className="size-2.5" />
+                    Reset Default
+                  </Button>
+                </div>
                 <ToggleGroup
                   type="single"
                   variant="outline"
@@ -185,36 +188,35 @@ export function SteelDesignParametersForm(): ReactElement {
                 >
                   <ToggleGroupItem
                     value="ALL"
-                    className="h-auto min-h-8 px-1 py-1 text-center text-[10px] leading-tight whitespace-normal"
+                    className="h-7 px-1 text-center text-[11px] font-medium data-[state=on]:border-sky-500/60 data-[state=on]:bg-sky-500/15 data-[state=on]:text-sky-300"
                   >
                     Semua
                   </ToggleGroupItem>
                   <ToggleGroupItem
                     value="SQUARE_ONLY"
-                    className="h-auto min-h-8 px-1 py-1 text-center text-[10px] leading-tight whitespace-normal"
+                    className="h-7 px-1 text-center text-[11px] font-medium data-[state=on]:border-sky-500/60 data-[state=on]:bg-sky-500/15 data-[state=on]:text-sky-300"
                   >
-                    Persegi (H=B)
+                    Persegi
                   </ToggleGroupItem>
                   <ToggleGroupItem
                     value="RECTANGULAR_ONLY"
-                    className="h-auto min-h-8 px-1 py-1 text-center text-[10px] leading-tight whitespace-normal"
+                    className="h-7 px-1 text-center text-[11px] font-medium data-[state=on]:border-sky-500/60 data-[state=on]:bg-sky-500/15 data-[state=on]:text-sky-300"
                   >
                     Persegi Panjang
                   </ToggleGroupItem>
                 </ToggleGroup>
               </Field>
 
-              {/* Rentang Tinggi H (Hmin - Hmax) */}
+              {/* Rentang Dimensi H, B, t & Step — 100% uniform neutral slate labels */}
               <div className="grid grid-cols-2 gap-2">
                 <Field>
-                  <FieldLabel className="text-muted-foreground text-[10px] font-semibold">
-                    Tinggi Hmin
-                  </FieldLabel>
-                  <InputGroup>
+                  <FieldLabel className="text-[11px] font-medium text-slate-400">Hmin</FieldLabel>
+                  <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
                     <InputGroupInput
                       type="number"
                       step={customBoxConfig.dimensionStepMm}
                       min={100}
+                      className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
                       value={customBoxConfig.hMinMm}
                       onChange={(e) =>
                         beamSimulatorActions.setSteelParameters({
@@ -224,19 +226,23 @@ export function SteelDesignParametersForm(): ReactElement {
                         })
                       }
                     />
-                    <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+                    <InputGroupAddon
+                      align="inline-end"
+                      className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+                    >
+                      mm
+                    </InputGroupAddon>
                   </InputGroup>
                 </Field>
 
                 <Field>
-                  <FieldLabel className="text-muted-foreground text-[10px] font-semibold">
-                    Tinggi Hmax
-                  </FieldLabel>
-                  <InputGroup>
+                  <FieldLabel className="text-[11px] font-medium text-slate-400">Hmax</FieldLabel>
+                  <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
                     <InputGroupInput
                       type="number"
                       step={customBoxConfig.dimensionStepMm}
                       min={100}
+                      className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
                       value={customBoxConfig.hMaxMm}
                       onChange={(e) =>
                         beamSimulatorActions.setSteelParameters({
@@ -246,22 +252,23 @@ export function SteelDesignParametersForm(): ReactElement {
                         })
                       }
                     />
-                    <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+                    <InputGroupAddon
+                      align="inline-end"
+                      className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+                    >
+                      mm
+                    </InputGroupAddon>
                   </InputGroup>
                 </Field>
-              </div>
 
-              {/* Rentang Lebar B (Bmin - Bmax) */}
-              <div className="grid grid-cols-2 gap-2">
                 <Field>
-                  <FieldLabel className="text-muted-foreground text-[10px] font-semibold">
-                    Lebar Bmin
-                  </FieldLabel>
-                  <InputGroup>
+                  <FieldLabel className="text-[11px] font-medium text-slate-400">Bmin</FieldLabel>
+                  <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
                     <InputGroupInput
                       type="number"
                       step={customBoxConfig.dimensionStepMm}
                       min={100}
+                      className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
                       value={customBoxConfig.bMinMm}
                       onChange={(e) =>
                         beamSimulatorActions.setSteelParameters({
@@ -271,19 +278,23 @@ export function SteelDesignParametersForm(): ReactElement {
                         })
                       }
                     />
-                    <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+                    <InputGroupAddon
+                      align="inline-end"
+                      className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+                    >
+                      mm
+                    </InputGroupAddon>
                   </InputGroup>
                 </Field>
 
                 <Field>
-                  <FieldLabel className="text-muted-foreground text-[10px] font-semibold">
-                    Lebar Bmax
-                  </FieldLabel>
-                  <InputGroup>
+                  <FieldLabel className="text-[11px] font-medium text-slate-400">Bmax</FieldLabel>
+                  <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
                     <InputGroupInput
                       type="number"
                       step={customBoxConfig.dimensionStepMm}
                       min={100}
+                      className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
                       value={customBoxConfig.bMaxMm}
                       onChange={(e) =>
                         beamSimulatorActions.setSteelParameters({
@@ -293,22 +304,23 @@ export function SteelDesignParametersForm(): ReactElement {
                         })
                       }
                     />
-                    <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+                    <InputGroupAddon
+                      align="inline-end"
+                      className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+                    >
+                      mm
+                    </InputGroupAddon>
                   </InputGroup>
                 </Field>
-              </div>
 
-              {/* Rentang Tebal Dinding t (tmin - tmax) */}
-              <div className="grid grid-cols-2 gap-2">
                 <Field>
-                  <FieldLabel className="text-[10px] font-bold text-amber-300">
-                    Tebal Awal tmin
-                  </FieldLabel>
-                  <InputGroup>
+                  <FieldLabel className="text-[11px] font-medium text-slate-400">tmin</FieldLabel>
+                  <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
                     <InputGroupInput
                       type="number"
                       step={customBoxConfig.thicknessStepMm}
                       min={2}
+                      className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
                       value={customBoxConfig.tMinMm}
                       onChange={(e) =>
                         beamSimulatorActions.setSteelParameters({
@@ -318,19 +330,23 @@ export function SteelDesignParametersForm(): ReactElement {
                         })
                       }
                     />
-                    <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+                    <InputGroupAddon
+                      align="inline-end"
+                      className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+                    >
+                      mm
+                    </InputGroupAddon>
                   </InputGroup>
                 </Field>
 
                 <Field>
-                  <FieldLabel className="text-[10px] font-bold text-amber-300">
-                    Tebal Maks tmax
-                  </FieldLabel>
-                  <InputGroup>
+                  <FieldLabel className="text-[11px] font-medium text-slate-400">tmax</FieldLabel>
+                  <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
                     <InputGroupInput
                       type="number"
                       step={customBoxConfig.thicknessStepMm}
                       min={2}
+                      className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
                       value={customBoxConfig.tMaxMm}
                       onChange={(e) =>
                         beamSimulatorActions.setSteelParameters({
@@ -340,22 +356,25 @@ export function SteelDesignParametersForm(): ReactElement {
                         })
                       }
                     />
-                    <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+                    <InputGroupAddon
+                      align="inline-end"
+                      className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+                    >
+                      mm
+                    </InputGroupAddon>
                   </InputGroup>
                 </Field>
-              </div>
 
-              {/* Interval Step Dimensi (ΔH, ΔB) & Step Tebal (Δt) */}
-              <div className="grid grid-cols-2 gap-2">
                 <Field>
-                  <FieldLabel className="text-muted-foreground text-[10px] font-semibold">
-                    Step Dimensi (ΔH, ΔB)
+                  <FieldLabel className="text-[11px] font-medium text-slate-400">
+                    Step ΔH/ΔB
                   </FieldLabel>
-                  <InputGroup>
+                  <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
                     <InputGroupInput
                       type="number"
                       step={10}
                       min={10}
+                      className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
                       value={customBoxConfig.dimensionStepMm}
                       onChange={(e) =>
                         beamSimulatorActions.setSteelParameters({
@@ -365,19 +384,25 @@ export function SteelDesignParametersForm(): ReactElement {
                         })
                       }
                     />
-                    <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+                    <InputGroupAddon
+                      align="inline-end"
+                      className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+                    >
+                      mm
+                    </InputGroupAddon>
                   </InputGroup>
                 </Field>
 
                 <Field>
-                  <FieldLabel className="text-muted-foreground text-[10px] font-semibold">
-                    Step Tebal (Δt)
+                  <FieldLabel className="text-[11px] font-medium text-slate-400">
+                    Step Δt
                   </FieldLabel>
-                  <InputGroup>
+                  <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
                     <InputGroupInput
                       type="number"
                       step={0.5}
                       min={0.5}
+                      className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
                       value={customBoxConfig.thicknessStepMm}
                       onChange={(e) =>
                         beamSimulatorActions.setSteelParameters({
@@ -387,7 +412,12 @@ export function SteelDesignParametersForm(): ReactElement {
                         })
                       }
                     />
-                    <InputGroupAddon align="inline-end">mm</InputGroupAddon>
+                    <InputGroupAddon
+                      align="inline-end"
+                      className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+                    >
+                      mm
+                    </InputGroupAddon>
                   </InputGroup>
                 </Field>
               </div>
@@ -398,7 +428,7 @@ export function SteelDesignParametersForm(): ReactElement {
 
       {/* 2. Mutu Material Baja */}
       <Field>
-        <FieldLabel className="text-muted-foreground font-semibold">
+        <FieldLabel className="text-xs font-medium text-slate-300">
           Mutu Baja Struktural (SNI 1729 / JIS G 3101)
         </FieldLabel>
         <Select
@@ -409,13 +439,13 @@ export function SteelDesignParametersForm(): ReactElement {
             })
           }
         >
-          <SelectTrigger className="w-full">
+          <SelectTrigger className="h-8 w-full border-slate-800 bg-slate-900/70 text-xs text-slate-100">
             <SelectValue />
           </SelectTrigger>
           <SelectContent onPointerDown={(e) => e.stopPropagation()}>
             <SelectGroup>
               {STEEL_GRADES.map((g) => (
-                <SelectItem key={g.value} value={g.value}>
+                <SelectItem key={g.value} value={g.value} className="text-xs">
                   {g.label}
                 </SelectItem>
               ))}
@@ -426,13 +456,14 @@ export function SteelDesignParametersForm(): ReactElement {
 
       {/* 3. Panjang Tak Terkekang Lateral Lb */}
       <Field>
-        <FieldLabel className="text-muted-foreground font-semibold">
+        <FieldLabel className="text-xs font-medium text-slate-300">
           Panjang Tak Terkekang Lateral Lb
         </FieldLabel>
-        <InputGroup>
+        <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
           <InputGroupInput
             type="number"
             step="0.5"
+            className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
             value={Number(steelUnbracedLengthLbM)}
             onChange={(e) =>
               beamSimulatorActions.setSteelParameters({
@@ -440,9 +471,14 @@ export function SteelDesignParametersForm(): ReactElement {
               })
             }
           />
-          <InputGroupAddon align="inline-end">m</InputGroupAddon>
+          <InputGroupAddon
+            align="inline-end"
+            className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+          >
+            m
+          </InputGroupAddon>
         </InputGroup>
-        <FieldDescription className="text-[10px]">
+        <FieldDescription className="text-[11px] text-slate-500">
           Digunakan untuk analisis Tekuk Torsi Lateral (LTB SNI Bab F).
         </FieldDescription>
       </Field>
@@ -460,12 +496,12 @@ export function SteelDesignParametersForm(): ReactElement {
           ] as const
         ).map(({ key, label, value }) => (
           <Field key={key}>
-            <FieldLabel className="text-muted-foreground font-semibold">{label}</FieldLabel>
-            <InputGroup>
+            <FieldLabel className="text-[11px] font-medium text-slate-300">{label}</FieldLabel>
+            <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
               <InputGroupInput
                 type="number"
                 placeholder="Tanpa batas"
-                className="px-2 text-xs placeholder:text-[10px] sm:placeholder:text-[11px]"
+                className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums placeholder:font-sans placeholder:text-[11px] placeholder:text-slate-500"
                 value={value ? Number(value) : ""}
                 onChange={(e) =>
                   beamSimulatorActions.setSteelParameters({
@@ -473,7 +509,10 @@ export function SteelDesignParametersForm(): ReactElement {
                   })
                 }
               />
-              <InputGroupAddon align="inline-end" className="pr-2 pl-1 text-[10px] sm:text-[11px]">
+              <InputGroupAddon
+                align="inline-end"
+                className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+              >
                 mm
               </InputGroupAddon>
             </InputGroup>

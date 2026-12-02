@@ -6,12 +6,21 @@
  * - Live real-time FPS badge (<45°C thermal indication).
  * - Gesture status chip displaying active symbol and name.
  * - Direct toggle controls for camera stream activation and Thermal Eco-Mode (16 FPS).
- * - Refactored with shadcn/ui primitives while preserving hardware lifecycle state machine.
+ * - Preserves persistent <video> and <canvas> DOM nodes across minimize transitions.
  */
 
 "use client";
 
-import { AlertCircle, Camera, ChevronDown, ChevronUp } from "lucide-react";
+import {
+  AlertCircle,
+  Camera,
+  ChevronDown,
+  ChevronUp,
+  Gauge,
+  Hand,
+  Snowflake,
+  VideoOff,
+} from "lucide-react";
 import React, { type CSSProperties, type ReactElement, useState } from "react";
 
 import { Alert, AlertDescription } from "@/components/ui/alert";
@@ -50,7 +59,7 @@ export interface HandTrackingCameraPreviewProps {
 }
 
 /**
- * Interactive camera preview HUD component refactored with shadcn/ui.
+ * Interactive camera preview HUD component styled for the precision CAD/CAE workstation.
  *
  * @param props {@link HandTrackingCameraPreviewProps}
  * @returns ReactElement rendering the compact webcam feed and tracking telemetry.
@@ -85,15 +94,15 @@ export function HandTrackingCameraPreview({
   return (
     <Card
       className={cn(
-        "flex w-full min-w-0 shrink-0 flex-col gap-2.5 rounded-xl border-slate-700/60 bg-slate-900/85 p-3 text-slate-200 shadow-xl backdrop-blur-md",
+        "flex w-full min-w-0 shrink-0 flex-col gap-2.5 rounded-lg border border-slate-800/90 bg-slate-900/55 p-2.5 text-slate-200 shadow-none",
         className,
       )}
       style={style}
     >
       {/* Header Bar */}
-      <div className="flex shrink-0 items-center justify-between border-b border-slate-700/60 pb-1.5 text-xs font-bold">
+      <div className="flex shrink-0 items-center justify-between border-b border-slate-800/80 pb-1.5 text-xs font-semibold text-slate-200">
         <div className="flex items-center gap-1.5">
-          <Camera className="size-4 text-cyan-400" />
+          <Camera className="size-3.5 text-sky-400" />
           <span>Webcam Hand Tracking</span>
         </div>
         <Button
@@ -102,7 +111,7 @@ export function HandTrackingCameraPreview({
           size="icon-xs"
           onClick={() => setIsMinimized((prev) => !prev)}
           title={isMinimized ? "Perbesar Preview" : "Perkecil Preview"}
-          className="text-slate-400 hover:bg-slate-800 hover:text-slate-200"
+          className="size-6 text-slate-400 hover:bg-slate-800 hover:text-slate-200"
         >
           {isMinimized ? <ChevronUp className="size-3.5" /> : <ChevronDown className="size-3.5" />}
           <span className="sr-only">{isMinimized ? "Perbesar Preview" : "Perkecil Preview"}</span>
@@ -116,14 +125,14 @@ export function HandTrackingCameraPreview({
           position: "relative",
           width: 240,
           height: 180,
-          borderRadius: 8,
+          borderRadius: 6,
           overflow: "hidden",
           background: "#050811",
-          border: "1px solid rgba(51, 65, 85, 0.6)",
+          border: "1px solid rgba(30, 41, 59, 0.9)",
           alignSelf: "center",
         }}
       >
-        {/* Mirrored Hidden/Visible Video element (adapted from prototype/hand-tracking/server.ts) */}
+        {/* Mirrored Hidden/Visible Video element */}
         <video
           ref={videoRef}
           width={240}
@@ -138,7 +147,7 @@ export function HandTrackingCameraPreview({
             width: "100%",
             height: "100%",
             objectFit: "fill",
-            transform: "scaleX(-1)", // Mirror horizontal for natural human intuition
+            transform: "scaleX(-1)",
             opacity: isRunning ? 0.65 : 0,
             transition: "opacity 300ms ease",
           }}
@@ -162,9 +171,9 @@ export function HandTrackingCameraPreview({
         {/* Off-State Placeholder Overlay */}
         {!isRunning && (
           <div className="absolute inset-0 flex flex-col items-center justify-center gap-1.5 p-4 text-center text-xs text-slate-500">
-            <span className="text-2xl opacity-60">🖐️</span>
+            <Hand className="size-6 text-slate-600" />
             <span className="font-medium text-slate-400">Kamera Dinonaktifkan</span>
-            <span className="text-[9px] text-slate-500">
+            <span className="text-[10px] text-slate-500">
               Aktifkan untuk navigasi kursor tanpa mouse
             </span>
           </div>
@@ -178,13 +187,14 @@ export function HandTrackingCameraPreview({
               <Badge
                 variant="outline"
                 className={cn(
-                  "bg-slate-950/80 px-1.5 py-0.5 font-mono text-[10px] font-semibold backdrop-blur-sm",
+                  "gap-1 bg-slate-950/85 px-1.5 py-0.5 font-mono text-[10px] font-medium tabular-nums backdrop-blur-sm",
                   isEcoMode
-                    ? "border-cyan-400/30 text-cyan-400"
-                    : "border-amber-400/30 text-amber-400",
+                    ? "border-sky-400/35 text-sky-300"
+                    : "border-amber-400/35 text-amber-300",
                 )}
               >
-                {fps} FPS {isEcoMode ? "❄️ ECO" : "⚡ MAX"}
+                {isEcoMode ? <Snowflake className="size-2.5" /> : <Gauge className="size-2.5" />}
+                {fps} FPS {isEcoMode ? "ECO" : "MAX"}
               </Badge>
             </div>
 
@@ -193,7 +203,7 @@ export function HandTrackingCameraPreview({
               <div className="absolute top-1.5 right-1.5">
                 <Badge
                   variant="outline"
-                  className="border-slate-700/60 bg-slate-950/80 px-1.5 py-0.5 text-[9px] font-medium text-slate-400 backdrop-blur-sm"
+                  className="border-slate-700/80 bg-slate-950/85 px-1.5 py-0.5 text-[9px] font-medium text-slate-300 backdrop-blur-sm"
                 >
                   {handedness === "Left" ? "Kiri" : "Kanan"}
                 </Badge>
@@ -205,25 +215,25 @@ export function HandTrackingCameraPreview({
 
       {/* Active Gesture Status Pill */}
       <div
-        className="flex items-center gap-2 rounded-md border bg-slate-800/50 px-2.5 py-1.5"
+        className="flex items-center gap-2 rounded-md border bg-slate-950/60 px-2.5 py-1.5"
         style={{
-          borderColor: isRunning ? `${gestureColor}40` : "rgba(148, 163, 184, 0.1)",
+          borderColor: isRunning ? `${gestureColor}45` : "rgba(51, 65, 85, 0.6)",
         }}
       >
         <span
-          className="min-w-[18px] text-center text-base font-extrabold"
+          className="min-w-[18px] text-center font-mono text-sm font-bold"
           style={{ color: isRunning ? gestureColor : "#64748B" }}
         >
           {isRunning ? gestureSymbol : "○"}
         </span>
         <div className="flex min-w-0 flex-1 flex-col">
           <span
-            className="truncate text-[11px] font-semibold"
-            style={{ color: isRunning ? gestureColor : "#94A3B8" }}
+            className="truncate text-[11px] font-medium"
+            style={{ color: isRunning ? gestureColor : "#CBD5E1" }}
           >
             {isRunning ? gestureLabel : "Siap Dinyalakan"}
           </span>
-          <span className="text-[9px] text-slate-500">
+          <span className="text-[10px] text-slate-500">
             {isRunning ? "Zero-Pinch Dip Active" : "Knuckle Anchored"}
           </span>
         </div>
@@ -231,9 +241,12 @@ export function HandTrackingCameraPreview({
 
       {/* Error Message Alert */}
       {lastError && (
-        <Alert variant="destructive" className="px-2 py-1 text-[10px]">
+        <Alert
+          variant="destructive"
+          className="border-rose-500/40 bg-rose-950/35 px-2 py-1 text-[10px]"
+        >
           <AlertCircle className="size-3" data-icon="inline-start" />
-          <AlertDescription>⚠️ {lastError}</AlertDescription>
+          <AlertDescription>{lastError}</AlertDescription>
         </Alert>
       )}
 
@@ -245,10 +258,10 @@ export function HandTrackingCameraPreview({
           disabled={isLoading}
           size="sm"
           className={cn(
-            "h-7 flex-1 text-xs font-bold",
+            "h-7 flex-1 gap-1.5 text-xs font-semibold",
             isRunning
-              ? "border-none bg-red-600 text-white hover:bg-red-700"
-              : "border-none bg-gradient-to-r from-cyan-500 to-blue-600 text-white hover:from-cyan-600 hover:to-blue-700",
+              ? "border border-rose-500/40 bg-rose-500/15 text-rose-200 hover:bg-rose-500/25"
+              : "bg-sky-500 text-slate-950 hover:bg-sky-400",
           )}
         >
           {isLoading ? (
@@ -257,9 +270,15 @@ export function HandTrackingCameraPreview({
               Memproses...
             </>
           ) : isRunning ? (
-            "Matikan Kamera"
+            <>
+              <VideoOff className="size-3.5" />
+              Matikan Kamera
+            </>
           ) : (
-            "Nyalakan Kamera"
+            <>
+              <Camera className="size-3.5" />
+              Nyalakan Kamera
+            </>
           )}
         </Button>
 
@@ -274,13 +293,23 @@ export function HandTrackingCameraPreview({
               : "Max FPS Aktif. Klik untuk menyalakan Thermal Eco Mode."
           }
           className={cn(
-            "h-7 px-2.5 text-xs font-semibold",
+            "h-7 gap-1 px-2.5 font-mono text-[11px] font-medium",
             isEcoMode
-              ? "border-cyan-500/40 bg-cyan-500/15 text-cyan-300 hover:bg-cyan-500/25 hover:text-cyan-200"
-              : "border-slate-700/60 bg-slate-800/60 text-slate-300 hover:bg-slate-800 hover:text-slate-100",
+              ? "border-sky-500/40 bg-sky-500/10 text-sky-300 hover:bg-sky-500/20"
+              : "border-slate-700/80 bg-slate-900/70 text-slate-300 hover:bg-slate-800 hover:text-slate-100",
           )}
         >
-          {isEcoMode ? "❄️ 16 FPS" : "⚡ Max"}
+          {isEcoMode ? (
+            <>
+              <Snowflake className="size-3" />
+              16 FPS
+            </>
+          ) : (
+            <>
+              <Gauge className="size-3" />
+              Max
+            </>
+          )}
         </Button>
       </div>
     </Card>

@@ -24,9 +24,12 @@ import {
   WASM_STATION_COUNT,
   WasmMechanicsSolverError,
 } from "@/core/mechanics/wasm-mechanics-bridge";
-import type {
-  DirectInternalForcesModeBConfig,
-  ExternalLoadsModeAConfig,
+import { optimizeSteelSection } from "@/core/steel/steel-section-optimizer";
+import {
+  BeamLoadingValidationError,
+  type DirectInternalForcesModeBConfig,
+  type ExternalLoadsModeAConfig,
+  type SupportOrientation,
 } from "@/types/beam-loading-modes";
 import { kilonewton, kilonewtonMeter, kilonewtonPerMeter, meter } from "@/types/branded-units";
 
@@ -438,5 +441,194 @@ describe("Step 3: Rust WASM Mechanics Solver & 3D Extruded Mesh", () => {
     const d = solveInternalForceDiagrams(validCfg);
     expect(r.raVerticalKn).toBeCloseTo(10.0, 8);
     expect(d.maxPositiveMomentKnm).toBeCloseTo(30.0, 8);
+  });
+
+  test("Inclined & eccentric Mode A loads satisfy axial/torsion equilibrium and compatibility across all 5 support categories", () => {
+    const spanM = 6.0;
+    const pMag = 100.0; // kN
+    const angleDeg = 30;
+    const eccentricityMm = 150;
+    const alphaRad = (angleDeg * Math.PI) / 180;
+    const pPerp = pMag * Math.cos(alphaRad);
+    const pAxial = pMag * Math.sin(alphaRad); // 50 kN
+    const tExt = pPerp * (eccentricityMm / 1000); // 12.990381 kNm
+
+    const allOrientations: readonly SupportOrientation[] = [
+      "CANTILEVER_LEFT",
+      "CANTILEVER_RIGHT",
+      "PINNED_ROLLER",
+      "ROLLER_PINNED",
+      "FIXED_FIXED",
+      "FIXED_ROLLER",
+      "ROLLER_FIXED",
+      "FIXED_PINNED",
+      "PINNED_FIXED",
+    ];
+
+    for (const supportOrientation of allOrientations) {
+      const cfg: ExternalLoadsModeAConfig = {
+        mode: "MODE_A_EXTERNAL_LOADS",
+        spanLength: meter(spanM),
+        supportOrientation,
+        includeSelfWeight: false,
+        pointLoads: [
+          {
+            id: "P1",
+            magnitude: kilonewton(pMag),
+            position: meter(2.0),
+            angleDeg,
+            eccentricityMm,
+          },
+        ],
+        distributedLoads: [],
+        appliedMoments: [],
+      };
+
+      const res = solveEulerBernoulliDeflection({
+        loadingConfig: cfg,
+        elasticModulusMpa: E_STEEL_MPA,
+        momentOfInertiaMm4: I_MAJOR_MM4,
+      });
+
+      const rx = res.diagrams.reactions;
+      // Global horizontal equilibrium: R_Ax + R_Bx + P_parallel = 0
+      expect(rx.raAxialKn + rx.rbAxialKn + pAxial).toBeCloseTo(0, 8);
+      // Global torsional equilibrium: T_RA + T_RB + T_ext = 0
+      expect((rx.raTorsionKnm ?? 0) + (rx.rbTorsionKnm ?? 0) + tExt).toBeCloseTo(0, 8);
+
+      expect(res.diagrams.maxNormalAbsKn).toBeGreaterThan(15);
+      expect(Math.abs(res.diagrams.governingNormalKn)).toBeCloseTo(res.diagrams.maxNormalAbsKn, 8);
+      expect(res.diagrams.maxTorsionAbsKnm).toBeGreaterThan(5);
+      // Downward vertical component still produces negative deflection
+      expect(res.maxDeflectionMm).toBeLessThan(0);
+    }
+
+    // Distributed inclined + eccentric load on FIXED_FIXED: verify compatibility integrals int N dx = 0 & int T dx = 0
+    const distCfg: ExternalLoadsModeAConfig = {
+      mode: "MODE_A_EXTERNAL_LOADS",
+      spanLength: meter(spanM),
+      supportOrientation: "FIXED_FIXED",
+      includeSelfWeight: false,
+      pointLoads: [],
+      distributedLoads: [
+        {
+          id: "Q1",
+          magnitude: kilonewtonPerMeter(20.0),
+          startPosition: meter(0.0),
+          endPosition: meter(spanM),
+          angleDeg: 30,
+          eccentricityMm: -200,
+        },
+      ],
+      appliedMoments: [],
+    };
+    const distRes = solveInternalForceDiagrams(distCfg);
+    const stations = distRes.stationsM;
+    let intN = 0;
+    let intT = 0;
+    for (let i = 1; i < stations.length; i++) {
+      const ds = stations[i]! - stations[i - 1]!;
+      intN += 0.5 * (distRes.normalForceKn[i - 1]! + distRes.normalForceKn[i]!) * ds;
+      intT += 0.5 * (distRes.torsionMomentKnm[i - 1]! + distRes.torsionMomentKnm[i]!) * ds;
+    }
+    expect(Math.abs(intN)).toBeLessThan(1e-7);
+    expect(Math.abs(intT)).toBeLessThan(1e-7);
+    expect(distRes.maxNormalAbsKn).toBeCloseTo(30.0, 6);
+    expect(distRes.governingNormalKn).toBeCloseTo(-30.0, 6);
+
+    // Out-of-range angleDeg or eccentricityMm must throw BeamLoadingValidationError
+    expect(() =>
+      solveSupportReactions({
+        ...distCfg,
+        distributedLoads: [
+          {
+            id: "Q-bad-angle",
+            magnitude: kilonewtonPerMeter(10),
+            startPosition: meter(0),
+            endPosition: meter(spanM),
+            angleDeg: 80,
+          },
+        ],
+      }),
+    ).toThrow(BeamLoadingValidationError);
+
+    expect(() =>
+      solveSupportReactions({
+        ...distCfg,
+        distributedLoads: [],
+        pointLoads: [
+          {
+            id: "P-bad-ecc",
+            magnitude: kilonewton(10),
+            position: meter(3),
+            eccentricityMm: 350,
+          },
+        ],
+      }),
+    ).toThrow(BeamLoadingValidationError);
+  });
+
+  test("Mode A inclined/eccentric Pu and Tu drive SNI 1729 steel section optimization (Ch. H1 & Ch. H3)", () => {
+    const baseCfg: ExternalLoadsModeAConfig = {
+      mode: "MODE_A_EXTERNAL_LOADS",
+      spanLength: meter(6.0),
+      supportOrientation: "PINNED_ROLLER",
+      includeSelfWeight: false,
+      pointLoads: [
+        {
+          id: "P1",
+          magnitude: kilonewton(120.0),
+          position: meter(3.0),
+          angleDeg: 35,
+          eccentricityMm: 180,
+        },
+      ],
+      distributedLoads: [],
+      appliedMoments: [],
+    };
+
+    const diag = solveInternalForceDiagrams(baseCfg);
+    expect(diag.maxNormalAbsKn).toBeGreaterThan(60);
+    expect(diag.maxTorsionAbsKnm).toBeGreaterThan(8);
+
+    const optFlexureOnly = optimizeSteelSection({
+      profileType: "BOX",
+      steelGrade: "BJ_41",
+      factoredMomentMux: diag.maxMomentAbsKnm,
+      factoredShearVu: diag.maxShearAbsKn,
+      factoredAxialPu: kilonewton(0),
+      factoredTorsionTu: kilonewtonMeter(0),
+      unbracedLengthLbM: meter(6.0),
+      spanLengthM: meter(6.0),
+    });
+
+    const optCombined3D = optimizeSteelSection({
+      profileType: "BOX",
+      steelGrade: "BJ_41",
+      factoredMomentMux: diag.maxMomentAbsKnm,
+      factoredShearVu: diag.maxShearAbsKn,
+      factoredAxialPu: diag.governingNormalKn,
+      factoredTorsionTu: diag.maxTorsionAbsKnm,
+      unbracedLengthLbM: meter(6.0),
+      spanLengthM: meter(6.0),
+    });
+
+    // Compare the exact same flexure-only best section under combined 3D axial + torsion demands:
+    // either combined optimization requires a heavier section or raises governingDcr on the same section.
+    const sameSectionInCombined = optCombined3D.compliantCandidates.find(
+      (c) => c.properties.name === optFlexureOnly.bestCandidate.properties.name,
+    );
+    if (sameSectionInCombined) {
+      expect(Number(sameSectionInCombined.governingDcr)).toBeGreaterThan(
+        Number(optFlexureOnly.bestCandidate.governingDcr),
+      );
+      expect(Number(sameSectionInCombined.interaction.interactionValue)).toBeGreaterThan(
+        Number(optFlexureOnly.bestCandidate.interaction.interactionValue),
+      );
+    } else {
+      expect(optCombined3D.bestCandidate.properties.unitWeightKgPerM).toBeGreaterThanOrEqual(
+        optFlexureOnly.bestCandidate.properties.unitWeightKgPerM,
+      );
+    }
   });
 });

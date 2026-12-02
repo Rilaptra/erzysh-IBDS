@@ -4,12 +4,13 @@
  * @description Interactive form for Mode B (Direct Factored Internal Forces) with:
  * - Local string draft state so users can freely edit negative/decimal numbers without mid-typing resets
  * - Boundary support orientation selector (`supportOrientation`)
- * - Explicit confirmation/submit button ("⚡ Hitung & Terapkan Gaya Dalam") and Reset Default button
+ * - Explicit confirmation/submit button ("Hitung & Terapkan Gaya Dalam") and Reset button
  * - Live status confirmation & error notification banner showing the optimized section or failure diagnostics
  */
 
 "use client";
 
+import { AlertTriangle, Calculator, CheckCircle2, RotateCcw } from "lucide-react";
 import React, { type FormEvent, type ReactElement, useEffect, useState } from "react";
 
 import { Badge } from "@/components/ui/badge";
@@ -24,7 +25,6 @@ import {
   SelectTrigger,
   SelectValue,
 } from "@/components/ui/select";
-import { cn } from "@/lib/utils";
 import { beamSimulatorActions, useBeamSimulatorStore } from "@/state/beam-simulator-store";
 import { floatingWindowActions } from "@/state/floating-window-store";
 import type { SupportOrientation } from "@/types/beam-loading-modes";
@@ -276,11 +276,11 @@ export function DirectInternalForcesForm({
   const activeConcrete = concreteOptimizationResult ?? null;
 
   return (
-    <form onSubmit={handleSubmit} className="flex flex-col gap-2.5 text-xs">
-      <FieldGroup className="gap-2 text-xs">
+    <form onSubmit={handleSubmit} className="flex flex-col gap-3 text-xs">
+      <FieldGroup className="gap-2.5 text-xs">
         {/* 0. Kondisi Tumpuan untuk Interpolasi Lendutan & Simbol 2D */}
         <Field>
-          <FieldLabel className="text-muted-foreground font-semibold">
+          <FieldLabel className="text-xs font-medium text-slate-300">
             Kondisi Tumpuan Balok
           </FieldLabel>
           <Select
@@ -289,7 +289,7 @@ export function DirectInternalForcesForm({
               beamSimulatorActions.setSupportOrientation(val as SupportOrientation)
             }
           >
-            <SelectTrigger className="h-8 w-full text-xs">
+            <SelectTrigger className="h-8 w-full border-slate-800 bg-slate-900/70 text-xs text-slate-100">
               <SelectValue />
             </SelectTrigger>
             <SelectContent onPointerDown={(e) => e.stopPropagation()}>
@@ -304,120 +304,168 @@ export function DirectInternalForcesForm({
           </Select>
         </Field>
 
-        {/* 1. Bentang L */}
-        <Field>
-          <FieldLabel className="text-muted-foreground font-semibold">
-            Panjang Bentang Balok (L)
-          </FieldLabel>
-          <InputGroup>
-            <InputGroupInput
-              type="text"
-              inputMode="decimal"
-              placeholder="Contoh: 6.0"
-              value={draft.spanLengthM}
-              onChange={(e) => handleFieldChange("spanLengthM", e.target.value)}
-            />
-            <InputGroupAddon align="inline-end">m</InputGroupAddon>
-          </InputGroup>
-        </Field>
+        {/* Grid 2-Kolom Gaya Dalam Terfaktor */}
+        <div className="grid grid-cols-2 gap-2">
+          {/* 1. Bentang L */}
+          <Field>
+            <FieldLabel className="text-[11px] font-medium text-slate-300">Bentang L</FieldLabel>
+            <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
+              <InputGroupInput
+                type="text"
+                inputMode="decimal"
+                placeholder="6.0"
+                className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
+                value={draft.spanLengthM}
+                onChange={(e) => handleFieldChange("spanLengthM", e.target.value)}
+              />
+              <InputGroupAddon
+                align="inline-end"
+                className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+              >
+                m
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
 
-        {/* 2. Mux (Momen Lentur Utama) */}
-        <Field>
-          <FieldLabel className="font-bold text-cyan-400">Momen Lentur Terfaktor Mux</FieldLabel>
-          <InputGroup>
-            <InputGroupInput
-              type="text"
-              inputMode="decimal"
-              placeholder="Contoh: 120"
-              value={draft.momentMuxKnm}
-              onChange={(e) => handleFieldChange("momentMuxKnm", e.target.value)}
-            />
-            <InputGroupAddon align="inline-end">kNm</InputGroupAddon>
-          </InputGroup>
-        </Field>
+          {/* 2. Mux (Momen Lentur Utama) */}
+          <Field>
+            <FieldLabel className="text-[11px] font-medium text-slate-300">
+              Momen Lentur Mux
+            </FieldLabel>
+            <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
+              <InputGroupInput
+                type="text"
+                inputMode="decimal"
+                placeholder="120"
+                className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
+                value={draft.momentMuxKnm}
+                onChange={(e) => handleFieldChange("momentMuxKnm", e.target.value)}
+              />
+              <InputGroupAddon
+                align="inline-end"
+                className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+              >
+                kNm
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
 
-        {/* 3. Vu (Gaya Geser) */}
-        <Field>
-          <FieldLabel className="font-bold text-emerald-400">Gaya Geser Terfaktor Vu</FieldLabel>
-          <InputGroup>
-            <InputGroupInput
-              type="text"
-              inputMode="decimal"
-              placeholder="Contoh: 80"
-              value={draft.shearVuKn}
-              onChange={(e) => handleFieldChange("shearVuKn", e.target.value)}
-            />
-            <InputGroupAddon align="inline-end">kN</InputGroupAddon>
-          </InputGroup>
-        </Field>
+          {/* 3. Vu (Gaya Geser) */}
+          <Field>
+            <FieldLabel className="text-[11px] font-medium text-slate-300">
+              Gaya Geser Vu
+            </FieldLabel>
+            <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
+              <InputGroupInput
+                type="text"
+                inputMode="decimal"
+                placeholder="80"
+                className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
+                value={draft.shearVuKn}
+                onChange={(e) => handleFieldChange("shearVuKn", e.target.value)}
+              />
+              <InputGroupAddon
+                align="inline-end"
+                className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+              >
+                kN
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
 
-        {/* 4. Pu (Gaya Aksial) */}
-        <Field>
-          <FieldLabel className="font-bold text-purple-400">Gaya Aksial Terfaktor Pu</FieldLabel>
-          <InputGroup>
-            <InputGroupInput
-              type="text"
-              inputMode="decimal"
-              placeholder="0 (+Tarik / -Tekan)"
-              value={draft.axialPuKn}
-              onChange={(e) => handleFieldChange("axialPuKn", e.target.value)}
-            />
-            <InputGroupAddon align="inline-end">kN (+T / -C)</InputGroupAddon>
-          </InputGroup>
-        </Field>
+          {/* 4. Pu (Gaya Aksial) */}
+          <Field>
+            <FieldLabel
+              className="text-[11px] font-medium text-slate-300"
+              title="Positif (+) untuk Tarik, Negatif (-) untuk Tekan"
+            >
+              Aksial Pu (+T / -C)
+            </FieldLabel>
+            <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
+              <InputGroupInput
+                type="text"
+                inputMode="decimal"
+                placeholder="0"
+                className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
+                value={draft.axialPuKn}
+                onChange={(e) => handleFieldChange("axialPuKn", e.target.value)}
+              />
+              <InputGroupAddon
+                align="inline-end"
+                className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+              >
+                kN
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
 
-        {/* 5. Muy (Momen Sumbu Lemah) */}
-        <Field>
-          <FieldLabel className="text-muted-foreground font-semibold">
-            Momen Sumbu Lemah Muy (Khusus Baja)
-          </FieldLabel>
-          <InputGroup>
-            <InputGroupInput
-              type="text"
-              inputMode="decimal"
-              placeholder="0"
-              value={draft.momentMuyKnm}
-              onChange={(e) => handleFieldChange("momentMuyKnm", e.target.value)}
-            />
-            <InputGroupAddon align="inline-end">kNm</InputGroupAddon>
-          </InputGroup>
-        </Field>
+          {/* 5. Muy (Momen Sumbu Lemah) */}
+          <Field>
+            <FieldLabel className="text-[11px] font-medium text-slate-300">
+              Momen Muy (Baja)
+            </FieldLabel>
+            <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
+              <InputGroupInput
+                type="text"
+                inputMode="decimal"
+                placeholder="0"
+                className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
+                value={draft.momentMuyKnm}
+                onChange={(e) => handleFieldChange("momentMuyKnm", e.target.value)}
+              />
+              <InputGroupAddon
+                align="inline-end"
+                className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+              >
+                kNm
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
 
-        {/* 6. Tu (Torsi) */}
-        <Field>
-          <FieldLabel className="font-semibold text-amber-400">
-            Momen Puntir / Torsi Tu (Khusus Baja)
-          </FieldLabel>
-          <InputGroup>
-            <InputGroupInput
-              type="text"
-              inputMode="decimal"
-              placeholder="0"
-              value={draft.torsionTuKnm}
-              onChange={(e) => handleFieldChange("torsionTuKnm", e.target.value)}
-            />
-            <InputGroupAddon align="inline-end">kNm</InputGroupAddon>
-          </InputGroup>
-        </Field>
+          {/* 6. Tu (Torsi) */}
+          <Field>
+            <FieldLabel className="text-[11px] font-medium text-slate-300">
+              Torsi Tu (Baja)
+            </FieldLabel>
+            <InputGroup className="h-8 border-slate-800 bg-slate-950/60">
+              <InputGroupInput
+                type="text"
+                inputMode="decimal"
+                placeholder="0"
+                className="h-8 px-2 font-mono text-xs text-slate-100 tabular-nums"
+                value={draft.torsionTuKnm}
+                onChange={(e) => handleFieldChange("torsionTuKnm", e.target.value)}
+              />
+              <InputGroupAddon
+                align="inline-end"
+                className="pr-2 pl-1 font-mono text-[11px] text-slate-500"
+              >
+                kNm
+              </InputGroupAddon>
+            </InputGroup>
+          </Field>
+        </div>
       </FieldGroup>
 
       {/* 7. Tombol Konfirmasi / Hitung & Reset */}
-      <div className="mt-1 flex flex-wrap items-center gap-2">
+      <div className="flex items-center gap-2">
         <Button
           type="submit"
           size="sm"
-          className="h-auto min-h-8 min-w-[11rem] flex-1 bg-linear-to-r from-cyan-500 to-blue-600 py-1.5 text-center text-xs leading-snug font-bold whitespace-normal text-white shadow-sm hover:from-cyan-600 hover:to-blue-700"
+          className="h-8 flex-1 gap-1.5 bg-sky-500 text-xs font-semibold text-slate-950 shadow-xs hover:bg-sky-400"
         >
-          ⚡ Hitung & Terapkan Gaya Dalam
+          <Calculator className="size-3.5 shrink-0" />
+          Hitung & Terapkan Gaya Dalam
         </Button>
         <Button
           type="button"
           variant="outline"
           size="sm"
           onClick={handleResetDefaults}
-          className="h-8 shrink-0 text-xs font-medium"
+          className="h-8 shrink-0 gap-1 border-slate-800 bg-slate-900/70 px-2.5 text-xs font-medium text-slate-300 hover:border-slate-700 hover:bg-slate-800 hover:text-slate-100"
         >
-          ↺ Reset
+          <RotateCcw className="size-3.5" />
+          Reset
         </Button>
       </div>
 
@@ -425,72 +473,79 @@ export function DirectInternalForcesForm({
       {solverError ? (
         <div
           role="alert"
-          className="rounded-lg border border-red-500/50 bg-red-950/40 p-2.5 text-[11px] leading-relaxed text-red-200"
+          className="rounded-lg border border-rose-500/40 bg-rose-950/35 p-2.5 text-[11px] leading-relaxed text-rose-200"
         >
-          <div className="flex items-center justify-between font-bold text-red-400">
-            <span>⚠️ Kapasitas Katalog Terlampaui / Error Solver</span>
+          <div className="flex items-center justify-between gap-2 font-semibold text-rose-300">
+            <span className="flex items-center gap-1.5">
+              <AlertTriangle className="size-3.5 shrink-0" />
+              Kapasitas Katalog Terlampaui
+            </span>
             {lastConfirmedTime ? (
-              <span className="font-mono text-[10px] text-red-300/80">{lastConfirmedTime}</span>
+              <span className="font-mono text-[10px] text-rose-300/75 tabular-nums">
+                {lastConfirmedTime}
+              </span>
             ) : null}
           </div>
-          <p className="mt-1 text-red-200/90">{solverError}</p>
+          <p className="mt-1 text-rose-200/90">{solverError}</p>
         </div>
       ) : materialKind === "STEEL" && activeSteel ? (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/35 bg-emerald-950/25 p-2.5 text-[11px] leading-relaxed"
+          className="rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-2.5 text-[11px] leading-relaxed"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-emerald-400">✅ Profil Baja Optimal Diperbarui</span>
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-semibold text-emerald-300">
+              <CheckCircle2 className="size-3.5 shrink-0" />
+              Profil Optimal Diperbarui
+            </span>
             <Badge
-              variant="secondary"
-              className={cn(
-                "h-4 px-1.5 py-0 text-[10px] font-bold",
-                "border-emerald-500/40 bg-emerald-500/20 text-emerald-300",
-              )}
+              variant="outline"
+              className="h-4 border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0 font-mono text-[10px] font-semibold text-emerald-300 tabular-nums"
             >
               DCR {(Number(activeSteel.governingDcr) * 100).toFixed(1)}%
             </Badge>
           </div>
-          <div className="mt-1 flex flex-wrap items-center justify-between gap-x-2 text-slate-200">
-            <strong className="text-xs text-sky-300">{activeSteel.properties.name}</strong>
-            <span className="text-muted-foreground text-[10px]">
-              {activeSteel.grade.grade.replace("_", " ")} •{" "}
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 text-slate-200">
+            <strong className="font-mono text-xs text-slate-100">
+              {activeSteel.properties.name}
+            </strong>
+            <span className="font-mono text-[10px] text-slate-400 tabular-nums">
+              {activeSteel.grade.grade.replace("_", " ")} ·{" "}
               {Number(activeSteel.properties.unitWeightKgPerM).toFixed(1)} kg/m
             </span>
           </div>
-          <div className="text-muted-foreground mt-0.5 flex items-center justify-between text-[10px]">
+          <div className="mt-1 flex items-center justify-between font-mono text-[10px] text-slate-400 tabular-nums">
             <span>
-              Δmaks ={" "}
-              <strong className="font-mono text-amber-300">{maxDeflectionMm.toFixed(2)} mm</strong>
+              Δmaks = <strong className="text-slate-200">{maxDeflectionMm.toFixed(2)} mm</strong>
             </span>
-            {lastConfirmedTime ? <span>Diperbarui: {lastConfirmedTime}</span> : null}
+            {lastConfirmedTime ? <span>{lastConfirmedTime}</span> : null}
           </div>
         </div>
       ) : materialKind === "CONCRETE" && activeConcrete ? (
         <div
           role="status"
-          className="rounded-lg border border-emerald-500/35 bg-emerald-950/25 p-2.5 text-[11px] leading-relaxed"
+          className="rounded-lg border border-emerald-500/30 bg-emerald-950/20 p-2.5 text-[11px] leading-relaxed"
         >
-          <div className="flex items-center justify-between">
-            <span className="font-bold text-emerald-400">
-              ✅ Penampang Beton Optimal Diperbarui
+          <div className="flex items-center justify-between gap-2">
+            <span className="flex items-center gap-1.5 font-semibold text-emerald-300">
+              <CheckCircle2 className="size-3.5 shrink-0" />
+              Profil Optimal Diperbarui
             </span>
             <Badge
-              variant="secondary"
-              className="h-4 border-emerald-500/40 bg-emerald-500/20 px-1.5 py-0 text-[10px] font-bold text-emerald-300"
+              variant="outline"
+              className="h-4 border-emerald-500/35 bg-emerald-500/10 px-1.5 py-0 font-mono text-[10px] font-semibold text-emerald-300 tabular-nums"
             >
               DCR {(Number(activeConcrete.flexure.flexuralDcr) * 100).toFixed(1)}%
             </Badge>
           </div>
-          <div className="mt-1 text-slate-200">
-            <strong className="text-sky-300">
+          <div className="mt-1.5 flex flex-wrap items-center justify-between gap-x-2 font-mono text-[11px] text-slate-200 tabular-nums">
+            <strong className="text-slate-100">
               Balok {Number(activeConcrete.section.bw)} × {Number(activeConcrete.section.h)} mm
-            </strong>{" "}
-            <span className="text-muted-foreground text-[10px]">
-              ({activeConcrete.flexure.tensionLayers[0]?.barCount ?? 0}D
-              {Number(activeConcrete.flexure.tensionLayers[0]?.barDiameter ?? 0)} | Δmaks ={" "}
-              {maxDeflectionMm.toFixed(2)} mm)
+            </strong>
+            <span className="text-[10px] text-slate-400">
+              {activeConcrete.flexure.tensionLayers[0]?.barCount ?? 0}D
+              {Number(activeConcrete.flexure.tensionLayers[0]?.barDiameter ?? 0)} · Δmaks ={" "}
+              {maxDeflectionMm.toFixed(2)} mm
             </span>
           </div>
         </div>

@@ -132,6 +132,10 @@ export interface ViewportProjectionSnapshot {
   readonly beamTopAWorld: Vec3Tuple | null;
   /** World-space top-flange anchor at beam end B (`s = L`, mm), or `null` without a mesh. */
   readonly beamTopBWorld: Vec3Tuple | null;
+  /** Optional world-space centerline centroid anchor at beam end A (`s = 0`, mm), or `null` without a mesh. */
+  readonly beamCenterAWorld?: Vec3Tuple | null;
+  /** Optional world-space centerline centroid anchor at beam end B (`s = L`, mm), or `null` without a mesh. */
+  readonly beamCenterBWorld?: Vec3Tuple | null;
 }
 
 /** Props of {@link Beam3DExtrudedViewport}. */
@@ -1870,6 +1874,7 @@ function emitProjectionSnapshot(
   if (!callback) return;
   const viewProjection = rt.matrices.viewProjection;
   const topAnchors = rt.scene.topAnchors;
+  const endAnchors = rt.scene.endAnchors;
   const hasTopAnchors = topAnchors !== null;
   const up = rt.basis.up;
   const meta = rt.lastSnapshotWorldMeta;
@@ -1926,6 +1931,8 @@ function emitProjectionSnapshot(
       worldUp: up,
       beamTopAWorld: topAnchors ? topAnchors.a : null,
       beamTopBWorld: topAnchors ? topAnchors.b : null,
+      beamCenterAWorld: endAnchors ? endAnchors.a : null,
+      beamCenterBWorld: endAnchors ? endAnchors.b : null,
     });
   } catch (callbackError) {
     console.error("[Beam3DExtrudedViewport] onProjectionChange callback threw:", callbackError);

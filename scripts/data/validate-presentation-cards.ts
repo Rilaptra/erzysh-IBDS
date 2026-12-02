@@ -59,6 +59,11 @@ function validatePresentationCards(): void {
     }
 
     for (const media of card.evidenceMedia) {
+      if (/\/(civec|padmadhara)\b/i.test(media.src)) {
+        errors.push(
+          `Card ${card.code} evidence "${media.id}" uses forbidden competition asset path: ${media.src}`,
+        );
+      }
       if (media.src.startsWith("/")) {
         const diskPath = path.join(publicDir, media.src.replace(/^\/+/, ""));
         if (!existsSync(diskPath)) {
@@ -103,8 +108,13 @@ function validatePresentationCards(): void {
     }
   }
 
-  // Validate seed evidence image paths on disk
+  // Validate seed evidence image paths on disk & block competition asset directory
   for (const item of CIVEC_SEED_EVIDENCE_ITEMS) {
+    if (item.dataUrl && /\/(civec|padmadhara)\b/i.test(item.dataUrl)) {
+      errors.push(
+        `Seed evidence "${item.id}" uses forbidden competition asset path: ${item.dataUrl}`,
+      );
+    }
     if (item.dataUrl?.startsWith("/")) {
       const diskPath = path.join(publicDir, item.dataUrl.replace(/^\/+/, ""));
       if (!existsSync(diskPath)) {

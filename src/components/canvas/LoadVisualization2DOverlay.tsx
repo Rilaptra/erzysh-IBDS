@@ -46,10 +46,26 @@ export interface BadgeRect {
 export interface BeamLoadProjector {
   /** Projects normalized span position `t ∈ [0, 1]` and visual height `offsetPx` along world-up. */
   readonly project: (t: number, offsetPx: number) => Point2D | null;
+  /**
+   * Projects `(t, upOffsetPx, spanOffsetPx, lateralOffsetMm)` in 3D world space using
+   * `worldUp`, unit `spanDir`, and unit `lateralDir = normalize(cross(spanDir, worldUp))`.
+   * When `spanOffsetPx === 0 && lateralOffsetMm === 0`, matches `project(t, upOffsetPx)` identically.
+   */
+  readonly projectOffset: (
+    t: number,
+    upOffsetPx: number,
+    spanOffsetPx: number,
+    lateralOffsetMm: number,
+  ) => Point2D | null;
   /** Baseline clearance above the beam anchor in CSS px. */
   readonly baseOffsetPx: number;
   /** Projected beam span length in CSS px (used for adaptive arrow spacing). */
   readonly spanPixelLength: number;
+}
+
+export interface ResolvedEccentricityCue {
+  readonly center: Point2D;
+  readonly contact: Point2D;
 }
 
 export interface ResolvedDistributedArrow {
@@ -62,11 +78,16 @@ export interface ResolvedDistributedArrow {
 export interface ResolvedDistributedLoad {
   readonly id: string;
   readonly magnitude: number;
+  readonly angleDeg: number;
+  readonly eccentricityMm: number;
   readonly p1Base: Point2D;
   readonly p2Base: Point2D;
   readonly p1Top: Point2D;
   readonly p2Top: Point2D;
   readonly arrows: readonly ResolvedDistributedArrow[];
+  readonly eccentricityCues: readonly ResolvedEccentricityCue[];
+  readonly labelText: string;
+  readonly badgeWidth: number;
   readonly labelPos: Point2D;
   readonly labelRect: BadgeRect;
 }
@@ -74,10 +95,15 @@ export interface ResolvedDistributedLoad {
 export interface ResolvedPointLoad {
   readonly id: string;
   readonly magnitude: number;
+  readonly angleDeg: number;
+  readonly eccentricityMm: number;
   readonly start: Point2D;
   readonly end: Point2D;
   readonly dirX: number;
   readonly dirY: number;
+  readonly eccentricityCue: ResolvedEccentricityCue | null;
+  readonly labelText: string;
+  readonly badgeWidth: number;
   readonly labelPos: Point2D;
   readonly labelRect: BadgeRect;
 }
@@ -105,6 +131,25 @@ const POINT_ARROW_CLEAR_HEIGHT_PX = 62;
 const POINT_ARROW_OVERLAP_HEIGHT_PX = 82;
 const LABEL_OFFSET_ABOVE_TOP_PX = 14;
 const MAX_STAGGER_TIERS = 6;
+const MAX_VISUAL_ECCENTRICITY_MM = 220;
+
+function formatLoadBadgeSuffix(angleDeg: number, eccentricityMm: number): string {
+  const parts: string[] = [];
+  if (Math.abs(angleDeg) >= 0.5) {
+    const rounded = Math.round(angleDeg);
+    parts.push(`${rounded > 0 ? "+" : ""}${rounded}°`);
+  }
+  if (Math.abs(eccentricityMm) >= 0.5) {
+    const rounded = Math.round(eccentricityMm);
+    parts.push(`e=${rounded > 0 ? "+" : ""}${rounded}mm`);
+  }
+  return parts.length > 0 ? ` (${parts.join(", ")})` : "";
+}
+
+function resolveBadgeWidth(baseWidth: number, labelText: string, hasSuffix: boolean): number {
+  if (!hasSuffix) return baseWidth;
+  return Math.max(baseWidth, Math.ceil(labelText.length * 6.3 + 16));
+}
 
 function buildArrowHeadPolygon(
   tip: Point2D,
@@ -203,28 +248,72 @@ export function createBeamLoadProjector(
     const useWorldUpProjection = pxPerMmUp > 1e-5;
     const effectivePxPerMmUp = Math.max(pxPerMmUp, minPxPerMmUp);
 
+    // Precompute unit span direction and right-hand lateral axis (cross(spanDir, worldUp)).
+    const spanLenMm = Math.hypot(spanDx, spanDy, spanDz);
+    const spanDir: Vec3Tuple =
+      spanLenMm > 1e-6 ? [spanDx / spanLenMm, spanDy / spanLenMm, spanDz / spanLenMm] : [1, 0, 0];
+    const latRawX = spanDir[1] * up[2] - spanDir[2] * up[1];
+    const latRawY = spanDir[2] * up[0] - spanDir[0] * up[2];
+    const latRawZ = spanDir[0] * up[1] - spanDir[1] * up[0];
+    const latLen = Math.hypot(latRawX, latRawY, latRawZ);
+    const lateralDir: Vec3Tuple =
+      latLen > 1e-6 ? [latRawX / latLen, latRawY / latLen, latRawZ / latLen] : [0, 1, 0];
+
+    const screenSpanUx = (screenB.x - screenA.x) / spanPixelLength;
+    const screenSpanUy = (screenB.y - screenA.y) / spanPixelLength;
+
     // Pre-allocated scratch buffer reused across all projection calls in this render pass.
     const scratchWorld: [number, number, number] = [0, 0, 0];
 
-    const project = (t: number, offsetPx: number): Point2D | null => {
+    const projectOffset = (
+      t: number,
+      upOffsetPx: number,
+      spanOffsetPx: number,
+      lateralOffsetMm: number,
+    ): Point2D | null => {
       if (useWorldUpProjection) {
-        const worldOffsetMm = offsetPx / effectivePxPerMmUp;
-        scratchWorld[0] = topA[0] + t * spanDx + up[0] * worldOffsetMm;
-        scratchWorld[1] = topA[1] + t * spanDy + up[1] * worldOffsetMm;
-        scratchWorld[2] = topA[2] + t * spanDz + up[2] * worldOffsetMm;
+        const upWorldMm = upOffsetPx / effectivePxPerMmUp;
+        const spanWorldMm = spanOffsetPx === 0 ? 0 : spanOffsetPx / effectivePxPerMmUp;
+        scratchWorld[0] =
+          topA[0] +
+          t * spanDx +
+          up[0] * upWorldMm +
+          spanDir[0] * spanWorldMm +
+          lateralDir[0] * lateralOffsetMm;
+        scratchWorld[1] =
+          topA[1] +
+          t * spanDy +
+          up[1] * upWorldMm +
+          spanDir[1] * spanWorldMm +
+          lateralDir[1] * lateralOffsetMm;
+        scratchWorld[2] =
+          topA[2] +
+          t * spanDz +
+          up[2] * upWorldMm +
+          spanDir[2] * spanWorldMm +
+          lateralDir[2] * lateralOffsetMm;
         const p = projectWorldToScreen(vp, scratchWorld, w, h);
         return p ? { x: p.x, y: p.y } : null;
       }
 
-      scratchWorld[0] = topA[0] + t * spanDx;
-      scratchWorld[1] = topA[1] + t * spanDy;
-      scratchWorld[2] = topA[2] + t * spanDz;
+      scratchWorld[0] = topA[0] + t * spanDx + lateralDir[0] * lateralOffsetMm;
+      scratchWorld[1] = topA[1] + t * spanDy + lateralDir[1] * lateralOffsetMm;
+      scratchWorld[2] = topA[2] + t * spanDz + lateralDir[2] * lateralOffsetMm;
       const base = projectWorldToScreen(vp, scratchWorld, w, h);
-      return base ? { x: base.x, y: base.y - offsetPx } : null;
+      return base
+        ? {
+            x: base.x + spanOffsetPx * screenSpanUx,
+            y: base.y - upOffsetPx + spanOffsetPx * screenSpanUy,
+          }
+        : null;
     };
+
+    const project = (t: number, offsetPx: number): Point2D | null =>
+      projectOffset(t, offsetPx, 0, 0);
 
     return {
       project,
+      projectOffset,
       baseOffsetPx: BASE_GAP_3D_PX,
       spanPixelLength,
     };
@@ -238,11 +327,22 @@ export function createBeamLoadProjector(
   const spanPixelLength = Math.hypot(dx, dy);
   if (spanPixelLength < 20) return null;
 
+  const spanUx = dx / spanPixelLength;
+  const spanUy = dy / spanPixelLength;
+
+  const projectOffset = (
+    t: number,
+    upOffsetPx: number,
+    spanOffsetPx: number,
+    lateralOffsetMm: number,
+  ): Point2D => ({
+    x: endAScreen.x + t * dx + spanOffsetPx * spanUx,
+    y: endAScreen.y + t * dy - upOffsetPx + spanOffsetPx * spanUy + lateralOffsetMm * 0.08,
+  });
+
   return {
-    project: (t: number, offsetPx: number): Point2D => ({
-      x: endAScreen.x + t * dx,
-      y: endAScreen.y + t * dy - offsetPx,
-    }),
+    project: (t: number, offsetPx: number): Point2D => projectOffset(t, offsetPx, 0, 0),
+    projectOffset,
     baseOffsetPx: BASE_GAP_2D_FALLBACK_PX,
     spanPixelLength,
   };
@@ -255,18 +355,21 @@ export function createBeamLoadProjector(
 function pickClearDistributedLabelT(
   t1: number,
   t2: number,
-  labelHeightPx: number,
+  upOffsetPx: number,
+  spanOffsetPx: number,
+  lateralOffsetMm: number,
+  badgeHalfWidth: number,
   pointShaftXs: readonly number[],
   pointTs: readonly number[],
-  project: (t: number, offsetPx: number) => Point2D | null,
+  projectOffset: BeamLoadProjector["projectOffset"],
 ): number {
   const tMid = (t1 + t2) * 0.5;
-  const midPos = project(tMid, labelHeightPx);
+  const midPos = projectOffset(tMid, upOffsetPx, spanOffsetPx, lateralOffsetMm);
   if (!midPos) return tMid;
 
   const isClearOfShafts = (x: number): boolean => {
     for (let i = 0; i < pointShaftXs.length; i++) {
-      if (Math.abs(x - pointShaftXs[i]!) < Q_BADGE_HALF_W + SHAFT_CLEARANCE_PX) {
+      if (Math.abs(x - pointShaftXs[i]!) < badgeHalfWidth + SHAFT_CLEARANCE_PX) {
         return false;
       }
     }
@@ -296,7 +399,7 @@ function pickClearDistributedLabelT(
     const width = subB - subA;
     if (width <= 1e-4) continue;
     const candidateT = (subA + subB) * 0.5;
-    const candidatePos = project(candidateT, labelHeightPx);
+    const candidatePos = projectOffset(candidateT, upOffsetPx, spanOffsetPx, lateralOffsetMm);
     if (!candidatePos) continue;
     let minShaftDist = Number.POSITIVE_INFINITY;
     for (let j = 0; j < pointShaftXs.length; j++) {
@@ -304,7 +407,7 @@ function pickClearDistributedLabelT(
       if (d < minShaftDist) minShaftDist = d;
     }
     // Strongly prefer candidates completely clear of shafts, then widest sub-interval.
-    const clearBonus = minShaftDist >= Q_BADGE_HALF_W + SHAFT_CLEARANCE_PX ? 10_000 : 0;
+    const clearBonus = minShaftDist >= badgeHalfWidth + SHAFT_CLEARANCE_PX ? 10_000 : 0;
     const score = clearBonus + minShaftDist + width * 50;
     if (score > bestScore) {
       bestScore = score;
@@ -324,7 +427,7 @@ export function computeLoadLayout(
   distributedLoads: readonly DistributedLoad[],
   projector: BeamLoadProjector,
 ): ResolvedLoadLayout {
-  const { project, baseOffsetPx, spanPixelLength } = projector;
+  const { project, projectOffset, baseOffsetPx, spanPixelLength } = projector;
   const distTopOffset = baseOffsetPx + DIST_BAND_HEIGHT_PX;
   const distLabelOffset = distTopOffset + LABEL_OFFSET_ABOVE_TOP_PX;
 
@@ -342,9 +445,26 @@ export function computeLoadLayout(
   const pointTs: number[] = [];
   const pointShaftXs: number[] = [];
   for (let i = 0; i < pointLoads.length; i++) {
-    const t = Math.max(0, Math.min(1, Number(pointLoads[i]!.position) / spanLengthM));
+    const pl = pointLoads[i]!;
+    const t = Math.max(0, Math.min(1, Number(pl.position) / spanLengthM));
     pointTs.push(t);
-    const shaftAtLabelHeight = project(t, distLabelOffset);
+    const angleDeg = pl.angleDeg ?? 0;
+    const eccentricityMm = pl.eccentricityMm ?? 0;
+    const eVis = Math.max(
+      -MAX_VISUAL_ECCENTRICITY_MM,
+      Math.min(MAX_VISUAL_ECCENTRICITY_MM, eccentricityMm),
+    );
+    const alphaRad = (angleDeg * Math.PI) / 180;
+    const distAboveBase = distLabelOffset - baseOffsetPx;
+    const shaftAtLabelHeight =
+      angleDeg === 0 && eVis === 0
+        ? project(t, distLabelOffset)
+        : projectOffset(
+            t,
+            baseOffsetPx + distAboveBase * Math.cos(alphaRad),
+            -distAboveBase * Math.sin(alphaRad),
+            eVis,
+          );
     if (shaftAtLabelHeight) {
       pointShaftXs.push(shaftAtLabelHeight.x);
     }
@@ -359,10 +479,21 @@ export function computeLoadLayout(
     const t2 = Math.max(0, Math.min(1, Number(dl.endPosition) / spanLengthM));
     if (t2 <= t1) continue;
 
-    const p1Base = project(t1, baseOffsetPx);
-    const p2Base = project(t2, baseOffsetPx);
-    const p1Top = project(t1, distTopOffset);
-    const p2Top = project(t2, distTopOffset);
+    const angleDeg = dl.angleDeg ?? 0;
+    const eccentricityMm = dl.eccentricityMm ?? 0;
+    const eVis = Math.max(
+      -MAX_VISUAL_ECCENTRICITY_MM,
+      Math.min(MAX_VISUAL_ECCENTRICITY_MM, eccentricityMm),
+    );
+    const alphaRad = (angleDeg * Math.PI) / 180;
+    const upTopOffset =
+      angleDeg === 0 ? distTopOffset : baseOffsetPx + DIST_BAND_HEIGHT_PX * Math.cos(alphaRad);
+    const spanTopOffset = angleDeg === 0 ? 0 : -DIST_BAND_HEIGHT_PX * Math.sin(alphaRad);
+
+    const p1Base = projectOffset(t1, baseOffsetPx, 0, eVis);
+    const p2Base = projectOffset(t2, baseOffsetPx, 0, eVis);
+    const p1Top = projectOffset(t1, upTopOffset, spanTopOffset, eVis);
+    const p2Top = projectOffset(t2, upTopOffset, spanTopOffset, eVis);
     if (!p1Base || !p2Base || !p1Top || !p2Top) continue;
 
     const mag = Number(dl.magnitude);
@@ -373,22 +504,42 @@ export function computeLoadLayout(
     const arrows: ResolvedDistributedArrow[] = [];
     for (let aIdx = 0; aIdx < arrowCount; aIdx++) {
       const t = t1 + (aIdx / (arrowCount - 1)) * (t2 - t1);
-      const start = project(t, isDownward ? distTopOffset : baseOffsetPx);
-      const end = project(t, isDownward ? baseOffsetPx : distTopOffset);
-      if (!start || !end) continue;
+      const basePt = projectOffset(t, baseOffsetPx, 0, eVis);
+      const topPt = projectOffset(t, upTopOffset, spanTopOffset, eVis);
+      if (!basePt || !topPt) continue;
+      const start = isDownward ? topPt : basePt;
+      const end = isDownward ? basePt : topPt;
       const dir = resolveUnitDirection(start, end, isDownward ? 1 : -1);
       arrows.push({ start, end, dirX: dir.x, dirY: dir.y });
     }
 
+    const eccentricityCues: ResolvedEccentricityCue[] = [];
+    if (Math.abs(eccentricityMm) > 1e-6) {
+      const c1 = projectOffset(t1, baseOffsetPx, 0, 0);
+      const c2 = projectOffset(t2, baseOffsetPx, 0, 0);
+      if (c1) eccentricityCues.push({ center: c1, contact: p1Base });
+      if (c2) eccentricityCues.push({ center: c2, contact: p2Base });
+    }
+
+    const idLabel = dl.id || `q${idx + 1}`;
+    const suffix = formatLoadBadgeSuffix(angleDeg, eccentricityMm);
+    const labelText = `${idLabel}: ${mag.toFixed(1)} kN/m${suffix}`;
+    const badgeWidth = resolveBadgeWidth(Q_BADGE_WIDTH, labelText, suffix.length > 0);
+    const badgeHalfW = badgeWidth / 2;
+
+    const labelUpOffset = upTopOffset + LABEL_OFFSET_ABOVE_TOP_PX;
     const tLabel = pickClearDistributedLabelT(
       t1,
       t2,
-      distLabelOffset,
+      labelUpOffset,
+      spanTopOffset,
+      eVis,
+      badgeHalfW,
       pointShaftXs,
       pointTs,
-      project,
+      projectOffset,
     );
-    let labelPos = project(tLabel, distLabelOffset) ?? {
+    let labelPos = projectOffset(tLabel, labelUpOffset, spanTopOffset, eVis) ?? {
       x: (p1Top.x + p2Top.x) * 0.5,
       y: (p1Top.y + p2Top.y) * 0.5 - LABEL_OFFSET_ABOVE_TOP_PX,
     };
@@ -397,33 +548,38 @@ export function computeLoadLayout(
     for (let i = 0; i < pointShaftXs.length; i++) {
       const sx = pointShaftXs[i]!;
       const dx = labelPos.x - sx;
-      if (Math.abs(dx) < Q_BADGE_HALF_W + SHAFT_CLEARANCE_PX) {
+      if (Math.abs(dx) < badgeHalfW + SHAFT_CLEARANCE_PX) {
         const pushSign = dx >= 0 ? 1 : -1;
         labelPos = {
-          x: sx + pushSign * (Q_BADGE_HALF_W + SHAFT_CLEARANCE_PX),
+          x: sx + pushSign * (badgeHalfW + SHAFT_CLEARANCE_PX),
           y: labelPos.y,
         };
       }
     }
 
     // Resolve badge-to-badge overlap vertically upward.
-    let labelRect = makeBadgeRect(labelPos, Q_BADGE_HALF_W);
+    let labelRect = makeBadgeRect(labelPos, badgeHalfW);
     for (let tier = 0; tier < MAX_STAGGER_TIERS; tier++) {
       const collides = placedRects.some((r) => rectsOverlap(labelRect, r));
       if (!collides) break;
       labelPos = { x: labelPos.x, y: labelPos.y - BADGE_STACK_STEP_PX };
-      labelRect = makeBadgeRect(labelPos, Q_BADGE_HALF_W);
+      labelRect = makeBadgeRect(labelPos, badgeHalfW);
     }
 
     placedRects.push(labelRect);
     resolvedDistributed.push({
-      id: dl.id || `q${idx + 1}`,
+      id: idLabel,
       magnitude: mag,
+      angleDeg,
+      eccentricityMm,
       p1Base,
       p2Base,
       p1Top,
       p2Top,
       arrows,
+      eccentricityCues,
+      labelText,
+      badgeWidth,
       labelPos,
       labelRect,
     });
@@ -435,29 +591,69 @@ export function computeLoadLayout(
     const t = Math.max(0, Math.min(1, Number(pl.position) / spanLengthM));
     const mag = Number(pl.magnitude);
     const isDownward = mag >= 0;
+    const angleDeg = pl.angleDeg ?? 0;
+    const eccentricityMm = pl.eccentricityMm ?? 0;
+    const eVis = Math.max(
+      -MAX_VISUAL_ECCENTRICITY_MM,
+      Math.min(MAX_VISUAL_ECCENTRICITY_MM, eccentricityMm),
+    );
+    const alphaRad = (angleDeg * Math.PI) / 180;
+
+    const idLabel = pl.id || `P${idx + 1}`;
+    const suffix = formatLoadBadgeSuffix(angleDeg, eccentricityMm);
+    const labelText = `${idLabel}: ${mag.toFixed(1)} kN${suffix}`;
+    const badgeWidth = resolveBadgeWidth(P_BADGE_WIDTH, labelText, suffix.length > 0);
+    const badgeHalfW = badgeWidth / 2;
 
     const overlapsAnyQ = distRanges.some((r) => t >= r.t1 - 1e-4 && t <= r.t2 + 1e-4);
-    let tailOffset =
-      baseOffsetPx + (overlapsAnyQ ? POINT_ARROW_OVERLAP_HEIGHT_PX : POINT_ARROW_CLEAR_HEIGHT_PX);
+    let arrowLengthPx = overlapsAnyQ ? POINT_ARROW_OVERLAP_HEIGHT_PX : POINT_ARROW_CLEAR_HEIGHT_PX;
 
-    let labelPos = project(t, tailOffset + LABEL_OFFSET_ABOVE_TOP_PX);
+    const computeTailOffsets = (lenPx: number): { readonly up: number; readonly span: number } =>
+      angleDeg === 0
+        ? { up: baseOffsetPx + lenPx, span: 0 }
+        : {
+            up: baseOffsetPx + lenPx * Math.cos(alphaRad),
+            span: -lenPx * Math.sin(alphaRad),
+          };
+
+    let tailOffsets = computeTailOffsets(arrowLengthPx);
+    let labelPos = projectOffset(
+      t,
+      tailOffsets.up + LABEL_OFFSET_ABOVE_TOP_PX,
+      tailOffsets.span,
+      eVis,
+    );
     if (!labelPos) continue;
-    let labelRect = makeBadgeRect(labelPos, P_BADGE_HALF_W);
+    let labelRect = makeBadgeRect(labelPos, badgeHalfW);
 
     // Stagger upward (extending arrow tail together with its badge) if overlapping any prior badge.
     for (let tier = 0; tier < MAX_STAGGER_TIERS; tier++) {
       const collides = placedRects.some((r) => rectsOverlap(labelRect, r));
       if (!collides) break;
-      tailOffset += BADGE_STACK_STEP_PX;
-      const lifted = project(t, tailOffset + LABEL_OFFSET_ABOVE_TOP_PX);
+      arrowLengthPx += BADGE_STACK_STEP_PX;
+      tailOffsets = computeTailOffsets(arrowLengthPx);
+      const lifted = projectOffset(
+        t,
+        tailOffsets.up + LABEL_OFFSET_ABOVE_TOP_PX,
+        tailOffsets.span,
+        eVis,
+      );
       if (!lifted) break;
       labelPos = lifted;
-      labelRect = makeBadgeRect(labelPos, P_BADGE_HALF_W);
+      labelRect = makeBadgeRect(labelPos, badgeHalfW);
     }
 
-    const beamTip = project(t, baseOffsetPx);
-    const tail = project(t, tailOffset);
+    const beamTip = projectOffset(t, baseOffsetPx, 0, eVis);
+    const tail = projectOffset(t, tailOffsets.up, tailOffsets.span, eVis);
     if (!beamTip || !tail) continue;
+
+    let eccentricityCue: ResolvedEccentricityCue | null = null;
+    if (Math.abs(eccentricityMm) > 1e-6) {
+      const center = projectOffset(t, baseOffsetPx, 0, 0);
+      if (center) {
+        eccentricityCue = { center, contact: beamTip };
+      }
+    }
 
     const start = isDownward ? tail : beamTip;
     const end = isDownward ? beamTip : tail;
@@ -465,12 +661,17 @@ export function computeLoadLayout(
 
     placedRects.push(labelRect);
     resolvedPoint.push({
-      id: pl.id || `P${idx + 1}`,
+      id: idLabel,
       magnitude: mag,
+      angleDeg,
+      eccentricityMm,
       start,
       end,
       dirX: dir.x,
       dirY: dir.y,
+      eccentricityCue,
+      labelText,
+      badgeWidth,
       labelPos,
       labelRect,
     });
@@ -533,6 +734,23 @@ export function LoadVisualization2DOverlay({
         {/* Layer 1: Distributed load bands & arrows (Q) */}
         {layout.distributed.map((dl) => (
           <g key={`dist-geom-${dl.id}`}>
+            {dl.eccentricityCues.map((cue, cIdx) => (
+              <g key={`dist-ecc-${cIdx}`} data-eccentricity-cue="distributed">
+                <line
+                  x1={cue.center.x}
+                  y1={cue.center.y}
+                  x2={cue.contact.x}
+                  y2={cue.contact.y}
+                  stroke="#F59E0B"
+                  strokeWidth="1.25"
+                  strokeDasharray="3 2.5"
+                  opacity="0.85"
+                />
+                <circle cx={cue.center.x} cy={cue.center.y} r="2.2" fill="#94A3B8" />
+                <circle cx={cue.contact.x} cy={cue.contact.y} r="2.4" fill="#F59E0B" />
+              </g>
+            ))}
+
             <polygon
               points={`${dl.p1Base.x.toFixed(1)},${dl.p1Base.y.toFixed(1)} ${dl.p1Top.x.toFixed(1)},${dl.p1Top.y.toFixed(1)} ${dl.p2Top.x.toFixed(1)},${dl.p2Top.y.toFixed(1)} ${dl.p2Base.x.toFixed(1)},${dl.p2Base.y.toFixed(1)}`}
               fill="rgba(245, 158, 11, 0.14)"
@@ -572,6 +790,33 @@ export function LoadVisualization2DOverlay({
         {/* Layer 2: Point load arrows (P) */}
         {layout.point.map((pl) => (
           <g key={`point-geom-${pl.id}`}>
+            {pl.eccentricityCue ? (
+              <g data-eccentricity-cue="point">
+                <line
+                  x1={pl.eccentricityCue.center.x}
+                  y1={pl.eccentricityCue.center.y}
+                  x2={pl.eccentricityCue.contact.x}
+                  y2={pl.eccentricityCue.contact.y}
+                  stroke="#FB7185"
+                  strokeWidth="1.4"
+                  strokeDasharray="3 2.5"
+                  opacity="0.9"
+                />
+                <circle
+                  cx={pl.eccentricityCue.center.x}
+                  cy={pl.eccentricityCue.center.y}
+                  r="2.4"
+                  fill="#CBD5E1"
+                />
+                <circle
+                  cx={pl.eccentricityCue.contact.x}
+                  cy={pl.eccentricityCue.contact.y}
+                  r="2.6"
+                  fill="#F43F5E"
+                />
+              </g>
+            ) : null}
+
             <line
               x1={pl.start.x}
               y1={pl.start.y}
@@ -589,63 +834,69 @@ export function LoadVisualization2DOverlay({
         ))}
 
         {/* Layer 3: Badges (rendered above all shafts for crisp legibility) */}
-        {layout.distributed.map((dl) => (
-          <g
-            key={`dist-label-${dl.id}`}
-            transform={`translate(${dl.labelPos.x.toFixed(1)}, ${dl.labelPos.y.toFixed(1)})`}
-          >
-            <rect
-              x={-Q_BADGE_HALF_W}
-              y={-BADGE_HALF_H}
-              width={Q_BADGE_WIDTH}
-              height={BADGE_HEIGHT}
-              rx="4"
-              fill="rgba(15, 20, 22, 0.90)"
-              stroke="rgba(245, 158, 11, 0.55)"
-              strokeWidth="1"
-            />
-            <text
-              x="0"
-              y="3.5"
-              textAnchor="middle"
-              fill="#FCD34D"
-              fontSize="10"
-              fontWeight="700"
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+        {layout.distributed.map((dl) => {
+          const halfW = dl.badgeWidth / 2;
+          return (
+            <g
+              key={`dist-label-${dl.id}`}
+              transform={`translate(${dl.labelPos.x.toFixed(1)}, ${dl.labelPos.y.toFixed(1)})`}
             >
-              {`${dl.id}: ${dl.magnitude.toFixed(1)} kN/m`}
-            </text>
-          </g>
-        ))}
+              <rect
+                x={-halfW}
+                y={-BADGE_HALF_H}
+                width={dl.badgeWidth}
+                height={BADGE_HEIGHT}
+                rx="4"
+                fill="rgba(15, 20, 22, 0.90)"
+                stroke="rgba(245, 158, 11, 0.55)"
+                strokeWidth="1"
+              />
+              <text
+                x="0"
+                y="3.5"
+                textAnchor="middle"
+                fill="#FCD34D"
+                fontSize="10"
+                fontWeight="700"
+                fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              >
+                {dl.labelText}
+              </text>
+            </g>
+          );
+        })}
 
-        {layout.point.map((pl) => (
-          <g
-            key={`point-label-${pl.id}`}
-            transform={`translate(${pl.labelPos.x.toFixed(1)}, ${pl.labelPos.y.toFixed(1)})`}
-          >
-            <rect
-              x={-P_BADGE_HALF_W}
-              y={-BADGE_HALF_H}
-              width={P_BADGE_WIDTH}
-              height={BADGE_HEIGHT}
-              rx="4"
-              fill="rgba(15, 20, 22, 0.92)"
-              stroke="rgba(244, 63, 94, 0.65)"
-              strokeWidth="1"
-            />
-            <text
-              x="0"
-              y="3.5"
-              textAnchor="middle"
-              fill="#FDA4AF"
-              fontSize="10"
-              fontWeight="700"
-              fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+        {layout.point.map((pl) => {
+          const halfW = pl.badgeWidth / 2;
+          return (
+            <g
+              key={`point-label-${pl.id}`}
+              transform={`translate(${pl.labelPos.x.toFixed(1)}, ${pl.labelPos.y.toFixed(1)})`}
             >
-              {`${pl.id}: ${pl.magnitude.toFixed(1)} kN`}
-            </text>
-          </g>
-        ))}
+              <rect
+                x={-halfW}
+                y={-BADGE_HALF_H}
+                width={pl.badgeWidth}
+                height={BADGE_HEIGHT}
+                rx="4"
+                fill="rgba(15, 20, 22, 0.92)"
+                stroke="rgba(244, 63, 94, 0.65)"
+                strokeWidth="1"
+              />
+              <text
+                x="0"
+                y="3.5"
+                textAnchor="middle"
+                fill="#FDA4AF"
+                fontSize="10"
+                fontWeight="700"
+                fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
+              >
+                {pl.labelText}
+              </text>
+            </g>
+          );
+        })}
       </svg>
     </div>
   );

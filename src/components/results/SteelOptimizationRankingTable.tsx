@@ -10,6 +10,7 @@
 
 "use client";
 
+import { AlertTriangle, Download, RotateCcw, SlidersHorizontal } from "lucide-react";
 import React, { type ReactElement } from "react";
 
 import { SteelProfileCrossSectionSvg } from "@/components/canvas/SteelProfileCrossSectionSvg";
@@ -62,19 +63,20 @@ export function SteelOptimizationRankingTable({
       <div className="flex flex-col gap-2.5 text-xs">
         <div
           role="alert"
-          className="rounded-lg border border-red-500/50 bg-red-950/45 p-3 text-xs leading-relaxed text-red-200"
+          className="rounded-lg border border-rose-500/40 bg-rose-950/35 p-3 text-xs leading-relaxed text-rose-200"
         >
-          <div className="font-bold text-red-400">
-            ⚠️ Tidak Ada Profil Baja yang Memenuhi Syarat
+          <div className="flex items-center gap-1.5 font-semibold text-rose-300">
+            <AlertTriangle className="size-3.5 shrink-0" />
+            Tidak Ada Profil Baja yang Memenuhi Syarat
           </div>
-          <p className="mt-1.5 text-[11px] text-red-200/90">{solverError}</p>
-          <div className="mt-2 rounded border border-red-500/30 bg-black/30 p-2 font-mono text-[10px] text-slate-300">
-            Mux = {governingForces.absoluteMaxMux.toFixed(1)} kNm | Muy ={" "}
-            {governingForces.absoluteMaxMuy.toFixed(1)} kNm | Vu ={" "}
-            {governingForces.absoluteMaxVu.toFixed(1)} kN | Pu ={" "}
+          <p className="mt-1.5 text-[11px] text-rose-200/90">{solverError}</p>
+          <div className="mt-2 rounded border border-rose-500/25 bg-slate-950/60 p-2 font-mono text-[10px] text-slate-300 tabular-nums">
+            Mux = {governingForces.absoluteMaxMux.toFixed(1)} kNm · Muy ={" "}
+            {governingForces.absoluteMaxMuy.toFixed(1)} kNm · Vu ={" "}
+            {governingForces.absoluteMaxVu.toFixed(1)} kN · Pu ={" "}
             {governingForces.absoluteMaxPu.toFixed(1)} kN
           </div>
-          <div className="mt-2 flex flex-wrap gap-1.5">
+          <div className="mt-2.5 flex flex-wrap gap-1.5">
             <Button
               type="button"
               size="xs"
@@ -87,7 +89,7 @@ export function SteelOptimizationRankingTable({
                   selectedProfileName: null,
                 })
               }
-              className="border-amber-500/50 text-[10px] font-semibold text-amber-300 hover:bg-amber-500/20"
+              className="h-7 border-slate-700 bg-slate-900/80 text-[11px] font-medium text-slate-200 hover:border-sky-500/50 hover:bg-slate-800 hover:text-sky-200"
             >
               Naikkan ke BJ 55 & Hapus Batas Hmax
             </Button>
@@ -103,9 +105,10 @@ export function SteelOptimizationRankingTable({
                     selectedProfileName: null,
                   })
                 }
-                className="border-purple-500/50 text-[10px] font-semibold text-purple-300 hover:bg-purple-500/20"
+                className="h-7 gap-1 border-sky-500/40 bg-sky-500/10 text-[11px] font-medium text-sky-300 hover:bg-sky-500/20"
               >
-                ⚡ Aktifkan BOX Custom (t = 20–35 mm)
+                <SlidersHorizontal className="size-3" />
+                Aktifkan BOX Custom (t = 20–35 mm)
               </Button>
             ) : null}
           </div>
@@ -117,7 +120,7 @@ export function SteelOptimizationRankingTable({
   if (!result || !result.bestCandidate) {
     return (
       <Empty className="py-6 text-center">
-        <EmptyDescription className="text-muted-foreground text-xs">
+        <EmptyDescription className="text-xs text-slate-400">
           Menunggu hasil kalkulasi gaya dalam untuk mencari profil baja ekonomis…
         </EmptyDescription>
       </Empty>
@@ -126,61 +129,61 @@ export function SteelOptimizationRankingTable({
 
   const { bestCandidate, compliantCandidates } = result;
   const props = bestCandidate.properties;
+  const isSafeDcr = Number(bestCandidate.governingDcr) <= 1.0;
 
   return (
     <div className="flex min-w-0 flex-col gap-2.5 text-xs">
       {/* 1. Header Rekomendasi Teratas */}
-      <Card size="sm" className="border-border/50 bg-card/95 min-w-0">
+      <Card size="sm" className="min-w-0 rounded-lg border-slate-800/90 bg-slate-900/55">
         <CardContent className="flex items-start justify-between gap-2 p-2.5">
           <div className="min-w-0 flex-1">
             <div className="flex flex-wrap items-center gap-1.5">
-              <span className="text-muted-foreground text-[10px] font-medium">
-                PROFIL TERPILIH (SNI 1729)
+              <span className="text-[10px] font-medium tracking-wider text-slate-400 uppercase">
+                Profil Terpilih · SNI 1729
               </span>
               {props.isCustomGenerated ? (
                 <Badge
                   variant="outline"
-                  className="h-4 border-purple-500/50 bg-purple-500/15 px-1.5 text-[9px] font-bold text-purple-300"
+                  className="h-4 border-slate-700 bg-slate-800/90 px-1.5 text-[9px] font-medium text-slate-200"
                 >
-                  ⚡ PARAMETRIK CUSTOM
+                  Parametrik
                 </Badge>
               ) : null}
               {selectedSteelProfileName ? (
                 <Badge
                   variant="outline"
-                  className="h-4 border-amber-500/40 bg-amber-500/10 px-1 text-[9px] text-amber-300"
+                  className="h-4 border-amber-500/35 bg-amber-500/10 px-1.5 text-[9px] font-medium text-amber-300"
                 >
                   Manual
                 </Badge>
               ) : (
                 <Badge
                   variant="outline"
-                  className="h-4 border-sky-500/40 bg-sky-500/10 px-1 text-[9px] text-sky-300"
+                  className="h-4 border-sky-500/35 bg-sky-500/10 px-1.5 text-[9px] font-medium text-sky-300"
                 >
                   Auto Ekonomis
                 </Badge>
               )}
             </div>
-            <div className="mt-0.5 text-sm font-bold text-sky-400">{props.name}</div>
-            <div className="text-muted-foreground text-[10px]">
-              Mutu {bestCandidate.grade.grade.replace("_", " ")} (fy ={" "}
-              {Number(bestCandidate.grade.fy)} MPa) • {Number(props.unitWeightKgPerM).toFixed(1)}{" "}
-              kg/m
+            <div className="mt-1 font-mono text-sm font-semibold text-slate-100">{props.name}</div>
+            <div className="mt-0.5 font-mono text-[10px] text-slate-400 tabular-nums">
+              {bestCandidate.grade.grade.replace("_", " ")} (fy = {Number(bestCandidate.grade.fy)}{" "}
+              MPa) · {Number(props.unitWeightKgPerM).toFixed(1)} kg/m
             </div>
           </div>
 
           <div className="shrink-0 text-right">
-            <span className="text-muted-foreground text-[10px] font-medium whitespace-nowrap">
-              EFISIENSI DCR
+            <span className="text-[10px] font-medium tracking-wider whitespace-nowrap text-slate-400 uppercase">
+              Efisiensi DCR
             </span>
             <div className="mt-0.5 flex justify-end">
               <Badge
-                variant={Number(bestCandidate.governingDcr) <= 1.0 ? "secondary" : "destructive"}
+                variant="outline"
                 className={cn(
-                  "text-xs font-bold",
-                  Number(bestCandidate.governingDcr) <= 1.0
-                    ? "border-emerald-500/40 bg-emerald-500/15 text-emerald-400"
-                    : "border-destructive/40 bg-destructive/15 text-destructive",
+                  "font-mono text-xs font-semibold tabular-nums",
+                  isSafeDcr
+                    ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                    : "border-rose-500/40 bg-rose-500/10 text-rose-300",
                 )}
               >
                 {(Number(bestCandidate.governingDcr) * 100).toFixed(1)}%
@@ -192,9 +195,10 @@ export function SteelOptimizationRankingTable({
                 onClick={() =>
                   beamSimulatorActions.setSteelParameters({ selectedProfileName: null })
                 }
-                className="mt-1 text-[10px] font-medium text-sky-400 underline hover:text-sky-300"
+                className="mt-1 inline-flex cursor-pointer items-center gap-1 text-[10px] font-medium text-sky-400 hover:text-sky-300"
               >
-                Reset ke Auto
+                <RotateCcw className="size-2.5" />
+                Reset Auto
               </button>
             ) : null}
           </div>
@@ -218,33 +222,43 @@ export function SteelOptimizationRankingTable({
       </div>
 
       {/* 3. Detail Kapasitas & Evaluasi Kelangsingan */}
-      <Card size="sm" className="border-border/50 bg-card/95 min-w-0">
-        <CardContent className="flex flex-col gap-1 p-2.5 text-[11px] leading-relaxed">
-          <div>
-            • Klasifikasi Penampang:{" "}
-            <strong className="text-sky-400">
+      <Card size="sm" className="min-w-0 rounded-lg border-slate-800/90 bg-slate-900/55">
+        <CardContent className="flex flex-col gap-1 p-2.5 text-[11px] leading-relaxed text-slate-300">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-slate-400">Klasifikasi</span>
+            <span className="text-right font-medium text-slate-100">
               {bestCandidate.compactness.governingClassification === "COMPACT"
                 ? "Kompak"
                 : bestCandidate.compactness.governingClassification === "NON_COMPACT"
                   ? "Non-Kompak"
-                  : "Langsing"}
-            </strong>{" "}
-            (Sayap: {bestCandidate.compactness.flangeClassification}, Badan:{" "}
-            {bestCandidate.compactness.webClassification})
+                  : "Langsing"}{" "}
+              <span className="text-[10px] font-normal text-slate-400">
+                (F: {bestCandidate.compactness.flangeClassification} · W:{" "}
+                {bestCandidate.compactness.webClassification})
+              </span>
+            </span>
           </div>
-          <div>
-            • Kondisi Tekuk LTB:{" "}
-            <strong className="text-emerald-400">
+          <div className="flex items-baseline justify-between gap-2">
+            <span className="text-slate-400">Tekuk LTB</span>
+            <span className="font-medium text-slate-100">
               {bestCandidate.ltb.governingZone === "ZONE_1_PLASTIC"
                 ? "Zona 1 (Plastis Penuh)"
                 : bestCandidate.ltb.governingZone === "ZONE_2_INELASTIC_LTB"
                   ? "Zona 2 (Inelastis)"
                   : "Zona 3 (Tekuk Elastis)"}
-            </strong>
+            </span>
           </div>
-          <div className="text-muted-foreground">
-            • Kapasitas φMnx: {Number(bestCandidate.ltb.designFlexuralPhiMn).toFixed(1)} kNm | Ix:{" "}
-            {(Number(props.Ix) / 1e4).toFixed(0)} cm⁴
+          <div className="flex items-baseline justify-between gap-2 border-t border-slate-800/80 pt-1 font-mono text-[10px] text-slate-400 tabular-nums">
+            <span>
+              φMnx ={" "}
+              <strong className="text-slate-200">
+                {Number(bestCandidate.ltb.designFlexuralPhiMn).toFixed(1)} kNm
+              </strong>
+            </span>
+            <span>
+              Ix ={" "}
+              <strong className="text-slate-200">{(Number(props.Ix) / 1e4).toFixed(0)} cm⁴</strong>
+            </span>
           </div>
         </CardContent>
       </Card>
@@ -252,27 +266,27 @@ export function SteelOptimizationRankingTable({
       {/* 4. Tabel Peringkat Kandidat (Klik baris untuk memilih profil) */}
       <div className="flex min-w-0 flex-col gap-1.5">
         <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
-          <span className="text-muted-foreground min-w-0 text-[10px] font-semibold">
-            Peringkat Profil Ekonomis (Klik baris untuk pilih):
+          <span className="min-w-0 text-[11px] font-medium tracking-wider text-slate-400 uppercase">
+            Peringkat Profil Ekonomis
           </span>
-          <span className="text-muted-foreground shrink-0 text-[10px] whitespace-nowrap">
-            {compliantCandidates.length} lulus (dari {result.evaluatedCount} diuji)
+          <span className="shrink-0 font-mono text-[10px] whitespace-nowrap text-slate-500 tabular-nums">
+            {compliantCandidates.length} / {result.evaluatedCount} lulus
           </span>
         </div>
-        <ScrollArea className="border-border/50 bg-card/85 h-44 w-full min-w-0 rounded-md border sm:h-40">
-          <Table className="text-[10px]">
+        <ScrollArea className="h-44 w-full min-w-0 rounded-lg border border-slate-800/90 bg-slate-950/50 sm:h-40">
+          <Table className="text-[11px]">
             <TableHeader>
-              <TableRow className="border-border/30 hover:bg-transparent">
-                <TableHead className="text-muted-foreground h-7 px-1.5 text-left text-[10px] sm:px-2">
+              <TableRow className="border-slate-800/80 hover:bg-transparent">
+                <TableHead className="h-7 px-2 text-left text-[10px] font-medium tracking-wider text-slate-400 uppercase">
                   Profil
                 </TableHead>
-                <TableHead className="text-muted-foreground h-7 px-1.5 text-right text-[10px] sm:px-2">
+                <TableHead className="h-7 px-2 text-right text-[10px] font-medium tracking-wider text-slate-400 uppercase">
                   DCR
                 </TableHead>
-                <TableHead className="text-muted-foreground h-7 px-1.5 text-right text-[10px] sm:px-2">
+                <TableHead className="h-7 px-2 text-right text-[10px] font-medium tracking-wider text-slate-400 uppercase">
                   Berat
                 </TableHead>
-                <TableHead className="text-muted-foreground h-7 px-1.5 text-center text-[10px] sm:px-2">
+                <TableHead className="h-7 px-2 text-center text-[10px] font-medium tracking-wider text-slate-400 uppercase">
                   Status
                 </TableHead>
               </TableRow>
@@ -289,40 +303,46 @@ export function SteelOptimizationRankingTable({
                       })
                     }
                     className={cn(
-                      "border-border/20 cursor-pointer transition-colors hover:bg-sky-500/10",
-                      isSelected && "bg-sky-500/15 font-bold",
+                      "cursor-pointer border-slate-800/60 transition-colors hover:bg-slate-800/50",
+                      isSelected && "bg-sky-500/12",
                     )}
                   >
-                    <TableCell className="text-foreground px-1.5 py-1.5 font-semibold sm:px-2">
-                      <div className="flex items-center gap-1">
-                        <span>
-                          {isSelected ? "▸ " : ""}
+                    <TableCell className="px-2 py-1.5 font-mono text-[11px] font-medium text-slate-200">
+                      <div className="flex items-center gap-1.5">
+                        <span
+                          aria-hidden
+                          className={cn(
+                            "size-1.5 shrink-0 rounded-full",
+                            isSelected ? "bg-sky-400" : "bg-transparent",
+                          )}
+                        />
+                        <span className={cn(isSelected && "font-semibold text-sky-300")}>
                           {c.properties.name}
                         </span>
                         {c.properties.isCustomGenerated ? (
                           <Badge
                             variant="outline"
-                            className="h-3.5 border-purple-500/40 bg-purple-500/15 px-1 py-0 text-[8px] font-semibold text-purple-300"
+                            className="h-3.5 border-slate-700 bg-slate-800/90 px-1 py-0 font-sans text-[8px] font-medium text-slate-300"
                           >
-                            Custom
+                            Parametrik
                           </Badge>
                         ) : null}
                       </div>
                     </TableCell>
-                    <TableCell className="px-1.5 py-1.5 text-right font-mono sm:px-2">
+                    <TableCell className="px-2 py-1.5 text-right font-mono text-[11px] text-slate-200 tabular-nums">
                       {(Number(c.governingDcr) * 100).toFixed(1)}%
                     </TableCell>
-                    <TableCell className="text-muted-foreground px-1.5 py-1.5 text-right font-mono sm:px-2">
+                    <TableCell className="px-2 py-1.5 text-right font-mono text-[11px] text-slate-400 tabular-nums">
                       {Number(c.properties.unitWeightKgPerM).toFixed(1)} kg/m
                     </TableCell>
-                    <TableCell className="px-1.5 py-1.5 text-center sm:px-2">
+                    <TableCell className="px-2 py-1.5 text-center">
                       <Badge
-                        variant={c.status === "OPTIMAL" ? "default" : "secondary"}
+                        variant="outline"
                         className={cn(
-                          "h-4 px-1 py-0 text-[8px] font-medium sm:px-1.5 sm:text-[9px]",
+                          "h-4 px-1.5 py-0 text-[9px] font-medium",
                           c.status === "OPTIMAL"
-                            ? "border border-emerald-500/30 bg-emerald-500/20 text-emerald-400"
-                            : "text-muted-foreground",
+                            ? "border-emerald-500/35 bg-emerald-500/10 text-emerald-300"
+                            : "border-slate-700/80 bg-slate-800/70 text-slate-400",
                         )}
                       >
                         {c.status}
@@ -342,9 +362,10 @@ export function SteelOptimizationRankingTable({
           type="button"
           data-tutorial-export-trigger="true"
           onClick={onOpenExportModal}
-          className="mt-1 h-auto min-h-9 w-full bg-linear-to-r from-cyan-500 to-blue-600 py-2 text-center leading-snug font-bold whitespace-normal text-white shadow-sm hover:from-cyan-600 hover:to-blue-700"
+          className="mt-0.5 h-auto min-h-8 w-full gap-1.5 bg-sky-500 py-1.5 text-center text-xs leading-snug font-semibold whitespace-normal text-slate-950 shadow-xs hover:bg-sky-400"
         >
-          📦 Ekspor CAD (.dxf), SAP2000 (.s2k), & STEP (.step)
+          <Download className="size-3.5 shrink-0" />
+          Ekspor CAD (.dxf), SAP2000 (.s2k), & STEP (.step)
         </Button>
       ) : null}
     </div>

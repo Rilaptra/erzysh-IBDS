@@ -1,5 +1,6 @@
 import { afterEach, describe, expect, test } from "bun:test";
 
+import { SECTION_MORPH_PATHS } from "@/components/presentation/visuals/SectionMorphSvg";
 import { solveEulerBernoulliDeflection } from "@/core/mechanics/euler-bernoulli-deflection-solver";
 import { CALCULATION_SOURCES } from "@/data/presentation/calculation-sources";
 import {
@@ -70,7 +71,7 @@ describe("5-Slide Presentation Chapters & Steel Arch Case Study Dataset", () => 
 
     expect(CIVEC_CRITICAL_MEMBERS.length).toBe(7);
     expect(CIVEC_WORKED_CALCULATION_STEPS.length).toBe(4);
-    expect(CIVEC_SEED_EVIDENCE_ITEMS.length).toBe(6);
+    expect(CIVEC_SEED_EVIDENCE_ITEMS.length).toBe(0);
   });
 
   test("clearly distinguishes validated core modules from BETA modules", () => {
@@ -166,12 +167,8 @@ describe("5-Slide Presentation Chapters & Steel Arch Case Study Dataset", () => 
 
     const collectUserFacingStrings = (value: unknown, keyPath = ""): string[] => {
       if (typeof value === "string") {
-        // Ignore existing static asset URLs on disk and repository file paths
-        if (
-          value.startsWith("/presentation/validation/civec/") ||
-          keyPath.endsWith(".artifactPaths") ||
-          keyPath.endsWith(".codeRefs")
-        ) {
+        // Ignore internal repository file paths only (all asset URLs are strictly checked!)
+        if (keyPath.endsWith(".artifactPaths") || keyPath.endsWith(".codeRefs")) {
           return [];
         }
         return [value];
@@ -242,11 +239,73 @@ describe("Independent Evidence Studio Storage & Bundle Helpers", () => {
 
     const snippet = generateEvidenceTsSnippet(sample);
     expect(snippet).toContain(sample.id);
+    expect(snippet).toContain("/presentation/validation/uploads/");
+    expect(snippet).not.toMatch(/\/civec\//i);
     expect(snippet).not.toContain("data:image/webp;base64");
 
     expect(estimateDataUrlByteSize("data:image/webp;base64,UklGRh4AAABXRUJQ")).toBe(12);
 
     await deleteEvidenceItem(sample.id);
     expect((await listEvidenceItems()).length).toBe(0);
+  });
+});
+
+describe("Slide 02 SectionMorphSvg 64-Vertex CAD Geometry", () => {
+  const parsePathVertices = (d: string): readonly (readonly [number, number])[] => {
+    const matches = Array.from(d.matchAll(/[ML]\s*(-?\d+(?:\.\d+)?)\s+(-?\d+(?:\.\d+)?)/g));
+    return matches.map((m) => [Number(m[1]), Number(m[2])] as const);
+  };
+
+  test("all morph paths share exact 64-vertex closed topology with exact orthogonal IWF/BOX corners and symmetric JIS root fillets", () => {
+    for (const d of Object.values(SECTION_MORPH_PATHS)) {
+      const verts = parsePathVertices(d);
+      expect(verts.length).toBe(64);
+      expect(d.endsWith(" Z")).toBe(true);
+    }
+
+    const iwfVerts = parsePathVertices(SECTION_MORPH_PATHS.iwfOuter);
+    const hasPoint = (
+      pts: readonly (readonly [number, number])[],
+      tx: number,
+      ty: number,
+    ): boolean => pts.some(([x, y]) => Math.abs(x - tx) < 0.02 && Math.abs(y - ty) < 0.02);
+
+    // All 8 outer & flange-tip orthogonal corners must be hit exactly (zero slanted bevels)
+    for (const [cx, cy] of [
+      [110, 224],
+      [110, 204],
+      [110, 66],
+      [110, 46],
+      [230, 46],
+      [230, 66],
+      [230, 204],
+      [230, 224],
+    ] as const) {
+      expect(hasPoint(iwfVerts, cx, cy)).toBe(true);
+    }
+
+    // Exact bilateral mirror symmetry around x = 170 and y = 135
+    for (const [x, y] of iwfVerts) {
+      expect(hasPoint(iwfVerts, 340 - x, y)).toBe(true);
+      expect(hasPoint(iwfVerts, x, 270 - y)).toBe(true);
+    }
+
+    // Concave JIS G 3192 root fillet midpoints (r = 12 from centers (148,192), (148,78), (192,78), (192,192))
+    const d45 = 12 * Math.SQRT1_2;
+    expect(hasPoint(iwfVerts, 148 + d45, 192 + d45)).toBe(true);
+    expect(hasPoint(iwfVerts, 148 + d45, 78 - d45)).toBe(true);
+    expect(hasPoint(iwfVerts, 192 - d45, 78 - d45)).toBe(true);
+    expect(hasPoint(iwfVerts, 192 - d45, 192 + d45)).toBe(true);
+
+    // BOX outer path hits all 4 exact 90-degree corners
+    const boxVerts = parsePathVertices(SECTION_MORPH_PATHS.boxOuter);
+    for (const [cx, cy] of [
+      [102, 224],
+      [102, 46],
+      [238, 46],
+      [238, 224],
+    ] as const) {
+      expect(hasPoint(boxVerts, cx, cy)).toBe(true);
+    }
   });
 });
