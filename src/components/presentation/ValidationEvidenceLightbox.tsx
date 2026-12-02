@@ -170,6 +170,7 @@ export function ValidationEvidenceLightbox({
   useEffect(() => {
     if (!isOpen) return;
 
+    setFailedSrcs(new Set());
     const initialIdx = initialMediaId
       ? mediaList.findIndex((item) => item.id === initialMediaId)
       : 0;
@@ -209,6 +210,10 @@ export function ValidationEvidenceLightbox({
   }, [isOpen, mediaList.length, viewMode]);
 
   const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>): void => {
+    // Fallback for browsers without native closedby="any" support (e.g. Safari)
+    if (typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype) {
+      return;
+    }
     const dialog = dialogRef.current;
     if (!dialog || event.target !== dialog) return;
     if (event.clientX === 0 && event.clientY === 0) return;
@@ -249,6 +254,11 @@ export function ValidationEvidenceLightbox({
       onCancel={(event) => {
         event.preventDefault();
         onClose();
+      }}
+      onClose={() => {
+        if (isOpen) {
+          onClose();
+        }
       }}
       onClick={handleBackdropClick}
       className={cn(

@@ -1,93 +1,137 @@
-import type { PresentationChapterMeta } from "@/types/presentation-types";
+import type { PresentationChapterId, PresentationChapterMeta } from "@/types/presentation-types";
 
 export const PRESENTATION_CHAPTERS: readonly PresentationChapterMeta[] = [
   {
-    id: "hero",
+    id: "slide-01-hero",
     slideNumber: 1,
-    code: "00",
-    title: "Ringkasan Eksekutif & Identitas IBDS",
-    shortTitle: "Ringkasan",
-    subtitle: "Interactive 3D Beam Deflection & Structural Design Simulator",
-  },
-  {
-    id: "bab-1-identitas-fitur",
-    slideNumber: 2,
     code: "01",
-    title: "Pengertian Aplikasi & 7 Fitur Unggulan",
-    shortTitle: "Identitas & Fitur",
-    subtitle: "Posisi produk, keunggulan teknis Rust WASM + WebGL2, dan komparasi solusi",
+    title: "Hero & 3D Jembatan Pelengkung Baja",
+    shortTitle: "Hero & 3D Arch",
+    subtitle:
+      "erzysh-IBDS × Studi Kasus Jembatan Padmadhara (BDC CIVEC ODYSCE 2026 UNJ · Peringkat #1 Penyisihan)",
+    focusBadge: "FOKUS UTAMA · JEMBATAN BAJA PELENGKUNG",
+    maturityStatus: "validated",
   },
   {
-    id: "bab-2-fungsi-tujuan",
-    slideNumber: 3,
+    id: "slide-02-identity-scope",
+    slideNumber: 2,
     code: "02",
-    title: "Fungsi & Tujuan Aplikasi",
-    shortTitle: "Fungsi & Tujuan",
-    subtitle: "4 pilar operasional dan alur kerja rekayasa struktur end-to-end",
+    title: "Pengertian Aplikasi, Fitur Unggulan & Matriks Fokus vs BETA",
+    shortTitle: "Identitas & Scope",
+    subtitle:
+      "Pemisahan tegas antara inti tervalidasi (Baja SNI 1729:2020 & Elemen Pelengkung Civec UNJ) dan modul BETA (Rangka/Truss, Beton SNI 2847:2019, Ekspor Lanjutan)",
+    focusBadge: "VALIDATED CORE vs BETA",
+    maturityStatus: "validated",
   },
   {
-    id: "bab-3-proses-pengembangan",
-    slideNumber: 4,
+    id: "slide-03-purpose-workflow",
+    slideNumber: 3,
     code: "03",
-    title: "Proses & Tahapan Pembuatan Aplikasi",
-    shortTitle: "Tahapan Build",
-    subtitle: "Evolusi kronologis dari Spec-First, R&D Prototipe, hingga v0.6.21",
+    title: "Fungsi, Tujuan & Alur Kerja Rekayasa End-to-End",
+    shortTitle: "Fungsi & Alur",
+    subtitle:
+      "4 pilar tujuan rekayasa dan pipeline terintegrasi dari Input Beban → Rust WASM → SNI 1729:2020 → 3D/2D → CAD/SAP2000",
+    focusBadge: "WORKFLOW END-TO-END",
+    maturityStatus: "validated",
   },
   {
-    id: "bab-4-riwayat-update",
-    slideNumber: 5,
+    id: "slide-04-live-demo",
+    slideNumber: 4,
     code: "04",
-    title: "Riwayat Update yang Sudah Dilakukan",
-    shortTitle: "Riwayat Update",
-    subtitle: "Single Source of Truth langsung dari CHANGELOG.md repositori",
+    title: "Demonstrasi Interaktif Langsung (Live Mini-Sandbox)",
+    shortTitle: "Live Sandbox",
+    subtitle:
+      "Eksekusi langsung Rust WASM Euler-Bernoulli & Optimizer Baja SNI 1729:2020 di browser dengan preset nyata Gelagar Jembatan Padmadhara",
+    focusBadge: "LIVE RUST WASM SOLVER",
+    maturityStatus: "validated",
   },
   {
-    id: "bab-5-tutorial-panduan",
-    slideNumber: 6,
+    id: "slide-05-exact-calc",
+    slideNumber: 5,
     code: "05",
-    title: "Tutorial & Panduan Lengkap Terbaru",
-    shortTitle: "Tutorial",
-    subtitle: "9 misi IBDS Engineer Quest, kontrol multimodal, dan manual PDF 24-slide",
+    title: "Contoh Penggunaan Eksak & Penurunan Hitungan",
+    shortTitle: "Hitungan Eksak",
+    subtitle:
+      "Penurunan bertahap berbasis KaTeX (Geometri Custom BOX, Gelagar Memanjang, Gelagar Melintang, & Interaksi SNI 1729:2020) pada Jembatan Padmadhara",
+    focusBadge: "STUDI KASUS CIVEC UNJ",
+    maturityStatus: "validated",
   },
   {
-    id: "bab-6-sumber-validasi",
-    slideNumber: 7,
+    id: "slide-06-validation-data",
+    slideNumber: 6,
     code: "06",
-    title: "Sumber Hitungan & Bukti Validasi",
-    shortTitle: "Validasi",
-    subtitle: "Persamaan KaTeX SNI serta perbandingan IBDS vs SAP2000 & Excel Manual",
+    title: "Sumber Data, Validasi 3-Arah & Grafik Akurasi",
+    shortTitle: "Validasi 3-Arah",
+    subtitle:
+      "Komparasi numerik langsung erzysh-IBDS × CSI SAP2000 v22.2.0 × Excel Manual Civec UNJ dengan visualisasi Chart.js dan jejak galat 0,00%",
+    focusBadge: "IBDS × SAP2000 × EXCEL",
+    maturityStatus: "validated",
   },
   {
-    id: "bab-7-target-pengguna",
-    slideNumber: 8,
+    id: "slide-07-evidence-studio",
+    slideNumber: 7,
     code: "07",
-    title: "Target Pengguna (Matriks Persona)",
-    shortTitle: "Target Pengguna",
-    subtitle: "Pemetaan kebutuhan mahasiswa, dosen, engineer, drafter, dan developer",
+    title: "Ruang Mandiri Input & Galeri Bukti SAP2000 & Excel",
+    shortTitle: "Evidence Studio",
+    subtitle:
+      "Workspace unggah drag-and-drop / Ctrl+V screenshot SAP2000, Excel, & IBDS tersimpan di IndexedDB dengan pembanding side-by-side dan lightbox zoom",
+    focusBadge: "UPLOAD & COMPARE STUDIO",
+    maturityStatus: "validated",
   },
   {
-    id: "bab-8-kualitas-sistem",
-    slideNumber: 9,
+    id: "slide-08-process-updates",
+    slideNumber: 8,
     code: "08",
-    title: "Arsitektur & 6 Aspek Kualitas Sistem",
-    shortTitle: "6 Kualitas",
-    subtitle: "Sustainability, Scalability, Modularity, Flexibility, Simplicity, Maintainability",
+    title: "Tahapan Pengembangan & Riwayat Update",
+    shortTitle: "Proses & Update",
+    subtitle:
+      "Evolusi 6 fase dari Spec-First, Rust WASM, hingga v0.6.22 disertai riwayat rilis otomatis dari CHANGELOG.md",
+    focusBadge: "EVOLUSI v0.1 → v0.6.22",
+    maturityStatus: "validated",
   },
   {
-    id: "bab-9-github-preview",
-    slideNumber: 10,
+    id: "slide-09-manual-tutorial",
+    slideNumber: 9,
     code: "09",
-    title: "Pratinjau GitHub Repository via Iframe",
-    shortTitle: "GitHub Preview",
-    subtitle: "Same-origin embed rute /embed/github-repo dengan cache ISR dan offline fallback",
+    title: "Tutorial & Panduan Lengkap In-System",
+    shortTitle: "Manual & Quest",
+    subtitle:
+      "9 misi interaktif IBDS Engineer Quest bersama AI Ucuy, kontrol multimodal, dan buku manual PDF 24-slide siap unduh",
+    focusBadge: "9 MISI QUEST · PDF 24-SLIDE",
+    maturityStatus: "validated",
   },
   {
-    id: "bab-10-masukan-issue",
-    slideNumber: 11,
+    id: "slide-10-users-quality",
+    slideNumber: 10,
     code: "10",
-    title: "Kotak Masukan & Panduan GitHub Issues",
-    shortTitle: "Masukan & Issue",
-    subtitle: "Panduan 4 langkah ramah pemula dan composer pre-filled GitHub Issue URL",
+    title: "Target Pengguna & 6 Aspek Kualitas Sistem",
+    shortTitle: "Persona & Kualitas",
+    subtitle:
+      "Pemetaan 5 persona pengguna beserta evaluasi Sustainability, Scalability, Modularity, Flexibility, Simplicity, dan Maintainability",
+    focusBadge: "6 PILAR KUALITAS",
+    maturityStatus: "validated",
+  },
+  {
+    id: "slide-11-github-preview",
+    slideNumber: 11,
+    code: "11",
+    title: "Pratinjau Repositori GitHub Interaktif",
+    shortTitle: "GitHub Preview",
+    subtitle:
+      "Same-origin iframe embed /embed/github-repo dengan cache ISR 1 jam, fallback offline penuh, dan salin URL kloning 1-klik",
+    focusBadge: "OPEN SOURCE MIT · IFRAME",
+    maturityStatus: "validated",
+  },
+  {
+    id: "slide-12-feedback-closing",
+    slideNumber: 12,
+    code: "12",
+    title: "Kotak Masukan GitHub Issues & Penutup Evaluasi",
+    shortTitle: "Masukan & Penutup",
+    subtitle:
+      "Panduan 4 langkah ramah non-GitHub, composer pre-filled GitHub Issue URL, dan ringkasan evaluasi untuk dosen penguji",
+    focusBadge: "Q&A · GITHUB ISSUES",
+    maturityStatus: "validated",
   },
 ];
 
@@ -96,5 +140,10 @@ export const TOTAL_PRESENTATION_SLIDES = PRESENTATION_CHAPTERS.length;
 export function getChapterBySlideNumber(slideNumber: number): PresentationChapterMeta {
   const clamped = Math.min(Math.max(Math.trunc(slideNumber), 1), TOTAL_PRESENTATION_SLIDES);
   const found = PRESENTATION_CHAPTERS[clamped - 1];
+  return found ?? PRESENTATION_CHAPTERS[0]!;
+}
+
+export function getChapterById(id: PresentationChapterId): PresentationChapterMeta {
+  const found = PRESENTATION_CHAPTERS.find((chapter) => chapter.id === id);
   return found ?? PRESENTATION_CHAPTERS[0]!;
 }

@@ -5,8 +5,9 @@ export const CALCULATION_SOURCES: readonly CalculationSourceItem[] = [
     id: "mechanics-euler-bernoulli",
     domain: "Mekanika Balok & Lendutan",
     standard: "Euler-Bernoulli Orde-1 · Macaulay · Kompatibilitas Mohr (M = 256)",
+    maturityStatus: "validated",
     summary:
-      "Integrasi trapesium ganda pada 256 stasiun diskrit di Rust WASM dengan konvensi lendutan gravitasi negatif (Δ < 0) dan superposisi momen ujung statis tak tentu.",
+      "Integrasi trapesium ganda pada 256 stasiun diskrit di Rust WASM dengan konvensi lendutan gravitasi negatif (Δ < 0) dan superposisi momen ujung statis tak tentu — tervalidasi pada gelagar Jembatan Padmadhara.",
     equations: [
       {
         label: "Persamaan Garis Elastis & Momen Ujung Statis Tak Tentu",
@@ -27,10 +28,11 @@ export const CALCULATION_SOURCES: readonly CalculationSourceItem[] = [
   },
   {
     id: "steel-section-geometry",
-    domain: "Geometri Profil Baja & Fillet",
-    standard: "JIS G 3192 / SNI 07-2054 (90 IWF) · JIS G 3466 (23 BOX) · AISC Design Guide 9",
+    domain: "Geometri Profil Baja, Fillet & Custom BOX (r = 0)",
+    standard: "JIS G 3192 (90 IWF) · JIS G 3466 (23 BOX) · Custom Parametric BOX (2.500 Kombinasi)",
+    maturityStatus: "validated",
     summary:
-      "Katalog hanya menyimpan 5 dimensi primer (H, B, tw, tf, r); seluruh properti turunan termasuk kontribusi 4 sudut fillet dan torsi Bredt dihitung otomatis saat compile-time oleh Bun Macro.",
+      "Katalog hanya menyimpan 5 dimensi primer (H, B, tw, tf, r); properti turunan termasuk 4 sudut fillet dan torsi Bredt dihitung otomatis saat build-time oleh Bun Macro serta generator pelat las Custom BOX r = 0 (galat 0,0000% vs SAP2000).",
     equations: [
       {
         label: "Konstanta Fillet, Warping Cw & Jari-Jari Girasi Efektif rts (IWF)",
@@ -52,10 +54,11 @@ export const CALCULATION_SOURCES: readonly CalculationSourceItem[] = [
   },
   {
     id: "steel-sni-1729",
-    domain: "Desain Struktur Baja",
-    standard: "SNI 1729:2020 (Adopsi ANSI/AISC 360-16) · Bab B4, F, G, H",
+    domain: "Desain Struktur Baja (Fokus Utama Jembatan Pelengkung)",
+    standard: "SNI 1729:2020 (Adopsi ANSI/AISC 360-16) · Bab B4, D, F, G, H",
+    maturityStatus: "validated",
     summary:
-      "Evaluasi DFBT (LRFD) penuh untuk 5 mutu baja (BJ 34–55, E = 200.000 MPa) mencakup kelangsingan Tabel B4.1b, 3 zona LTB Bab F, geser Bab G, interaksi biaksial H1, dan torsi H3.",
+      "Evaluasi DFBT (LRFD) untuk 5 mutu baja (BJ 34–55, E = 200.000 MPa) mencakup kelangsingan Tabel B4.1b, 3 zona LTB Bab F, geser Bab G, interaksi biaksial H1-1a/b, dan torsi H3-6. Catatan jujur: tekuk tekan panjang Bab E Fcr masih ditangani di SAP2000/Excel.",
     equations: [
       {
         label: "Kapasitas Plastis & Batas Panjang LTB (Pasal F2, φb = 0.90)",
@@ -77,11 +80,12 @@ export const CALCULATION_SOURCES: readonly CalculationSourceItem[] = [
   },
   {
     id: "concrete-sni-2847",
-    domain: "Desain Beton Bertulang",
+    domain: "Desain Beton Bertulang [BETA]",
     standard: "SNI 2847:2019 · Pasal 9.6, 19.2, 21.2, 22.2, 22.5, 24.2, 25.2",
     isBeta: true,
+    maturityStatus: "beta",
     summary:
-      "Optimasi murni lentur (Mu) dengan blok tegangan tekan ekuivalen Whitney 1–2 lapis (εt ≥ 0.005, φ = 0.90) serta sengkang geser (Vu) dengan batas web crushing Vs,max.",
+      "Modul BETA — optimasi lentur murni (Mu) dengan blok tegangan tekan Whitney 1–2 lapis (εt ≥ 0.005, φ = 0.90) serta sengkang geser (Vu) dengan batas web crushing Vs,max. Baru teruji secara analitik unit-level, belum validasi 3-arah proyek penuh.",
     equations: [
       {
         label: "Konversi Mutu K-xxx, Modulus Ec & Batas Tulangan Minimum",
@@ -105,6 +109,7 @@ export const CALCULATION_SOURCES: readonly CalculationSourceItem[] = [
     id: "branded-units-integrity",
     domain: "Integritas Satuan Fisika",
     standard: "Nominal TypeScript Branded Units (Compile-Time Safety)",
+    maturityStatus: "validated",
     summary:
       "Seluruh besaran mekanika (kN, kNm, N, Nmm, MPa, mm, m, DCR) dibungkus tipe nominal ketat sehingga kesalahan pencampuran satuan terdeteksi saat bun check -b sebelum aplikasi berjalan.",
     equations: [

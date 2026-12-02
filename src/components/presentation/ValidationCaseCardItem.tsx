@@ -8,6 +8,7 @@ import {
   DownloadIcon,
   ExternalLinkIcon,
   FileCodeIcon,
+  FlaskConicalIcon,
   ImageIcon,
   PencilIcon,
   XCircleIcon,
@@ -89,12 +90,16 @@ export function ValidationCaseCardItem({
   const { card, rows, overallStatus, maxErrorPercent } = evaluated;
   const overallStyle = getStatusBadgeStyle(overallStatus);
   const tableCaptionId = `val-table-caption-${card.id}`;
+  const isBeta = card.maturityStatus === "beta";
 
   return (
     <article
       className={cn(
         glassPanelClass,
-        "flex flex-col justify-between gap-4 border-cyan-500/20 p-4 transition-colors hover:border-cyan-400/35 sm:p-5",
+        "flex flex-col justify-between gap-4 p-4 transition-colors sm:p-5",
+        isBeta
+          ? "border-amber-400/30 hover:border-amber-400/50"
+          : "border-cyan-500/20 hover:border-cyan-400/40",
       )}
     >
       <div className="space-y-3.5">
@@ -116,6 +121,15 @@ export function ValidationCaseCardItem({
                 {maxErrorPercent !== null ? ` · Δ ${maxErrorPercent.toFixed(2)}%` : ""}
               </span>
             </Badge>
+            {isBeta ? (
+              <Badge
+                variant="outline"
+                className="border-amber-400/45 bg-amber-500/15 font-mono text-[10px] font-bold text-amber-200"
+              >
+                <FlaskConicalIcon className="mr-1 size-3" aria-hidden="true" />
+                BETA
+              </Badge>
+            ) : null}
             <Badge
               variant="outline"
               className="border-sky-400/30 bg-sky-500/10 text-[10px] text-sky-200"
@@ -169,6 +183,11 @@ export function ValidationCaseCardItem({
         </header>
 
         <div>
+          {card.projectTag ? (
+            <p className="mb-1 font-mono text-[10px] font-semibold text-cyan-300/90">
+              {card.projectTag}
+            </p>
+          ) : null}
           <h3 className="text-sm font-bold tracking-tight text-slate-100 sm:text-base">
             {card.title}
           </h3>
@@ -205,9 +224,9 @@ export function ValidationCaseCardItem({
           tabIndex={0}
           role="region"
           aria-labelledby={tableCaptionId}
-          className="table-wrapper overflow-x-auto rounded-md border border-cyan-500/15 bg-[#050b16]/90"
+          className="erzysh-table-wrapper overflow-x-auto rounded-md border border-cyan-500/15 bg-[#050b16]/90"
         >
-          <table className="w-full border-collapse text-left text-xs">
+          <table className="erzysh-responsive-table w-full border-collapse text-left text-xs">
             <caption id={tableCaptionId} className="sr-only">
               Perbandingan numerik studi kasus {card.code} — {card.title}
             </caption>
@@ -223,7 +242,7 @@ export function ValidationCaseCardItem({
                   SAP2000
                 </th>
                 <th scope="col" className="px-2 py-2 text-right text-emerald-300">
-                  Excel
+                  Excel / Analitik
                 </th>
                 <th scope="col" className="px-2 py-2 text-right">
                   Galat
@@ -236,6 +255,8 @@ export function ValidationCaseCardItem({
             <tbody className="divide-y divide-cyan-500/10">
               {rows.map((row) => {
                 const rowStyle = getStatusBadgeStyle(row.status);
+                const isAnalyticalFallback =
+                  row.excelValue === undefined && row.analyticalValue !== undefined;
                 return (
                   <tr key={row.id} className="transition-colors hover:bg-cyan-500/5">
                     <th scope="row" className="px-2.5 py-2 font-medium text-slate-200">
@@ -244,19 +265,34 @@ export function ValidationCaseCardItem({
                         {row.symbol} ({row.unit})
                       </span>
                     </th>
-                    <td className="px-2 py-2 text-right font-mono font-semibold text-cyan-200 tabular-nums">
+                    <td
+                      data-label="IBDS"
+                      className="px-2 py-2 text-right font-mono font-semibold text-cyan-200 tabular-nums"
+                    >
                       {formatMetricNumber(row.ibdsValue)}
                     </td>
-                    <td className="px-2 py-2 text-right font-mono text-slate-300 tabular-nums">
+                    <td
+                      data-label="SAP2000"
+                      className="px-2 py-2 text-right font-mono text-slate-300 tabular-nums"
+                    >
                       {formatMetricNumber(row.sap2000Value)}
                     </td>
-                    <td className="px-2 py-2 text-right font-mono text-slate-300 tabular-nums">
-                      {formatMetricNumber(row.excelValue ?? row.analyticalValue)}
+                    <td
+                      data-label={isAnalyticalFallback ? "Analitik" : "Excel"}
+                      className="px-2 py-2 text-right font-mono text-slate-300 tabular-nums"
+                    >
+                      <span>{formatMetricNumber(row.excelValue ?? row.analyticalValue)}</span>
+                      {isAnalyticalFallback ? (
+                        <span className="ml-1 text-[9px] text-slate-500">(Anl)</span>
+                      ) : null}
                     </td>
-                    <td className="px-2 py-2 text-right font-mono text-[11px] text-slate-200 tabular-nums">
+                    <td
+                      data-label="Galat"
+                      className="px-2 py-2 text-right font-mono text-[11px] text-slate-200 tabular-nums"
+                    >
                       {row.maxErrorPercent !== null ? `${row.maxErrorPercent.toFixed(2)}%` : "—"}
                     </td>
-                    <td className="px-2.5 py-2 text-center">
+                    <td data-label="Status" className="px-2.5 py-2 text-center">
                       <span
                         className={cn(
                           "inline-flex items-center gap-1 rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold",
@@ -273,10 +309,11 @@ export function ValidationCaseCardItem({
           </table>
         </div>
 
+        {/* Clickable Real Evidence Thumbnails */}
         <div className="space-y-2">
           <div className="flex items-center justify-between gap-2">
             <span className="font-mono text-[10px] font-bold tracking-wider text-slate-400 uppercase">
-              BUKTI VISUAL ({card.evidenceMedia.length} SLOT)
+              BUKTI VISUAL TERLAMPIR ({card.evidenceMedia.length})
             </span>
             <button
               type="button"
@@ -289,20 +326,30 @@ export function ValidationCaseCardItem({
           </div>
 
           {card.evidenceMedia.length > 0 ? (
-            <div className="grid grid-cols-3 gap-2">
+            <div className="grid grid-cols-2 gap-2 sm:grid-cols-3">
               {card.evidenceMedia.slice(0, 3).map((media) => (
                 <button
                   key={media.id}
                   type="button"
                   onClick={() => onOpenLightbox(card, media.id)}
-                  className="group flex flex-col items-start justify-between rounded-md border border-cyan-500/15 bg-[#060d19]/90 p-2 text-left transition-colors hover:border-cyan-400/50 hover:bg-cyan-500/10"
+                  className="group overflow-hidden rounded-lg border border-cyan-500/20 bg-[#050b16] text-left transition-all hover:border-cyan-400/60 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none"
                 >
-                  <span className="font-mono text-[9px] font-bold text-cyan-300">
-                    {media.kind === "EXCEL_MANUAL" ? "EXCEL" : media.kind}
-                  </span>
-                  <span className="mt-1 line-clamp-2 text-[10px] leading-snug text-slate-300 group-hover:text-white">
+                  <div className="relative aspect-video w-full overflow-hidden bg-[#030712]">
+                    <img
+                      src={media.src}
+                      alt={media.alt}
+                      width={media.width}
+                      height={media.height}
+                      loading="lazy"
+                      className="h-full w-full object-cover transition-transform duration-300 group-hover:scale-105"
+                    />
+                    <span className="absolute top-1.5 left-1.5 rounded bg-[#050a14]/85 px-1.5 py-0.5 font-mono text-[8px] font-bold text-cyan-200 backdrop-blur-xs">
+                      {media.kind === "EXCEL_MANUAL" ? "EXCEL" : media.kind}
+                    </span>
+                  </div>
+                  <p className="line-clamp-2 p-2 text-[10px] leading-snug text-slate-300 group-hover:text-white">
                     {media.caption}
-                  </span>
+                  </p>
                 </button>
               ))}
             </div>

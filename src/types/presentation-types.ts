@@ -1,17 +1,25 @@
+import type { SupportOrientation } from "@/types/beam-loading-modes";
+import type { SteelGrade, SteelProfileType } from "@/types/steel-sni1729-types";
+
 export type PresentationViewMode = "scroll" | "deck";
 
-export type PresentationChapterId =
-  | "hero"
-  | "bab-1-identitas-fitur"
-  | "bab-2-fungsi-tujuan"
-  | "bab-3-proses-pengembangan"
-  | "bab-4-riwayat-update"
-  | "bab-5-tutorial-panduan"
-  | "bab-6-sumber-validasi"
-  | "bab-7-target-pengguna"
-  | "bab-8-kualitas-sistem"
-  | "bab-9-github-preview"
-  | "bab-10-masukan-issue";
+export type FeatureMaturityStatus = "validated" | "beta";
+
+export type PresentationSlideId =
+  | "slide-01-hero"
+  | "slide-02-identity-scope"
+  | "slide-03-purpose-workflow"
+  | "slide-04-live-demo"
+  | "slide-05-exact-calc"
+  | "slide-06-validation-data"
+  | "slide-07-evidence-studio"
+  | "slide-08-process-updates"
+  | "slide-09-manual-tutorial"
+  | "slide-10-users-quality"
+  | "slide-11-github-preview"
+  | "slide-12-feedback-closing";
+
+export type PresentationChapterId = PresentationSlideId;
 
 export interface PresentationChapterMeta {
   readonly id: PresentationChapterId;
@@ -20,6 +28,8 @@ export interface PresentationChapterMeta {
   readonly title: string;
   readonly shortTitle: string;
   readonly subtitle: string;
+  readonly focusBadge?: string;
+  readonly maturityStatus?: FeatureMaturityStatus;
 }
 
 export interface DevelopmentPhaseItem {
@@ -50,6 +60,7 @@ export interface CalculationSourceItem {
   readonly domain: string;
   readonly standard: string;
   readonly isBeta?: boolean;
+  readonly maturityStatus?: FeatureMaturityStatus;
   readonly summary: string;
   readonly equations: readonly CalculationEquationItem[];
   readonly codeRefs: readonly string[];
@@ -59,6 +70,7 @@ export interface RenderedCalculationEquation {
   readonly label: string;
   readonly latex: string;
   readonly html: string;
+  readonly renderedHtml?: string;
 }
 
 export interface RenderedCalculationSource {
@@ -66,6 +78,7 @@ export interface RenderedCalculationSource {
   readonly domain: string;
   readonly standard: string;
   readonly isBeta?: boolean;
+  readonly maturityStatus?: FeatureMaturityStatus;
   readonly summary: string;
   readonly equations: readonly RenderedCalculationEquation[];
   readonly codeRefs: readonly string[];
@@ -129,6 +142,8 @@ export interface ValidationCaseCard {
   readonly category: ValidationCategory;
   readonly benchmarkSource: ValidationBenchmarkSource;
   readonly verificationStatus: "VERIFIED" | "TEMPLATE_PLACEHOLDER" | "DRAFT_LOCAL";
+  readonly maturityStatus?: FeatureMaturityStatus;
+  readonly projectTag?: string;
   readonly origin: ValidationCardOrigin;
   readonly modelInputs: ReadonlyArray<{
     readonly label: string;
@@ -164,6 +179,154 @@ export interface ValidationAggregateMetrics {
   readonly meanSap2000ErrorPercent: number | null;
   readonly meanExcelErrorPercent: number | null;
   readonly maxObservedErrorPercent: number | null;
+}
+
+export interface ScopeMatrixItem {
+  readonly id: string;
+  readonly title: string;
+  readonly category: string;
+  readonly maturityStatus: FeatureMaturityStatus;
+  readonly standardOrEngine: string;
+  readonly summary: string;
+  readonly civecRelevance: string;
+  readonly limitationsOrRoadmap?: string;
+  readonly codeRefs: readonly string[];
+}
+
+export interface CivecProjectIdentity {
+  readonly bridgeName: string;
+  readonly competition: string;
+  readonly teamName: string;
+  readonly teamCode: string;
+  readonly university: string;
+  readonly members: readonly string[];
+  readonly advisor: string;
+  readonly rankingSummary: string;
+  readonly juryAverageScore: number;
+  readonly location: string;
+  readonly structureType: string;
+  readonly spanM: number;
+  readonly archRiseM: number;
+  readonly totalWidthM: number;
+  readonly carriagewayWidthM: number;
+  readonly steelGrade: string;
+  readonly fyMpa: number;
+  readonly fuMpa: number;
+  readonly elasticModulusMpa: number;
+  readonly concreteDeckFcMpa: number;
+  readonly deckThicknessMm: number;
+  readonly hangerSpec: string;
+  readonly hangerCount: number;
+  readonly archLengthM: number;
+  readonly criticalArchSegmentM: number;
+  readonly springingAngleDeg: number;
+  readonly rabTotalIdr: number;
+  readonly constructionWeeks: number;
+  readonly parabolicFormulaLatex: string;
+  readonly standards: readonly string[];
+}
+
+export interface CivecArchParametricModel {
+  readonly id: string;
+  readonly modelLabel: string;
+  readonly archRiseM: number;
+  readonly riseToSpanRatio: number;
+  readonly totalSteelWeightTon: number;
+  readonly maxDeflectionCm: number;
+  readonly deflectionLimitCm: number;
+  readonly efficiencyRatio: number;
+  readonly isSelected: boolean;
+  readonly notes: string;
+}
+
+export interface CivecCriticalMemberSummary {
+  readonly id: string;
+  readonly elementName: string;
+  readonly sapMemberRef: string;
+  readonly profileName: string;
+  readonly steelGrade: string;
+  readonly puKn: number;
+  readonly muxKnm: number;
+  readonly muyKnm: number;
+  readonly vuKn: number;
+  readonly tuKnm: number;
+  readonly phiPnKn: number | null;
+  readonly phiMnKnm: number | null;
+  readonly dcrRatio: number;
+  readonly status: "AMAN" | "PERIKSA";
+  readonly ibdsRoleNote: string;
+}
+
+export interface WorkedCalculationInputItem {
+  readonly label: string;
+  readonly symbol: string;
+  readonly value: string;
+  readonly unit?: string;
+}
+
+export interface WorkedCalculationStep {
+  readonly id: string;
+  readonly stepNumber: number;
+  readonly phaseLabel: string;
+  readonly title: string;
+  readonly summary: string;
+  readonly inputs: readonly WorkedCalculationInputItem[];
+  readonly latexFormula: string;
+  readonly renderedFormulaHtml?: string;
+  readonly substitutionSummary: string;
+  readonly resultLabel: string;
+  readonly resultValue: string;
+  readonly sniClause: string;
+  readonly codeRef: string;
+  readonly verificationNote: string;
+}
+
+export interface LiveDemoPreset {
+  readonly id: string;
+  readonly name: string;
+  readonly badge: string;
+  readonly subtitle: string;
+  readonly description: string;
+  readonly caseOrigin: "civec-unj" | "analytical-benchmark";
+  readonly maturityStatus: FeatureMaturityStatus;
+  readonly supportOrientation: SupportOrientation;
+  readonly spanM: number;
+  readonly udlKnPerM: number;
+  readonly pointLoadKn: number;
+  readonly pointLoadPosRatio: number;
+  readonly steelGrade: SteelGrade;
+  readonly profileType: SteelProfileType;
+  readonly profileLabel: string;
+  readonly momentOfInertiaMm4: number;
+  readonly elasticModulusMpa: number;
+  readonly expectedReactionKn: number;
+  readonly expectedMaxMomentKnm: number;
+  readonly expectedMaxDeflectionMm: number;
+  readonly deflectionLimitDivisor: number;
+  readonly sniNote: string;
+}
+
+export type IndependentEvidenceSource = "sap2000" | "excel" | "ibds";
+
+export type IndependentEvidenceCategory = ValidationCategory | "BRIDGE_3D" | "GENERAL";
+
+export interface IndependentEvidenceItem {
+  readonly id: string;
+  readonly title: string;
+  readonly source: IndependentEvidenceSource;
+  readonly category: IndependentEvidenceCategory;
+  readonly caseRef: string;
+  readonly notes: string;
+  readonly metricsSummary: string;
+  readonly createdAt: string;
+  readonly width: number;
+  readonly height: number;
+  readonly mimeType: string;
+  readonly sizeBytes: number;
+  readonly dataUrl?: string;
+  readonly blobKey?: string;
+  readonly isSeed?: boolean;
+  readonly softwareVersion?: string;
 }
 
 export interface PersonaItem {

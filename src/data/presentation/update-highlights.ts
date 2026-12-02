@@ -1,6 +1,12 @@
 import type { UpdateHighlightMeta } from "@/types/presentation-types";
 
 export const UPDATE_HIGHLIGHT_MAP: Readonly<Record<string, UpdateHighlightMeta>> = {
+  "0.6.22": {
+    badge: "Validasi Civec & Deck 12-Slide",
+    accentClass: "border-emerald-400/40 bg-emerald-500/15 text-emerald-200",
+    highlightNote:
+      "Validasi 3-arah nyata Jembatan Padmadhara (Civec UNJ), Live Sandbox Rust WASM, & Evidence Studio IndexedDB.",
+  },
   "0.6.21": {
     badge: "3D Loads & Collision",
     accentClass: "border-cyan-400/40 bg-cyan-500/15 text-cyan-200",
@@ -35,6 +41,8 @@ export const UPDATE_HIGHLIGHT_MAP: Readonly<Record<string, UpdateHighlightMeta>>
   "0.6.11": {
     badge: "Custom BOX r=0",
     accentClass: "border-sky-400/35 bg-sky-500/10 text-sky-200",
+    highlightNote:
+      "Generator Custom Parametric BOX lahir dari optimasi Jembatan Pelengkung Civec UNJ.",
   },
   "0.6.8": {
     badge: "Gemini Key Failover",

@@ -9,44 +9,62 @@ import {
   RefreshCwIcon,
   ShieldCheckIcon,
   TabletIcon,
+  TerminalIcon,
 } from "lucide-react";
 import type { ReactElement } from "react";
-import { useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
 import { APP_VERSION, WASM_VERSION } from "@/config/version";
+import { GITHUB_REPO_URL } from "@/data/presentation/github-fallback-snapshot";
 import { cn } from "@/lib/utils";
 
 export interface GitHubIframePreviewSectionProps {
-  readonly id?: string;
   readonly repoUrl?: string;
   readonly embedSrc?: string;
   readonly className?: string;
 }
 
-const DEFAULT_REPO_URL = "https://github.com/Rilaptra/erzysh-IBDS";
 const DEFAULT_EMBED_SRC = "/embed/github-repo";
 
 export function GitHubIframePreviewSection({
-  id = "bab-9-github-preview",
-  repoUrl = DEFAULT_REPO_URL,
+  repoUrl = GITHUB_REPO_URL,
   embedSrc = DEFAULT_EMBED_SRC,
   className,
 }: GitHubIframePreviewSectionProps): ReactElement {
+  const iframeRef = useRef<HTMLIFrameElement | null>(null);
   const [frameWidthMode, setFrameWidthMode] = useState<"full" | "compact">("full");
   const [reloadKey, setReloadKey] = useState(0);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [copiedUrl, setCopiedUrl] = useState(false);
+  const [copiedMode, setCopiedMode] = useState<"url" | "clone" | null>(null);
 
-  const handleCopyUrl = async (): Promise<void> => {
+  useEffect(() => {
+    const iframe = iframeRef.current;
     try {
-      await navigator.clipboard.writeText(repoUrl);
-      setCopiedUrl(true);
-      setTimeout(() => setCopiedUrl(false), 2000);
+      if (iframe?.contentDocument?.readyState === "complete") {
+        setIsLoaded(true);
+        return;
+      }
     } catch {
-      setCopiedUrl(false);
+      // Cross-origin access denied; fall through to onLoad + safety timeout
+    }
+
+    // Safety fallback so cached same-origin iframes never leave the spinner stuck
+    const timer = window.setTimeout(() => {
+      setIsLoaded(true);
+    }, 2200);
+    return () => window.clearTimeout(timer);
+  }, [reloadKey]);
+
+  const handleCopyText = async (value: string, mode: "url" | "clone"): Promise<void> => {
+    try {
+      await navigator.clipboard.writeText(value);
+      setCopiedMode(mode);
+      window.setTimeout(() => setCopiedMode(null), 2000);
+    } catch {
+      setCopiedMode(null);
     }
   };
 
@@ -55,36 +73,43 @@ export function GitHubIframePreviewSection({
     setReloadKey((prev) => prev + 1);
   };
 
+  const cloneCmd = `git clone ${repoUrl}.git`;
+
   return (
-    <section id={id} className={cn("scroll-mt-20 space-y-5", className)}>
-      <header className="space-y-2">
+    <div className={cn("space-y-4", className)}>
+      <div
+        className={cn(
+          glassPanelClass,
+          "flex flex-wrap items-center justify-between gap-2.5 border-emerald-400/25 px-4 py-3 text-xs",
+        )}
+      >
         <div className="flex flex-wrap items-center gap-2">
           <Badge
             variant="outline"
-            className="border-cyan-400/30 bg-cyan-500/10 font-mono text-[10px] text-cyan-300"
-          >
-            BAB 09
-          </Badge>
-          <Badge
-            variant="outline"
-            className="border-emerald-400/30 bg-emerald-500/10 text-[10px] text-emerald-200"
+            className="border-emerald-400/35 bg-emerald-500/10 font-mono text-[10px] text-emerald-200"
           >
             <ShieldCheckIcon className="mr-1 size-3 text-emerald-400" aria-hidden="true" />
-            SAME-ORIGIN IFRAME · CSP FRAME-ANCESTORS &apos;SELF&apos;
+            SOLUSI X-FRAME-OPTIONS: DENY
           </Badge>
+          <p className="text-xs text-slate-300">
+            Rute same-origin <code className="font-mono text-cyan-300">{embedSrc}</code> memakai
+            cache ISR 1 jam + snapshot statis offline agar sidang tetap aman tanpa internet.
+          </p>
         </div>
-        <h2 className="text-2xl font-bold tracking-tight text-slate-50 sm:text-3xl">
-          Pratinjau Langsung Repositori GitHub
-        </h2>
-        <p className="max-w-3xl text-sm leading-relaxed text-slate-300/85">
-          Karena <code className="font-mono text-xs text-cyan-300">github.com</code> mengirimkan{" "}
-          <code className="font-mono text-xs text-amber-300">X-Frame-Options: DENY</code>, IBDS
-          menyajikan rute same-origin{" "}
-          <code className="font-mono text-xs text-cyan-300">{embedSrc}</code> di dalam{" "}
-          <code className="font-mono text-xs text-cyan-300">&lt;iframe&gt;</code> dengan cache ISR 1
-          jam dan fallback snapshot statis agar tetap utuh saat sidang offline.
-        </p>
-      </header>
+
+        <button
+          type="button"
+          onClick={() => void handleCopyText(cloneCmd, "clone")}
+          className="no-print inline-flex items-center gap-1.5 rounded-md border border-cyan-500/25 bg-[#050b16] px-2.5 py-1 font-mono text-[11px] text-cyan-200 transition-colors hover:border-cyan-400/60"
+        >
+          {copiedMode === "clone" ? (
+            <CheckIcon className="size-3.5 text-emerald-400" aria-hidden="true" />
+          ) : (
+            <TerminalIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
+          )}
+          <span>{copiedMode === "clone" ? "Perintah Clone Disalin!" : "Salin git clone"}</span>
+        </button>
+      </div>
 
       <div className="no-print">
         <div
@@ -109,12 +134,12 @@ export function GitHubIframePreviewSection({
                 </div>
                 <button
                   type="button"
-                  onClick={handleCopyUrl}
+                  onClick={() => void handleCopyText(repoUrl, "url")}
                   className="shrink-0 text-slate-400 transition-colors hover:text-cyan-300"
                   aria-label="Salin URL repositori GitHub"
                   title="Salin URL repositori"
                 >
-                  {copiedUrl ? (
+                  {copiedMode === "url" ? (
                     <CheckIcon className="size-3.5 text-emerald-400" aria-hidden="true" />
                   ) : (
                     <CopyIcon className="size-3.5" aria-hidden="true" />
@@ -128,6 +153,7 @@ export function GitHubIframePreviewSection({
                 <button
                   type="button"
                   onClick={() => setFrameWidthMode("full")}
+                  aria-pressed={frameWidthMode === "full"}
                   className={cn(
                     "flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium transition-colors",
                     frameWidthMode === "full"
@@ -141,6 +167,7 @@ export function GitHubIframePreviewSection({
                 <button
                   type="button"
                   onClick={() => setFrameWidthMode("compact")}
+                  aria-pressed={frameWidthMode === "compact"}
                   className={cn(
                     "flex items-center gap-1 rounded px-2 py-0.5 text-[10px] font-medium transition-colors",
                     frameWidthMode === "compact"
@@ -190,14 +217,14 @@ export function GitHubIframePreviewSection({
             ) : null}
 
             <iframe
+              ref={iframeRef}
               key={reloadKey}
               src={embedSrc}
               title="Pratinjau langsung repositori GitHub Rilaptra/erzysh-IBDS"
               loading="lazy"
-              sandbox="allow-scripts allow-same-origin allow-popups allow-popups-to-escape-sandbox"
               referrerPolicy="no-referrer"
               onLoad={() => setIsLoaded(true)}
-              className="h-[460px] w-full rounded-b-lg border-0 bg-[#0d1117] sm:h-[540px]"
+              className="h-[460px] w-full rounded-b-lg border-0 bg-[#0d1117] sm:h-[520px]"
             />
           </div>
         </div>
@@ -210,9 +237,9 @@ export function GitHubIframePreviewSection({
           Rilaptra/erzysh-IBDS · Branch: main · Lisensi: MIT · App v{APP_VERSION} · Rust WASM v
           {WASM_VERSION}
         </p>
-        <p className="mt-1 font-mono text-xs">git clone {repoUrl}.git</p>
+        <p className="mt-1 font-mono text-xs">{cloneCmd}</p>
       </div>
-    </section>
+    </div>
   );
 }
 

@@ -78,28 +78,45 @@ export const PRESENTATION_CONTEXT_FILES: readonly ContextFileEntry[] = [
     path: "mdfiles/presentation_page_specification_and_plan.md",
     tier: "core",
     purpose:
-      "paling penting, karena belum ikut masuk ke bundle (dibuat setelah script dijalankan) dan sudah memuat blueprint, kontrak TypeScript, arsitektur /embed/github-repo, sistem card validasi 2-tier, serta ringkasan aturan Next.js 16.4.5.",
+      "Presentation page blueprint, TypeScript contracts, /embed/github-repo architecture, validation card schema, and Next.js 16.4.5 rules",
   },
   {
     path: "tsconfig.json",
     tier: "core",
     purpose:
-      "Installed tech stack, dependency versions, and repository scmemuat aturan strict TypeScript (noUncheckedIndexedAccess, verbatimModuleSyntax, alias @/*) yang sering memicu error build jika AI tidak tahu.",
+      "Strict TypeScript 5.9 compiler options (strict, noUncheckedIndexedAccess, verbatimModuleSyntax, @/* path alias)",
   },
   {
     path: "components.json",
     tier: "core",
-    purpose: "agar AI memakai primitif UI & token desain eksisting tanpa mengarang komponen baru.",
+    purpose: "shadcn/ui configuration and existing design tokens for consistent UI primitives",
+  },
+  {
+    path: "src/components/ui/core.tsx",
+    tier: "core",
+    purpose: "Shared core UI primitives and styling utilities used across application pages",
   },
   {
     path: "mdfiles/ui_ux_visual_layout_and_interaction_spec.md",
     tier: "core",
-    purpose: "spesifikasi visual & interaksi resmi aplikasi (belum masuk list di script).",
+    purpose: "Official UI/UX visual layout, Dark Void theme tokens, and interaction specification",
   },
   {
     path: "src/app/robots.ts",
     tier: "core",
-    purpose: "untuk pengaturan SEO/indexing /presentation dan noindex rute /embed/github-repo.",
+    purpose: "SEO indexing rules allowing /presentation while disallowing /embed/ and /api/",
+  },
+  {
+    path: "src/types/presentation-types.ts",
+    tier: "core",
+    purpose:
+      "Strict TypeScript interfaces for 12-slide presentation, Civec UNJ data, and evidence studio",
+  },
+  {
+    path: "src/data/presentation/civec-case-study.ts",
+    tier: "core",
+    purpose:
+      "Verified Jembatan Padmadhara (Civec UNJ) engineering dataset, worked steps, and live demo presets",
   },
 
   // Tier 2: Recommended engineering specs, styling & conventions

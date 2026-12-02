@@ -4,25 +4,25 @@ export const QUALITY_ATTRIBUTES: readonly QualityAttributeItem[] = [
   {
     key: "sustainability",
     title: "Sustainability",
-    tagline: "Hemat energi, bebas server komputasi berat, ramah perangkat RAM rendah",
+    tagline: "Hemat energi, komputasi 100% lokal di klien, ramah laptop RAM terbatas",
     summary:
-      "100% kalkulasi mekanika & render 3D berjalan lokal di perangkat pengguna melalui biner Rust WASM 104.6 KB dan WebGL2 murni tanpa biaya server komputasi.",
-    maturityScore: 94,
+      "Seluruh kalkulasi mekanika & render simulator 3D berjalan lokal melalui biner Rust WASM 104,6 KB dan WebGL2 murni tanpa server komputasi berbayar; aset 3D presentasi hanya dimuat malas di desktop.",
+    maturityScore: 95,
     evidencePoints: [
       {
         label: "Zero-Server Structural Compute",
         detail:
-          "Biner WASM 104.6 KB dengan SolverWorkspace pra-alokasi (65.536 float) tanpa GC churn.",
+          "Biner WASM 104,6 KB dengan SolverWorkspace pra-alokasi (65.536 float) tanpa lonjakan GC.",
         fileRef: "crates/mechanics-3d-wasm/src/lib.rs",
       },
       {
-        label: "Thermal & Battery Eco-Mode",
+        label: "Thermal & Mobile Adaptive Gating",
         detail:
-          "Pelacakan tangan dibatasi 15–16 FPS (<45°C) dan Android Companion menonaktifkan 3D/kamera.",
+          "Hand tracking dibatasi Eco-Mode 15–16 FPS (<45°C) dan perangkat mobile otomatis memakai mode ringkas 2D SVG.",
         fileRef: "src/config/platform-capabilities.ts",
       },
       {
-        label: "Zero Heavy SDK Bloat",
+        label: "Zero Heavy Cloud SDK Bloat",
         detail:
           "Penandatanganan JWT GA4 memakai Web Crypto native crypto.subtle tanpa Google Cloud SDK.",
         fileRef: "src/app/api/analytics/visitors/route.ts",
@@ -32,10 +32,10 @@ export const QUALITY_ATTRIBUTES: readonly QualityAttributeItem[] = [
   {
     key: "scalability",
     title: "Scalability",
-    tagline: "Biaya CPU server O(1) dan pencarian katalog O(log N)",
+    tagline: "Biaya CPU server O(1), pencarian katalog O(log N) & guard kombinatorial",
     summary:
-      "Lonjakan pengguna simultan tidak membebani CPU server karena solver dijalankan di klien, sementara katalog profil baja dicari dalam kompleksitas logaritmik.",
-    maturityScore: 92,
+      "Lonjakan pengguna simultan tidak membebani CPU server karena solver berjalan di browser klien, katalog baja diurutkan saat build-time, dan bukti validasi lokal tersimpan di IndexedDB tanpa batas 4 MB localStorage.",
+    maturityScore: 93,
     evidencePoints: [
       {
         label: "Compile-Time Macro Pre-Sorting",
@@ -43,25 +43,25 @@ export const QUALITY_ATTRIBUTES: readonly QualityAttributeItem[] = [
         fileRef: "src/macros/precompute-steel-catalog.macro.ts",
       },
       {
-        label: "Combinatorial Guard",
+        label: "Combinatorial Guard (2.500 Custom BOX)",
         detail: "Generator Custom Parametric BOX dibatasi aman hingga maksimal 2.500 kombinasi.",
         fileRef: "src/core/steel/steel-section-optimizer.ts",
       },
       {
-        label: "Multi-Key Failover & ISR Cache",
+        label: "IndexedDB Evidence & Multi-Key Failover",
         detail:
-          "Rotasi multi-key Gemini (cooldown 60–900s) serta cache HTTP/ISR pada endpoint API.",
-        fileRef: "src/lib/gemini-api-failover.ts",
+          "Penyimpanan screenshot bukti terkompresi di IndexedDB + rotasi multi-key Gemini & ISR cache 1 jam.",
+        fileRef: "src/lib/presentation/evidence-idb.ts",
       },
     ],
   },
   {
     key: "modularity",
     title: "Modularity",
-    tagline: "Arsitektur 7 lapis murni dengan isolasi domain tegas",
+    tagline: "Arsitektur berlapis murni dengan isolasi tegas Core vs BETA vs UI",
     summary:
-      "Engine Rust WASM, evaluator SNI, exporter CAD/BIM, store state, dan komponen UI dipisahkan dalam batas modul independen yang dapat diuji terpisah.",
-    maturityScore: 95,
+      "Engine Rust WASM, evaluator baja SNI 1729 (tervalidasi), modul beton SNI 2847 (BETA), exporter CAD/BIM, dan UI presentasi dipisahkan dalam batas modul independen yang dapat diuji secara terisolasi.",
+    maturityScore: 96,
     evidencePoints: [
       {
         label: "6 Submodul Rust Terpisah",
@@ -70,15 +70,15 @@ export const QUALITY_ATTRIBUTES: readonly QualityAttributeItem[] = [
         fileRef: "crates/mechanics-3d-wasm/src/",
       },
       {
-        label: "Pure Structural Engines",
+        label: "Pure Structural Engines (Client-Safe)",
         detail:
-          "Modul beton (SNI 2847) dan baja (SNI 1729) berdiri sebagai pure functions tanpa side-effect UI.",
+          "Modul baja SNI 1729 & beton BETA berdiri sebagai pure functions yang langsung dipakai Live Sandbox presentasi.",
         fileRef: "src/core/steel/ & src/core/concrete/",
       },
       {
         label: "Pluggable CAD/BIM Exporters",
         detail:
-          "5 modul generator format industri independen siap ditambah format baru tanpa ubah solver.",
+          "5 modul generator format industri independen siap ditambah format baru tanpa mengubah solver.",
         fileRef: "src/core/exporters/",
       },
     ],
@@ -86,9 +86,9 @@ export const QUALITY_ATTRIBUTES: readonly QualityAttributeItem[] = [
   {
     key: "flexibility",
     title: "Flexibility",
-    tagline: "Adaptif lintas paradigma beban, sistem koordinat, perangkat, & kondisi offline",
+    tagline: "Adaptif lintas paradigma beban, sistem koordinat, perangkat, & mode presentasi",
     summary:
-      "Mendukung Mode A & Mode B, Baja & Beton, 9 orientasi tumpuan, Z-Up/Y-Up/CustomXYZ, 3 mode diagram, 9 format ekspor, serta mode PWA Desktop/Android.",
+      "Mendukung Mode A & Mode B, IWF/BOX/Custom BOX, 9 orientasi tumpuan, Z-Up/Y-Up/CustomXYZ, mode Scroll & Slide Deck presentasi, PWA Desktop/Android, serta fallback offline penuh.",
     maturityScore: 96,
     evidencePoints: [
       {
@@ -98,15 +98,15 @@ export const QUALITY_ATTRIBUTES: readonly QualityAttributeItem[] = [
         fileRef: "src/core/mechanics/wasm-mechanics-bridge.ts",
       },
       {
-        label: "Adaptive Platform Gating",
+        label: "Dual Presentation Mode & Adaptive Device",
         detail:
-          "Deteksi otomatis Desktop Workstation vs Android Field Companion pada viewport ≤ 768px.",
-        fileRef: "src/config/platform-capabilities.ts",
+          "Desktop menikmati Mode Scroll + Slide Deck + 3D Arch; mobile (<1024px) otomatis tampil ringkas 60 FPS.",
+        fileRef: "src/components/presentation/PresentationShell.tsx",
       },
       {
         label: "Graceful Offline Resilience",
         detail:
-          "Fallback deterministik lokal untuk AI konsultan, intent suara, analitik, dan GitHub embed.",
+          "Fallback deterministik lokal untuk AI Ucuy, intent suara, bukti validasi IndexedDB, dan GitHub embed.",
         fileRef: "src/lib/github/repo-snapshot.ts",
       },
     ],
@@ -114,29 +114,28 @@ export const QUALITY_ATTRIBUTES: readonly QualityAttributeItem[] = [
   {
     key: "simplicity",
     title: "Simplicity",
-    tagline:
-      "Sederhana bagi pengguna akhir sekaligus minimalis bagi developer — tanpa mengorbankan presisi SNI",
+    tagline: "Sederhana bagi pengguna akhir sekaligus transparan — tanpa mengorbankan presisi SNI",
     summary:
-      "Tanpa instalasi, kendali bahasa Indonesia alami bersama AI Ucuy, tur 9 misi terpandu, hanya 11 production dependencies (tanpa Three.js/Redux), dan 1 perintah kerja Bun.",
+      "Tanpa instalasi, langsung jalan di browser/PWA dengan 9 misi IBDS Engineer Quest, pemisahan jelas fitur Tervalidasi vs BETA, simulator WebGL2 bebas dependency berat, dan 1 perintah kerja Bun.",
     maturityScore: 98,
     isHighlighted: true,
     evidencePoints: [
       {
         label: "Zero-Install & Guided UX",
         detail:
-          "Langsung aktif di browser/PWA dengan 9 misi IBDS Engineer Quest, kontrol suara, & ekspor 1-klik.",
+          "Langsung aktif di browser dengan preset studi kasus Civec UNJ, 9 misi Quest, & ekspor 1-klik.",
         fileRef: "src/config/tutorial-steps-config.ts",
       },
       {
-        label: "Minimal 11 Runtime Dependencies",
+        label: "Lean Core & Route-Scoped Visuals",
         detail:
-          "Tanpa Three.js, Redux, Zustand, atau database eksternal — ringan dibangun di laptop RAM 4–8 GB.",
+          "Simulator utama memakai WebGL2 murni; Three.js & Chart.js dimuat malas khusus di rute /presentation desktop.",
         fileRef: "package.json",
       },
       {
         label: "Single-File UI Primitives & Unified CLI",
         detail:
-          "22 primitif UI terpadu di core.tsx serta alur kerja satu baris bun run dev / lint / commit.",
+          "Primitif UI terpadu di core.tsx serta alur kerja satu baris bun run dev / lint / data:validate.",
         fileRef: "src/components/ui/core.tsx",
       },
     ],
@@ -144,10 +143,10 @@ export const QUALITY_ATTRIBUTES: readonly QualityAttributeItem[] = [
   {
     key: "maintainability",
     title: "Maintainability",
-    tagline: "Type-safety satuan fisika ekstrem + gerbang CI 7-tahap & 364 kasus uji",
+    tagline: "Type-safety satuan fisika ketat + gerbang CI 7-tahap & 400+ pengujian otomatis",
     summary:
-      "Perubahan kode diamankan oleh Branded Units TypeScript strict, validator integritas katalog SNI, sinkronisasi versi otomatis, Git hooks, dan CI Quality Gate.",
-    maturityScore: 95,
+      "Perubahan kode diamankan oleh Branded Units TypeScript 5.9 strict, validator integritas kartu validasi & katalog SNI, sinkronisasi versi otomatis, dan CI Quality Gate.",
+    maturityScore: 96,
     evidencePoints: [
       {
         label: "Compile-Time Physical Unit Safety",
@@ -156,16 +155,16 @@ export const QUALITY_ATTRIBUTES: readonly QualityAttributeItem[] = [
         fileRef: "src/types/branded-units.ts",
       },
       {
-        label: "364 Automated Tests + 5 Rust Tests",
+        label: "400+ Automated Tests + 5 Rust Tests",
         detail:
-          "Pengujian paralel bun test mencakup analitik Euler-Bernoulli, SNI 1729, SNI 2847, & validasi.",
+          "Pengujian paralel bun test mencakup analitik Euler-Bernoulli, SNI 1729, Civec UNJ, & IndexedDB/validasi.",
         fileRef: "tests/ & crates/mechanics-3d-wasm/src/lib.rs",
       },
       {
-        label: "Automated Release & Verification Gate",
+        label: "Automated Release & Data Validation Gate",
         detail:
-          "scripts/verify.ts, scripts/sync-version.ts, dan .github/workflows/ci-quality-gate.yml.",
-        fileRef: ".github/workflows/ci-quality-gate.yml",
+          "scripts/verify.ts, scripts/data/validate-presentation-cards.ts, dan .github/workflows/ci-quality-gate.yml.",
+        fileRef: "scripts/data/validate-presentation-cards.ts",
       },
     ],
   },

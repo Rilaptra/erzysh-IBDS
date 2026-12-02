@@ -1,11 +1,12 @@
+import { APP_VERSION } from "@/config/version";
 import type { DevelopmentPhaseItem } from "@/types/presentation-types";
 
 export const DEVELOPMENT_TELEMETRY = {
-  commitsCount: 57,
-  tagsCount: 24,
+  commitsCount: 62,
+  tagsCount: 25,
   mergedPrsCount: 8,
-  testFilesCount: 23,
-  testCasesCount: 364,
+  testFilesCount: 27,
+  testCasesCount: 405,
   rustCargoTestsCount: 5,
 } as const;
 
@@ -20,7 +21,7 @@ export const DEVELOPMENT_PHASES: readonly DevelopmentPhaseItem[] = [
       "Iterasi dokumen spesifikasi arsitektur dari v2 hingga v4.1, lalu dipecah menjadi 9 dokumen modular aktif di mdfiles/ dengan keputusan arsitektur Hybrid Option B (Rust WASM + Next.js + Bun).",
     deliverables: [
       "Kontrak matematis 5 kategori tumpuan & lendutan negatif Euler-Bernoulli",
-      "Spesifikasi desain SNI 1729:2020 (baja) & SNI 2847:2019 (beton)",
+      "Spesifikasi desain SNI 1729:2020 (baja fokus utama) & SNI 2847:2019 (beton BETA)",
       "Peta pembangunan bertahap 7 langkah & bundler konteks AI",
     ],
     artifactPaths: [
@@ -76,11 +77,11 @@ export const DEVELOPMENT_PHASES: readonly DevelopmentPhaseItem[] = [
     period: "5 – 6 Nov 2026",
     gitRef: "19a328d..e7cc265",
     focus:
-      "Implementasi crate Rust mechanics-3d-wasm (5 submodul, pre-allocated SolverWorkspace zero-copy) beserta engine optimasi baja SNI 1729:2020 dan beton bertulang SNI 2847:2019.",
+      "Implementasi crate Rust mechanics-3d-wasm (5 submodul, pre-allocated SolverWorkspace zero-copy) beserta engine optimasi baja SNI 1729:2020 (validasi utama) dan beton bertulang SNI 2847:2019 (BETA).",
     deliverables: [
       "Biner Rust WASM 104.6 KB dengan 256 stasiun diskrit & mesh 3D CCW",
       "Solver 9 orientasi tumpuan (Macaulay + kompatibilitas Mohr)",
-      "Optimizer baja (LTB Bab F, Biaxial H1, Torsi H3) & beton (Whitney + Sengkang)",
+      "Optimizer baja (LTB Bab F, Biaxial H1, Torsi H3) & beton BETA (Whitney + Sengkang)",
     ],
     artifactPaths: [
       "crates/mechanics-3d-wasm/src/lib.rs",
@@ -97,7 +98,7 @@ export const DEVELOPMENT_PHASES: readonly DevelopmentPhaseItem[] = [
     period: "6 Nov 2026",
     gitRef: "web-v0.5.1 (4f3480b)",
     focus:
-      "Pembangunan viewport WebGL2 murni tanpa Three.js, 6 Floating Windows, Android Companion PWA, 5 modul ekspor CAD/BIM/CAE (DXF AC1009, .s2k, .ifc, .iom.xml, .step/.stl), dan integrasi multimodal.",
+      "Pembangunan viewport WebGL2 murni di simulator, 6 Floating Windows, Android Companion PWA, 5 modul ekspor CAD/BIM/CAE (DXF AC1009, .s2k, .ifc stabil + .iom.xml, .step/.stl BETA), dan integrasi multimodal.",
     deliverables: [
       "Ekstrusi 3D IWF/BOX & Beton (Solid End-Cap + X-Ray Rebar Cage)",
       "9 format ekspor industri lintas AutoCAD, SAP2000, Revit, IDEA StatiCa, SolidWorks",
@@ -109,27 +110,27 @@ export const DEVELOPMENT_PHASES: readonly DevelopmentPhaseItem[] = [
       "src/config/platform-capabilities.ts",
     ],
     engineeringLesson:
-      "WebGL2 murni dengan shader ringan memangkas ratusan KB bundle JS dibandingkan library 3D umum sekaligus menjaga kompatibilitas RAM rendah.",
+      "WebGL2 murni dengan shader ringan di simulator utama memangkas ratusan KB bundle JS sekaligus menjaga kompatibilitas laptop RAM terbatas.",
   },
   {
     id: "phase-3",
     phaseCode: "FASE 3",
-    title: "Polish UI/UX, AI 'Ucuy', Manual 24-Slide & Next.js 16.4.5",
-    period: "8 – 19 Nov 2026",
-    gitRef: "web-v0.6.0 – web-v0.6.21",
+    title: `Polish UI/UX, Custom BOX Civec UNJ, AI 'Ucuy' & v${APP_VERSION}`,
+    period: "8 – 25 Nov 2026",
+    gitRef: `web-v0.6.0 – web-v${APP_VERSION}`,
     focus:
-      "Migrasi Tailwind CSS v4 + shadcn/ui, persona AI 'Ucuy' + multi-key Gemini failover + double-clap, Custom Parametric BOX (r=0), Landing GSAP, Manual PDF 24-slide, /changelog, Quest 9 Misi, proyeksi beban 3D, dan upgrade Next.js 16.4.5.",
+      "Migrasi Tailwind CSS v4 + shadcn/ui, Custom Parametric BOX (r=0) hasil kebutuhan Jembatan Padmadhara Civec UNJ, AI 'Ucuy' multi-key failover, Manual PDF 24-slide, Quest 9 Misi, upgrade Next.js 16.4.5, dan portal validasi /presentation 12-slide.",
     deliverables: [
-      "Multi-key Gemini API rotation + fallback deterministik offline",
+      "Custom Parametric BOX (r=0, t=20–35 mm) tervalidasi 0,00% terhadap SAP2000 Civec UNJ",
       "Onboarding gamifikasi 9 misi (IBDS Engineer Quest) + manual 24-slide PDF",
-      "Proyeksi vektor beban 3D perspektif + smart label collision avoidance",
+      "Portal presentasi 12-slide interaktif (3D Arch, Live Sandbox, Chart.js, IndexedDB Studio)",
     ],
     artifactPaths: [
       "src/config/tutorial-steps-config.ts",
-      "src/app/changelog/page.tsx",
-      "src/app/page.tsx",
+      "src/data/presentation/civec-case-study.ts",
+      "src/app/presentation/page.tsx",
     ],
     engineeringLesson:
-      "Setiap fitur tambahan divalidasi dengan unit test (364 kasus uji) dan gerbang CI sebelum rilis otomatis agar stabilitas aplikasi tidak pernah turun.",
+      "Validasi 3-arah nyata (IBDS × SAP2000 × Excel Civec UNJ) bersama 400+ automated unit tests membuktikan keandalan solver sekaligus memperjelas batas modul tervalidasi vs BETA.",
   },
 ];

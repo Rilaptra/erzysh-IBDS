@@ -6,6 +6,8 @@ import {
   LayoutGridIcon,
   Maximize2Icon,
   Minimize2Icon,
+  PauseIcon,
+  PlayIcon,
   XIcon,
 } from "lucide-react";
 import { type MouseEvent, type ReactElement, useEffect, useRef } from "react";
@@ -18,27 +20,36 @@ import {
   TOTAL_PRESENTATION_SLIDES,
 } from "@/data/presentation/chapters";
 import { cn } from "@/lib/utils";
+import type { PresentationViewMode } from "@/types/presentation-types";
 
 export interface PresentationDeckHudProps {
+  readonly showDock: boolean;
+  readonly viewMode: PresentationViewMode;
   readonly activeSlide: number;
   readonly isFullscreen: boolean;
   readonly isJumpOpen: boolean;
+  readonly motionPaused: boolean;
   readonly onPrev: () => void;
   readonly onNext: () => void;
   readonly onSelectSlide: (slideNumber: number) => void;
   readonly onToggleJump: (open: boolean) => void;
+  readonly onToggleMotion: () => void;
   readonly onToggleFullscreen: () => void;
   readonly onExitDeck: () => void;
 }
 
 export function PresentationDeckHud({
+  showDock,
+  viewMode,
   activeSlide,
   isFullscreen,
   isJumpOpen,
+  motionPaused,
   onPrev,
   onNext,
   onSelectSlide,
   onToggleJump,
+  onToggleMotion,
   onToggleFullscreen,
   onExitDeck,
 }: PresentationDeckHudProps): ReactElement {
@@ -57,9 +68,9 @@ export function PresentationDeckHud({
   }, [isJumpOpen]);
 
   const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>): void => {
-    // Fallback for browsers without native closedby="any" backdrop dismiss
     const dialog = dialogRef.current;
     if (!dialog || event.target !== dialog) return;
+    if (event.clientX === 0 && event.clientY === 0) return;
     const rect = dialog.getBoundingClientRect();
     const isInside =
       event.clientX >= rect.left &&
@@ -73,99 +84,166 @@ export function PresentationDeckHud({
 
   return (
     <>
-      <div className="no-print pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3">
-        <div
-          className={cn(
-            glassPanelClass,
-            "pointer-events-auto flex flex-wrap items-center gap-2 border-cyan-400/25 px-3 py-2",
-          )}
-        >
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onPrev}
-            disabled={activeSlide <= 1}
-            className="h-7 border-cyan-500/25 bg-[#060d19] px-2 text-xs"
-            aria-label="Slide sebelumnya"
-          >
-            <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
-            <span className="hidden sm:inline">Prev</span>
-          </Button>
-
-          <button
-            type="button"
-            onClick={() => onToggleJump(true)}
-            className="flex items-center gap-2 rounded-md border border-cyan-500/20 bg-[#060d19]/90 px-2.5 py-1 text-xs transition-colors hover:border-cyan-400/50"
-            title="Lompat cepat ke slide (G)"
-          >
-            <span className="font-mono font-bold text-cyan-300 tabular-nums">
-              {String(activeSlide).padStart(2, "0")} / {TOTAL_PRESENTATION_SLIDES}
-            </span>
-            <span className="hidden text-slate-500 sm:inline">•</span>
-            <span className="hidden max-w-48 truncate text-slate-200 sm:inline">
-              {currentChapter.shortTitle}
-            </span>
-            <LayoutGridIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
-          </button>
-
-          <Button
-            type="button"
-            variant="outline"
-            size="sm"
-            onClick={onNext}
-            disabled={activeSlide >= TOTAL_PRESENTATION_SLIDES}
-            className="h-7 border-cyan-500/25 bg-[#060d19] px-2 text-xs"
-            aria-label="Slide berikutnya"
-          >
-            <span className="hidden sm:inline">Next</span>
-            <ChevronRightIcon className="size-3.5" aria-hidden="true" />
-          </Button>
-
-          <div className="mx-0.5 hidden h-4 w-px bg-cyan-500/20 sm:block" aria-hidden="true" />
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onToggleFullscreen}
-            className="h-7 px-2 text-[11px] text-slate-300"
-            title="Toggle Layar Penuh (F)"
-          >
-            {isFullscreen ? (
-              <Minimize2Icon className="size-3.5" aria-hidden="true" />
-            ) : (
-              <Maximize2Icon className="size-3.5" aria-hidden="true" />
+      {showDock ? (
+        <div className="no-print pointer-events-none fixed inset-x-0 bottom-3 z-40 flex justify-center px-3">
+          <div
+            className={cn(
+              glassPanelClass,
+              "pointer-events-auto flex flex-col items-center gap-2 border-cyan-400/30 bg-[#060f1e]/92 px-3 py-2 shadow-2xl shadow-black/60 backdrop-blur-md",
             )}
-          </Button>
-
-          <Button
-            type="button"
-            variant="ghost"
-            size="sm"
-            onClick={onExitDeck}
-            className="h-7 px-2 text-[11px] text-slate-300 hover:text-cyan-200"
           >
-            Scroll (D)
-          </Button>
-        </div>
-      </div>
+            {/* 12-Segment Clickable Progress Strip */}
+            <div
+              className="flex w-full items-center gap-1"
+              role="group"
+              aria-label="Indikator progres 12 slide"
+            >
+              {PRESENTATION_CHAPTERS.map((chapter) => {
+                const isCurrent = chapter.slideNumber === activeSlide;
+                const isPassed = chapter.slideNumber < activeSlide;
+                return (
+                  <button
+                    key={chapter.id}
+                    type="button"
+                    onClick={() => onSelectSlide(chapter.slideNumber)}
+                    title={`Slide ${chapter.code}: ${chapter.shortTitle}`}
+                    aria-label={`Lompat ke Slide ${chapter.slideNumber}: ${chapter.shortTitle}`}
+                    aria-current={isCurrent ? "step" : undefined}
+                    className={cn(
+                      "h-1.5 flex-1 rounded-full transition-all duration-200 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
+                      isCurrent
+                        ? "bg-linear-to-r from-cyan-400 to-violet-400 shadow-xs shadow-cyan-400/60"
+                        : isPassed
+                          ? "bg-cyan-500/45 hover:bg-cyan-400/75"
+                          : "bg-slate-700/70 hover:bg-slate-500",
+                    )}
+                  />
+                );
+              })}
+            </div>
 
+            <div className="flex flex-wrap items-center justify-center gap-1.5 sm:gap-2">
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onPrev}
+                disabled={activeSlide <= 1}
+                className="h-7 border-cyan-500/25 bg-[#060d19] px-2 text-xs"
+                aria-label="Slide sebelumnya"
+                title="Slide Sebelumnya (←)"
+              >
+                <ChevronLeftIcon className="size-3.5" aria-hidden="true" />
+                <span className="hidden sm:inline">Prev</span>
+              </Button>
+
+              <button
+                type="button"
+                onClick={() => onToggleJump(true)}
+                className="flex items-center gap-2 rounded-md border border-cyan-500/25 bg-[#060d19]/90 px-2.5 py-1 text-xs transition-colors hover:border-cyan-400/55"
+                title="Buka Grid Ikhtisar 12 Slide (G)"
+              >
+                <span className="font-mono font-bold text-cyan-300 tabular-nums">
+                  {String(activeSlide).padStart(2, "0")} / {TOTAL_PRESENTATION_SLIDES}
+                </span>
+                <span className="hidden text-slate-500 sm:inline">•</span>
+                <span className="hidden max-w-44 truncate text-slate-200 sm:inline">
+                  {currentChapter.shortTitle}
+                </span>
+                <LayoutGridIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
+              </button>
+
+              <Button
+                type="button"
+                variant="outline"
+                size="sm"
+                onClick={onNext}
+                disabled={activeSlide >= TOTAL_PRESENTATION_SLIDES}
+                className="h-7 border-cyan-500/25 bg-[#060d19] px-2 text-xs"
+                aria-label="Slide berikutnya"
+                title="Slide Berikutnya (→)"
+              >
+                <span className="hidden sm:inline">Next</span>
+                <ChevronRightIcon className="size-3.5" aria-hidden="true" />
+              </Button>
+
+              <div className="mx-0.5 hidden h-4 w-px bg-cyan-500/20 sm:block" aria-hidden="true" />
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onToggleMotion}
+                className={cn(
+                  "h-7 px-2 text-[11px]",
+                  motionPaused ? "text-amber-300" : "text-slate-300 hover:text-cyan-200",
+                )}
+                aria-label={motionPaused ? "Putar animasi latar (P)" : "Jeda animasi latar (P)"}
+                title={motionPaused ? "Putar Gerak (P)" : "Jeda Gerak (P)"}
+              >
+                {motionPaused ? (
+                  <PlayIcon className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <PauseIcon className="size-3.5" aria-hidden="true" />
+                )}
+              </Button>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onToggleFullscreen}
+                className="h-7 px-2 text-[11px] text-slate-300 hover:text-cyan-200"
+                aria-label={isFullscreen ? "Keluar layar penuh" : "Masuk layar penuh"}
+                title="Toggle Layar Penuh (F)"
+              >
+                {isFullscreen ? (
+                  <Minimize2Icon className="size-3.5" aria-hidden="true" />
+                ) : (
+                  <Maximize2Icon className="size-3.5" aria-hidden="true" />
+                )}
+              </Button>
+
+              <Button
+                type="button"
+                variant="ghost"
+                size="sm"
+                onClick={onExitDeck}
+                className="h-7 px-2 text-[11px] text-slate-300 hover:text-cyan-200"
+                title="Keluar ke Mode Scroll (D)"
+              >
+                Keluar ke Scroll (D)
+              </Button>
+            </div>
+          </div>
+        </div>
+      ) : null}
+
+      {/* 12-Slide Visual Overview Grid Dialog (Works in BOTH Scroll & Deck Modes) */}
       <dialog
         ref={dialogRef}
         className="erzysh-native-dialog no-print"
         aria-labelledby="quick-jump-dialog-title"
+        onCancel={(event) => {
+          event.preventDefault();
+          onToggleJump(false);
+        }}
         onClose={() => onToggleJump(false)}
         onClick={handleBackdropClick}
       >
-        <div className={cn(glassPanelClass, "w-[min(92vw,42rem)] p-4 sm:p-5")}>
+        <div
+          className={cn(
+            glassPanelClass,
+            "w-[min(94vw,56rem)] border-cyan-400/30 bg-[#060f1e]/96 p-4 shadow-2xl sm:p-5",
+          )}
+        >
           <div className="flex items-center justify-between border-b border-cyan-500/15 pb-3">
             <div>
-              <p className="font-mono text-[10px] tracking-wider text-cyan-400">
-                QUICK SLIDE JUMP (G)
+              <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-400">
+                IKHTISAR 12 SLIDE (G) · MODE {viewMode === "deck" ? "SLIDE DECK" : "SMOOTH SCROLL"}
               </p>
               <h2 id="quick-jump-dialog-title" className="text-sm font-bold text-slate-100">
-                Pilih Bab / Slide Presentasi
+                Pilih Bab / Slide Presentasi erzysh-IBDS × Civec UNJ
               </h2>
             </div>
             <Button
@@ -173,13 +251,13 @@ export function PresentationDeckHud({
               variant="ghost"
               size="sm"
               onClick={() => onToggleJump(false)}
-              aria-label="Tutup pemilih slide"
+              aria-label="Tutup ikhtisar slide"
             >
               <XIcon className="size-4" aria-hidden="true" />
             </Button>
           </div>
 
-          <ol className="mt-3 grid max-h-[65dvh] gap-2 overflow-y-auto sm:grid-cols-2">
+          <ol className="mt-3.5 grid max-h-[68dvh] gap-2.5 overflow-y-auto sm:grid-cols-2 lg:grid-cols-3">
             {PRESENTATION_CHAPTERS.map((chapter) => {
               const isCurrent = chapter.slideNumber === activeSlide;
               return (
@@ -192,18 +270,34 @@ export function PresentationDeckHud({
                       onToggleJump(false);
                     }}
                     className={cn(
-                      "flex w-full items-start gap-2.5 rounded-lg border p-2.5 text-left transition-colors",
+                      "flex h-full w-full flex-col justify-between gap-2 rounded-lg border p-3 text-left transition-all hover:-translate-y-0.5 focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
                       isCurrent
-                        ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-100"
-                        : "border-cyan-500/15 bg-[#060d19]/80 text-slate-300 hover:border-cyan-400/40 hover:bg-cyan-500/10",
+                        ? "border-cyan-400/70 bg-cyan-500/15 text-cyan-100 ring-1 ring-cyan-400/30"
+                        : "border-cyan-500/15 bg-[#060d19]/85 text-slate-300 hover:border-cyan-400/45 hover:bg-cyan-500/8",
                     )}
                   >
-                    <span className="mt-0.5 rounded bg-cyan-500/15 px-1.5 py-0.5 font-mono text-[10px] font-bold text-cyan-300">
-                      {chapter.code}
-                    </span>
-                    <div className="min-w-0">
-                      <p className="truncate text-xs font-semibold">{chapter.shortTitle}</p>
-                      <p className="line-clamp-1 text-[11px] text-slate-400">{chapter.subtitle}</p>
+                    <div>
+                      <div className="flex items-center justify-between gap-1.5">
+                        <span
+                          className={cn(
+                            "rounded px-1.5 py-0.5 font-mono text-[10px] font-bold tabular-nums",
+                            isCurrent
+                              ? "bg-cyan-400 text-slate-950"
+                              : "bg-cyan-500/15 text-cyan-300",
+                          )}
+                        >
+                          SLIDE {chapter.code}
+                        </span>
+                        {chapter.focusBadge ? (
+                          <span className="truncate font-mono text-[9px] text-slate-400">
+                            {chapter.focusBadge}
+                          </span>
+                        ) : null}
+                      </div>
+                      <p className="mt-2 text-xs font-bold text-slate-100">{chapter.shortTitle}</p>
+                      <p className="mt-0.5 line-clamp-2 text-[11px] leading-snug text-slate-400">
+                        {chapter.subtitle}
+                      </p>
                     </div>
                   </button>
                 </li>

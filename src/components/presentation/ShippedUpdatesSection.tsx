@@ -19,6 +19,7 @@ import { cn } from "@/lib/utils";
 
 export interface ShippedUpdatesSectionProps {
   readonly releases: readonly ChangelogRelease[];
+  readonly defaultVisibleCount?: number;
 }
 
 type FilterCategory = "all" | Exclude<ChangelogCategoryKind, "other">;
@@ -60,10 +61,13 @@ function RenderInlineTokens({ text }: { readonly text: string }): ReactElement {
   );
 }
 
-export function ShippedUpdatesSection({ releases }: ShippedUpdatesSectionProps): ReactElement {
+export function ShippedUpdatesSection({
+  releases,
+  defaultVisibleCount = 6,
+}: ShippedUpdatesSectionProps): ReactElement {
   const [selectedCategory, setSelectedCategory] = useState<FilterCategory>("all");
   const [expandedVersions, setExpandedVersions] = useState<ReadonlySet<string>>(
-    () => new Set(releases.slice(0, 3).map((r) => r.version)),
+    () => new Set(releases.slice(0, 2).map((r) => r.version)),
   );
   const [showAll, setShowAll] = useState(false);
 
@@ -83,7 +87,9 @@ export function ShippedUpdatesSection({ releases }: ShippedUpdatesSectionProps):
       .filter((release) => release.sections.length > 0);
   }, [releases, selectedCategory]);
 
-  const visibleReleases = showAll ? filteredReleases : filteredReleases.slice(0, 8);
+  const visibleReleases = showAll
+    ? filteredReleases
+    : filteredReleases.slice(0, defaultVisibleCount);
 
   const toggleExpand = (version: string): void => {
     setExpandedVersions((prev) => {
@@ -95,7 +101,7 @@ export function ShippedUpdatesSection({ releases }: ShippedUpdatesSectionProps):
   };
 
   return (
-    <div className="flex flex-col gap-5">
+    <div className="flex flex-col gap-4">
       <dl
         className={cn(
           glassPanelClass,
@@ -103,28 +109,36 @@ export function ShippedUpdatesSection({ releases }: ShippedUpdatesSectionProps):
         )}
       >
         <div className="p-3.5">
-          <dt className="text-[10px] font-bold tracking-wider text-slate-400">VERSI AKTIF</dt>
+          <dt className="font-mono text-[10px] font-bold tracking-wider text-slate-400">
+            VERSI AKTIF
+          </dt>
           <dd className="mt-0.5 flex items-center gap-1.5 font-mono text-sm font-bold text-cyan-300">
             <SparklesIcon className="size-3.5 text-cyan-400" aria-hidden="true" />
             <span>v{latest?.version ?? APP_VERSION}</span>
           </dd>
         </div>
         <div className="p-3.5">
-          <dt className="text-[10px] font-bold tracking-wider text-slate-400">TOTAL RILIS</dt>
+          <dt className="font-mono text-[10px] font-bold tracking-wider text-slate-400">
+            TOTAL RILIS
+          </dt>
           <dd className="mt-0.5 font-mono text-sm font-bold text-emerald-300 tabular-nums">
             {releases.length} versi
           </dd>
         </div>
         <div className="p-3.5">
-          <dt className="text-[10px] font-bold tracking-wider text-slate-400">ITEM PERUBAHAN</dt>
+          <dt className="font-mono text-[10px] font-bold tracking-wider text-slate-400">
+            ITEM PERUBAHAN
+          </dt>
           <dd className="mt-0.5 font-mono text-sm font-bold text-violet-300 tabular-nums">
             {totalChanges} catatan
           </dd>
         </div>
         <div className="p-3.5">
-          <dt className="text-[10px] font-bold tracking-wider text-slate-400">RILIS TERAKHIR</dt>
-          <dd className="mt-0.5 font-mono text-sm font-semibold text-slate-100">
-            {latest ? formatChangelogDate(latest.date) : "—"}
+          <dt className="font-mono text-[10px] font-bold tracking-wider text-slate-400">
+            SUMBER TUNGGAL
+          </dt>
+          <dd className="mt-0.5 font-mono text-xs font-semibold text-slate-100">
+            CHANGELOG.md · {latest ? formatChangelogDate(latest.date) : "—"}
           </dd>
         </div>
       </dl>
@@ -133,7 +147,7 @@ export function ShippedUpdatesSection({ releases }: ShippedUpdatesSectionProps):
         <div
           className="flex flex-wrap items-center gap-1.5"
           role="group"
-          aria-label="Filter kategori update"
+          aria-label="Filter kategori update CHANGELOG.md"
         >
           {CATEGORY_FILTERS.map((cat) => (
             <button
@@ -142,9 +156,9 @@ export function ShippedUpdatesSection({ releases }: ShippedUpdatesSectionProps):
               onClick={() => setSelectedCategory(cat.key)}
               aria-pressed={selectedCategory === cat.key}
               className={cn(
-                "rounded-full border px-3 py-1 text-[11px] font-medium transition-colors",
+                "rounded-full border px-3 py-1 text-[11px] font-medium transition-all active:scale-[0.97]",
                 selectedCategory === cat.key
-                  ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-200"
+                  ? "border-cyan-400/60 bg-cyan-500/20 text-cyan-200 shadow-xs shadow-cyan-500/20"
                   : "border-cyan-500/15 bg-[#0a1322]/75 text-slate-400 hover:border-cyan-400/35 hover:text-slate-200",
               )}
             >
@@ -179,24 +193,31 @@ export function ShippedUpdatesSection({ releases }: ShippedUpdatesSectionProps):
                 aria-expanded={isExpanded}
                 className="flex w-full flex-wrap items-center justify-between gap-2 px-4 py-3 text-left transition-colors hover:bg-cyan-500/5"
               >
-                <div className="flex flex-wrap items-center gap-2">
-                  <span className="font-mono text-xs font-bold text-cyan-300">
-                    v{release.version}
-                  </span>
-                  <span className="font-mono text-[11px] text-slate-400">
-                    {formatChangelogDate(release.date)}
-                  </span>
-                  {highlight ? (
-                    <Badge
-                      variant="outline"
-                      className={cn("font-mono text-[10px]", highlight.accentClass)}
-                    >
-                      {highlight.badge}
-                    </Badge>
+                <div className="min-w-0 flex-1 space-y-1">
+                  <div className="flex flex-wrap items-center gap-2">
+                    <span className="font-mono text-xs font-bold text-cyan-300">
+                      v{release.version}
+                    </span>
+                    <span className="font-mono text-[11px] text-slate-400">
+                      {formatChangelogDate(release.date)}
+                    </span>
+                    {highlight ? (
+                      <Badge
+                        variant="outline"
+                        className={cn("font-mono text-[10px]", highlight.accentClass)}
+                      >
+                        {highlight.badge}
+                      </Badge>
+                    ) : null}
+                  </div>
+                  {highlight?.highlightNote ? (
+                    <p className="text-[11px] leading-snug text-slate-300/85">
+                      {highlight.highlightNote}
+                    </p>
                   ) : null}
                 </div>
-                <div className="flex items-center gap-2 text-[11px] text-slate-400">
-                  <span className="font-mono">{release.totalItems} item</span>
+                <div className="flex shrink-0 items-center gap-2 text-[11px] text-slate-400">
+                  <span className="font-mono tabular-nums">{release.totalItems} item</span>
                   <ChevronDownIcon
                     className={cn(
                       "size-4 transition-transform duration-200",
@@ -234,17 +255,17 @@ export function ShippedUpdatesSection({ releases }: ShippedUpdatesSectionProps):
         })}
       </ol>
 
-      {filteredReleases.length > 8 ? (
+      {filteredReleases.length > defaultVisibleCount ? (
         <div className="no-print text-center">
           <Button
             type="button"
             variant="outline"
             size="sm"
             onClick={() => setShowAll((prev) => !prev)}
-            className="border-cyan-500/25 bg-[#0b1628]/80 text-xs text-slate-200"
+            className="border-cyan-500/25 bg-[#0b1628]/80 text-xs text-slate-200 hover:border-cyan-400/50"
           >
             {showAll
-              ? "Tampilkan 8 Rilis Teratas"
+              ? `Tampilkan ${defaultVisibleCount} Rilis Teratas`
               : `Tampilkan Semua ${filteredReleases.length} Rilis`}
           </Button>
         </div>

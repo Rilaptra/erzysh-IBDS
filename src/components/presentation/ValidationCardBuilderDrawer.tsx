@@ -18,6 +18,12 @@ import { useEffect, useMemo, useRef, useState } from "react";
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
 import { Badge } from "@/components/ui/badge";
 import { Button } from "@/components/ui/button";
+import { APP_VERSION } from "@/config/version";
+import {
+  computeRelativeErrorPercent,
+  generateValidationCardTsSnippet,
+} from "@/lib/presentation/validation-metrics";
+import { compressEvidenceImageFile } from "@/lib/presentation/validation-storage";
 import { cn } from "@/lib/utils";
 import type {
   ValidationBenchmarkSource,
@@ -57,10 +63,7 @@ interface EditableRow {
   readonly tolerancePercent: string;
 }
 
-const ZERO_EPSILON = 1e-9;
-const DEFAULT_ZERO_ABS_TOL = 1e-4;
 const MAX_UPLOAD_BYTES = 5 * 1024 * 1024;
-const MAX_COMPRESSED_DATA_URL_CHARS = 750_000;
 
 const CATEGORY_OPTIONS: ReadonlyArray<{
   readonly value: ValidationCategory;
@@ -115,13 +118,6 @@ function parseOptionalNumber(raw: string): number | undefined {
   return Number.isFinite(parsed) ? parsed : undefined;
 }
 
-function computeRelError(appValue: number, refValue: number): number {
-  if (Math.abs(refValue) < ZERO_EPSILON) {
-    return Math.abs(appValue - refValue) <= DEFAULT_ZERO_ABS_TOL ? 0 : 100;
-  }
-  return (Math.abs(appValue - refValue) / Math.abs(refValue)) * 100;
-}
-
 function previewRowStatus(row: EditableRow): {
   readonly maxError: number | null;
   readonly status: ValidationRowStatus;
@@ -142,7 +138,12 @@ function previewRowStatus(row: EditableRow): {
     return { maxError: null, status: "PENDING_REF" };
   }
 
-  const errors = refs.map((ref) => computeRelError(ibds, ref));
+  const errors = refs
+    .map((ref) => computeRelativeErrorPercent(ibds, ref))
+    .filter((e): e is number => e !== null);
+  if (errors.length === 0) {
+    return { maxError: null, status: "PENDING_REF" };
+  }
   const maxError = Math.max(...errors);
 
   if (maxError <= tol) return { maxError, status: "PASS" };
@@ -158,66 +159,12 @@ async function compressImageToDataUrl(file: File): Promise<{
   if (file.size > MAX_UPLOAD_BYTES) {
     throw new Error("Ukuran file gambar melebihi batas 5 MB.");
   }
-
-  const objectUrl = URL.createObjectURL(file);
-  const canvas = document.createElement("canvas");
-
-  try {
-    const img = await new Promise<HTMLImageElement>((resolve, reject) => {
-      const image = new Image();
-      image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("Gagal membaca berkas gambar."));
-      image.src = objectUrl;
-    });
-
-    const maxDim = 1280;
-    const scale = Math.min(1, maxDim / Math.max(img.naturalWidth || 1, img.naturalHeight || 1));
-    const targetWidth = Math.max(1, Math.round(img.naturalWidth * scale));
-    const targetHeight = Math.max(1, Math.round(img.naturalHeight * scale));
-
-    canvas.width = targetWidth;
-    canvas.height = targetHeight;
-
-    const ctx = canvas.getContext("2d");
-    if (!ctx) {
-      throw new Error("Canvas 2D context tidak tersedia.");
-    }
-    ctx.drawImage(img, 0, 0, targetWidth, targetHeight);
-
-    let dataUrl = canvas.toDataURL("image/webp", 0.82);
-    if (!dataUrl.startsWith("data:image/webp")) {
-      dataUrl = canvas.toDataURL("image/jpeg", 0.82);
-    }
-
-    if (dataUrl.length > MAX_COMPRESSED_DATA_URL_CHARS) {
-      dataUrl = canvas.toDataURL("image/jpeg", 0.65);
-    }
-
-    return { src: dataUrl, width: targetWidth, height: targetHeight };
-  } finally {
-    URL.revokeObjectURL(objectUrl);
-    canvas.width = 0;
-    canvas.height = 0;
-  }
-}
-
-function buildTypeScriptCardSnippet(card: ValidationCaseCard): string {
-  const sanitized: ValidationCaseCard = {
-    ...card,
-    origin: "REPO_SEED",
-    verificationStatus: "VERIFIED",
-    evidenceMedia: card.evidenceMedia.map((media) => {
-      if (!media.src.startsWith("data:")) return media;
-      const extName =
-        media.kind === "IBDS" ? "ibds" : media.kind === "SAP2000" ? "sap2000" : "excel";
-      return {
-        ...media,
-        src: `/presentation/validation/${card.id}/${extName}.png`,
-      };
-    }),
+  const compressed = await compressEvidenceImageFile(file, 1280, 0.8);
+  return {
+    src: compressed.dataUrl,
+    width: compressed.width,
+    height: compressed.height,
   };
-
-  return `// Tempel ke array VALIDATION_CASES di src/data/presentation/validation-cases.ts\n${JSON.stringify(sanitized, null, 2)},`;
 }
 
 function createDefaultRow(): EditableRow {
@@ -413,6 +360,9 @@ export function ValidationCardBuilderDrawer({
   ]);
 
   const handleBackdropClick = (event: MouseEvent<HTMLDialogElement>): void => {
+    if (typeof HTMLDialogElement !== "undefined" && "closedBy" in HTMLDialogElement.prototype) {
+      return;
+    }
     const dialog = dialogRef.current;
     if (!dialog || event.target !== dialog) return;
     if (event.clientX === 0 && event.clientY === 0) return;
@@ -508,7 +458,7 @@ export function ValidationCardBuilderDrawer({
       return;
     }
     try {
-      await navigator.clipboard.writeText(buildTypeScriptCardSnippet(draftCardPreview));
+      await navigator.clipboard.writeText(generateValidationCardTsSnippet(draftCardPreview));
       setCopiedSnippet(true);
       setTimeout(() => setCopiedSnippet(false), 2400);
     } catch {
@@ -539,6 +489,11 @@ export function ValidationCardBuilderDrawer({
       onCancel={(event) => {
         event.preventDefault();
         onClose();
+      }}
+      onClose={() => {
+        if (open) {
+          onClose();
+        }
       }}
       onClick={handleBackdropClick}
       className={cn(
@@ -953,7 +908,7 @@ export function ValidationCardBuilderDrawer({
                       ? "SAP2000 v22.2.0"
                       : nextKind === "EXCEL_MANUAL"
                         ? "Microsoft Excel 365"
-                        : "erzysh-IBDS v0.6.21",
+                        : `erzysh-IBDS v${APP_VERSION}`,
                   );
                 }}
                 className={inputClass}
@@ -1034,14 +989,24 @@ export function ValidationCardBuilderDrawer({
                     key={item.id}
                     className="flex items-center justify-between gap-2 rounded-md border border-cyan-500/15 bg-[#050b16] p-2"
                   >
-                    <div className="flex min-w-0 items-center gap-2">
-                      <ImageIcon className="size-4 shrink-0 text-cyan-400" aria-hidden="true" />
+                    <div className="flex min-w-0 items-center gap-2.5">
+                      {item.src ? (
+                        <img
+                          src={item.src}
+                          alt={item.alt}
+                          className="h-9 w-14 shrink-0 rounded border border-cyan-500/20 bg-[#030712] object-cover"
+                        />
+                      ) : (
+                        <ImageIcon className="size-4 shrink-0 text-cyan-400" aria-hidden="true" />
+                      )}
                       <div className="min-w-0">
                         <p className="truncate text-[11px] font-semibold text-slate-200">
                           {item.kind} · {item.caption}
                         </p>
                         <p className="truncate font-mono text-[10px] text-slate-400">
-                          {item.src.startsWith("data:") ? "[Local WebP Preview]" : item.src}
+                          {item.src.startsWith("data:")
+                            ? `Pratinjau Lokal (${item.width}×${item.height})`
+                            : item.src}
                         </p>
                       </div>
                     </div>

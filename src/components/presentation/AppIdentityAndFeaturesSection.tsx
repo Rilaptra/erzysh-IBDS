@@ -1,91 +1,44 @@
+"use client";
+
 import {
+  AlertTriangleIcon,
   ArrowRightIcon,
-  BoxIcon,
-  Building2Icon,
+  CheckCircle2Icon,
   CpuIcon,
-  FileCodeIcon,
   LayersIcon,
-  MicIcon,
-  SmartphoneIcon,
+  ShieldCheckIcon,
 } from "lucide-react";
 import Link from "next/link";
 import type { ReactElement } from "react";
 
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
+import { SectionMorphSvg } from "@/components/presentation/visuals/SectionMorphSvg";
 import { Badge } from "@/components/ui/badge";
+import { IBDS_SCOPE_MATRIX } from "@/data/presentation/civec-case-study";
 import { cn } from "@/lib/utils";
 
-const STANDOUT_FEATURES = [
+export interface AppIdentityAndFeaturesSectionProps {
+  readonly motionPaused?: boolean;
+}
+
+const HYBRID_ARCHITECTURE_PILLARS = [
   {
-    icon: CpuIcon,
-    badge: "RUST WASM · 104.6 KB",
-    title: "Mesin Mekanika Zero-Copy (M = 256)",
-    detail:
-      "SolverWorkspace pra-alokasi (65.536 float) diakses via linear memory view langsung dari WebGL2 tanpa GC churn untuk interaksi slider 60–120 FPS.",
-    codeRef: "crates/mechanics-3d-wasm/src/lib.rs",
-    accent: "text-sky-300",
-    featured: true,
-    href: "/simulator?mode=MODE_A_EXTERNAL_LOADS",
-  },
-  {
-    icon: BoxIcon,
-    badge: "WEBGL2 MURNI",
-    title: "Ekstrusi 3D Tanpa Three.js + Overlay 2D 1:1",
-    detail:
-      "Profil IWF (28 titik keliling lengkap 4 fillet), BOX, dan Beton (Solid End-Cap + X-Ray sangkar tulangan 3D), kontur SAP2000, dan proyeksi beban 3D.",
-    codeRef: "src/components/canvas/Beam3DExtrudedViewport.tsx",
+    code: "RUST WASM · 104,6 KB",
+    title: "Solver Zero-Copy 256 Stasiun",
+    desc: "SolverWorkspace pra-alokasi (65.536 float) di memori linear tanpa GC churn untuk interaksi 60–120 FPS.",
     accent: "text-cyan-300",
-    href: "/simulator?tutorial=4",
   },
   {
-    icon: LayersIcon,
-    badge: "MODE A & MODE B",
-    title: "Paradigma Ganda + 9 Orientasi Tumpuan",
-    detail:
-      "Input beban eksternal interaktif (P, q, M + berat sendiri) maupun input langsung gaya dalam (Pu, Mux, Muy, Tu, Vu) untuk 5 kategori / 9 orientasi tumpuan.",
-    codeRef: "src/core/mechanics/support-reactions-solver.ts",
+    code: "NEXT.JS 16 + BUN 1.4.4",
+    title: "Compile-Time Macro O(log N)",
+    desc: "90 IWF + 23 BOX + 2.500 Custom BOX r=0 dihitung saat build-time dan dicari secara logaritmik.",
+    accent: "text-emerald-300",
+  },
+  {
+    code: "WEBGL2 MURNI + PWA",
+    title: "Simulator Ringan Lintas Perangkat",
+    desc: "Viewport ekstrusi 3D WebGL2 murni di simulator, adaptif Desktop Workstation vs Android Field Companion.",
     accent: "text-violet-300",
-    href: "/simulator?mode=MODE_B_DIRECT_INTERNAL_FORCES",
-  },
-  {
-    icon: Building2Icon,
-    badge: "SNI 1729 & 2847",
-    title: "Optimasi Otomatis O(log N) via Bun Macro",
-    detail:
-      "90 IWF JIS G 3192, 23 BOX JIS G 3466, Custom BOX (r = 0, maks. 2.500 kandidat), BJ 34–55, target DCR 90–100%, serta beton blok Whitney & sengkang [Beta].",
-    codeRef: "src/macros/precompute-steel-catalog.macro.ts",
-    accent: "text-emerald-300",
-    href: "/simulator?tutorial=6",
-  },
-  {
-    icon: FileCodeIcon,
-    badge: "9 FORMAT EKSPOR",
-    title: "Interoperabilitas CAD / BIM / CAE + Nota KaTeX",
-    detail:
-      "Ekspor langsung ke AutoCAD (.dxf 4-layer AC1009, .lsp), SAP2000 (.s2k), Revit/Tekla (.ifc, .txt), IDEA StatiCa (.iom.xml), SolidWorks (.step, .stl), dan PDF.",
-    codeRef: "src/core/exporters/",
-    accent: "text-cyan-300",
-    href: "/simulator?tutorial=8",
-  },
-  {
-    icon: MicIcon,
-    badge: "AI UCUY · 60 CMD",
-    title: "Suara, Double-Clap & Gestur MediaPipe",
-    detail:
-      "Wake-word 'halo ucuy', detektor double-clap, rotasi multi-key Gemini + fallback offline, serta 5 gestur tangan Knuckle-Anchored Eco-Mode 15–16 FPS.",
-    codeRef: "src/components/assistant/StructuralAiAssistantPanel.tsx",
-    accent: "text-amber-300",
-    href: "/simulator?tutorial=7",
-  },
-  {
-    icon: SmartphoneIcon,
-    badge: "ADAPTIVE PWA",
-    title: "Desktop Workstation vs Android Field Companion",
-    detail:
-      "Desktop memuat 6 Floating Windows + WebGL2 + MediaPipe; Android (≤ 768px) otomatis ringan untuk Mode B + SNI + AI, dilengkapi 9 misi IBDS Engineer Quest.",
-    codeRef: "src/config/platform-capabilities.ts",
-    accent: "text-emerald-300",
-    href: "/simulator?tutorial=1",
   },
 ] as const;
 
@@ -97,91 +50,229 @@ const COMPARISON_ROWS = [
     cae: "Instalasi GB-an, butuh lisensi & PC spesifikasi tinggi",
   },
   {
-    aspect: "Visualisasi 3D Real-Time",
-    ibds: "60–120 FPS Rust WASM + WebGL2 + X-Ray tulangan",
-    excel: "Hanya grafik 2D statis sederhana",
-    cae: "3D penuh, tetapi perlu run analysis berulang",
+    aspect: "Optimasi Profil Baja & Custom BOX",
+    ibds: "Otomatis SNI 1729:2020 (IWF, BOX & Custom BOX r=0 DCR 90–100%)",
+    excel: "Trial-and-error profil satu per satu secara manual",
+    cae: "Sangat kuat di FEA global, input custom plate lebih panjang",
   },
   {
-    aspect: "Kepatuhan SNI & Optimasi",
-    ibds: "Otomatis SNI 1729:2020 & SNI 2847:2019 (DCR 90–100%)",
-    excel: "Bergantung kelengkapan formula penyusun sheet",
-    cae: "Lengkap (AISC/ACI), perlu pemetaan manual ke mutu BJ",
+    aspect: "Validasi & Transparansi Rumus",
+    ibds: "Galat 0,00% baja vs SAP2000 & Excel + Nota KaTeX terbuka",
+    excel: "Transparan namun rentan human error konversi satuan",
+    cae: "Black-box kecuali mengekspor laporan detail",
   },
   {
     aspect: "Interoperabilitas CAD/BIM",
-    ibds: "9 format (.dxf, .s2k, .ifc, .iom.xml, .step, .stl)",
-    excel: "Ekspor manual (copy-paste nilai angka)",
-    cae: "Sangat kuat, terbatas ekosistem vendor",
-  },
-  {
-    aspect: "Mobilitas & Kontrol Hands-Free",
-    ibds: "Android Companion PWA + Suara AI Ucuy + Gestur",
-    excel: "Terbatas di layar ponsel, tanpa kontrol suara",
-    cae: "Khusus desktop Windows dengan mouse/keyboard",
+    ibds: "Stabil: .dxf, .lsp, .s2k, .ifc, PDF · BETA: .txt, .iom.xml, .step, .stl",
+    excel: "Copy-paste nilai angka secara manual",
+    cae: "Kuat dalam ekosistem vendor komersial tertentu",
   },
 ] as const;
 
-export function AppIdentityAndFeaturesSection(): ReactElement {
+export function AppIdentityAndFeaturesSection({
+  motionPaused = false,
+}: AppIdentityAndFeaturesSectionProps): ReactElement {
+  const validatedModules = IBDS_SCOPE_MATRIX.filter((item) => item.maturityStatus === "validated");
+  const betaModules = IBDS_SCOPE_MATRIX.filter((item) => item.maturityStatus === "beta");
+
   return (
-    <div className="flex flex-col gap-6">
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
-        {STANDOUT_FEATURES.map((feat) => {
-          const Icon = feat.icon;
-          return (
-            <article
-              key={feat.title}
-              className={cn(
-                glassPanelClass,
-                "flex flex-col justify-between p-4 transition-colors hover:border-cyan-400/40",
-                "featured" in feat && feat.featured ? "sm:col-span-2 lg:col-span-3" : "",
-              )}
-            >
-              <div>
-                <div className="flex items-center justify-between gap-2">
-                  <Badge
-                    variant="outline"
-                    className={cn(
-                      "border-cyan-500/25 bg-[#060d19] font-mono text-[10px]",
-                      feat.accent,
-                    )}
-                  >
-                    {feat.badge}
-                  </Badge>
-                  <Icon className={cn("size-4 shrink-0", feat.accent)} aria-hidden="true" />
-                </div>
-                <h3 className="mt-2.5 text-sm font-bold text-slate-100">{feat.title}</h3>
-                <p className="mt-1.5 text-xs leading-relaxed text-slate-300/90">{feat.detail}</p>
+    <div className="flex flex-col gap-5">
+      <div className="grid gap-4 lg:grid-cols-[1.15fr_0.85fr]">
+        <div className={cn(glassPanelClass, "flex flex-col justify-between gap-4 p-5")}>
+          <div>
+            <div className="flex flex-wrap items-center gap-2">
+              <Badge
+                variant="outline"
+                className="border-cyan-400/35 bg-cyan-500/10 font-mono text-[10px] text-cyan-300"
+              >
+                <CpuIcon className="mr-1 size-3" aria-hidden="true" />
+                ARSITEKTUR HYBRID OPTION B
+              </Badge>
+              <Badge
+                variant="outline"
+                className="border-emerald-400/35 bg-emerald-500/10 font-mono text-[10px] text-emerald-200"
+              >
+                CLIENT-SIDE COMPUTE · ZERO SERVER COST
+              </Badge>
+            </div>
+            <h3 className="mt-2.5 text-base font-bold text-slate-100 sm:text-lg">
+              Apa Itu erzysh-IBDS?
+            </h3>
+            <p className="mt-1.5 text-xs leading-relaxed text-slate-300/90 sm:text-sm">
+              <strong className="text-slate-100">
+                Interactive 3D Beam Deflection &amp; Structural Design Simulator
+              </strong>{" "}
+              adalah perangkat lunak rekayasa struktur berbasis web/PWA untuk analisis mekanika
+              balok 1D (Mode A beban eksternal &amp; Mode B gaya dalam langsung dari SAP2000) serta
+              optimasi penampang baja patuh <strong className="text-cyan-200">SNI 1729:2020</strong>
+              . Lahir dari kebutuhan iterasi cepat elemen{" "}
+              <strong className="text-emerald-300">Jembatan Pelengkung Baja Padmadhara</strong>.
+            </p>
+          </div>
+
+          <div className="grid gap-2.5 sm:grid-cols-3">
+            {HYBRID_ARCHITECTURE_PILLARS.map((pillar) => (
+              <div
+                key={pillar.code}
+                className="rounded-lg border border-cyan-500/15 bg-[#060d19]/80 p-3"
+              >
+                <p className={cn("font-mono text-[10px] font-bold", pillar.accent)}>
+                  {pillar.code}
+                </p>
+                <p className="mt-1 text-xs font-semibold text-slate-100">{pillar.title}</p>
+                <p className="mt-1 text-[11px] leading-relaxed text-slate-400">{pillar.desc}</p>
               </div>
-              <div className="mt-3 flex items-center justify-between gap-2 border-t border-cyan-500/10 pt-2.5">
-                <code className="truncate font-mono text-[10px] text-slate-400">
-                  {feat.codeRef}
-                </code>
-                <Link
-                  href={feat.href}
-                  prefetch={false}
-                  className="no-print inline-flex shrink-0 items-center gap-1 text-[11px] font-semibold text-cyan-300 hover:text-cyan-200"
-                >
-                  <span>Coba</span>
-                  <ArrowRightIcon className="size-3" aria-hidden="true" />
-                </Link>
-              </div>
-            </article>
-          );
-        })}
+            ))}
+          </div>
+        </div>
+
+        <div className={cn(glassPanelClass, "flex flex-col justify-between p-4 sm:p-5")}>
+          <div className="flex items-center justify-between gap-2">
+            <div>
+              <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-300">
+                MORPHING PENAMPANG BAJA (SVG)
+              </p>
+              <p className="text-xs font-semibold text-slate-200">
+                IWF JIS ↔ BOX Standar ↔ Custom BOX Arch Rib
+              </p>
+            </div>
+            <LayersIcon className="size-4 text-cyan-400" aria-hidden="true" />
+          </div>
+          <div className="mt-3 flex flex-1 items-center justify-center rounded-lg border border-cyan-500/15 bg-[#050b16]/90 p-2">
+            <SectionMorphSvg paused={motionPaused} className="h-52 w-full max-w-[340px]" />
+          </div>
+          <p className="mt-2.5 text-[11px] leading-relaxed text-slate-400">
+            Generator <strong className="text-cyan-200">Custom Parametric BOX (r = 0)</strong>{" "}
+            dibangun khusus untuk pelat las non-standar seperti{" "}
+            <code className="font-mono text-cyan-300">BOX 800×600×35</code> &amp;{" "}
+            <code className="font-mono text-cyan-300">BOX 450×200×20</code> pada Civec UNJ.
+          </p>
+        </div>
       </div>
 
+      {/* 2-Column Maturity Matrix: Validated Core vs BETA */}
+      <div className="grid gap-4 lg:grid-cols-2">
+        <div
+          className={cn(
+            glassPanelClass,
+            "flex flex-col gap-3 border-emerald-400/35 bg-linear-to-b from-emerald-950/20 to-[#0a1322]/90 p-4 sm:p-5",
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-emerald-500/20 pb-3">
+            <div className="flex items-center gap-2">
+              <ShieldCheckIcon className="size-4 text-emerald-400" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-emerald-200">
+                Fokus Utama Tervalidasi (Production Core)
+              </h3>
+            </div>
+            <Badge
+              variant="outline"
+              className="border-emerald-400/45 bg-emerald-500/15 font-mono text-[10px] font-bold text-emerald-200"
+            >
+              TERVALIDASI · GALAT 0,00%
+            </Badge>
+          </div>
+
+          <div className="space-y-3">
+            {validatedModules.map((item) => (
+              <article
+                key={item.id}
+                className="rounded-lg border border-emerald-500/20 bg-[#06111c]/85 p-3.5 transition-colors hover:border-emerald-400/45"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="text-xs font-bold text-slate-100 sm:text-sm">{item.title}</h4>
+                  <CheckCircle2Icon
+                    className="mt-0.5 size-4 shrink-0 text-emerald-400"
+                    aria-hidden="true"
+                  />
+                </div>
+                <p className="mt-1 font-mono text-[10px] text-emerald-300/90">
+                  {item.standardOrEngine}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{item.summary}</p>
+                <p className="mt-2 rounded border border-emerald-500/15 bg-emerald-500/5 px-2.5 py-1.5 text-[11px] leading-relaxed text-emerald-100/90">
+                  <strong className="text-emerald-300">Peran di Civec UNJ: </strong>
+                  {item.civecRelevance}
+                </p>
+              </article>
+            ))}
+          </div>
+        </div>
+
+        <div
+          className={cn(
+            glassPanelClass,
+            "flex flex-col gap-3 border-amber-400/35 bg-linear-to-b from-amber-950/20 to-[#0a1322]/90 p-4 sm:p-5",
+          )}
+        >
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-amber-500/20 pb-3">
+            <div className="flex items-center gap-2">
+              <AlertTriangleIcon className="size-4 text-amber-400" aria-hidden="true" />
+              <h3 className="text-sm font-bold text-amber-200">
+                Modul BETA &amp; Batas Cakupan Jujur
+              </h3>
+            </div>
+            <Badge
+              variant="outline"
+              className="inline-flex items-center gap-1.5 border-amber-400/50 bg-amber-500/15 font-mono text-[10px] font-bold text-amber-200"
+            >
+              <span
+                aria-hidden="true"
+                className="erzysh-pres-beta-pulse size-1.5 rounded-full bg-amber-400"
+              />
+              BETA · DALAM PENGEMBANGAN
+            </Badge>
+          </div>
+
+          <div className="space-y-3">
+            {betaModules.map((item) => (
+              <article
+                key={item.id}
+                className="rounded-lg border border-amber-500/20 bg-[#120f08]/75 p-3.5 transition-colors hover:border-amber-400/45"
+              >
+                <div className="flex items-start justify-between gap-2">
+                  <h4 className="text-xs font-bold text-slate-100 sm:text-sm">{item.title}</h4>
+                  <span className="shrink-0 rounded border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300">
+                    BETA
+                  </span>
+                </div>
+                <p className="mt-1 font-mono text-[10px] text-amber-300/90">
+                  {item.standardOrEngine}
+                </p>
+                <p className="mt-1.5 text-xs leading-relaxed text-slate-300">{item.summary}</p>
+                {item.limitationsOrRoadmap ? (
+                  <p className="mt-2 rounded border border-amber-500/20 bg-amber-500/5 px-2.5 py-1.5 text-[11px] leading-relaxed text-amber-100/90">
+                    <strong className="text-amber-300">Mengapa Masih BETA: </strong>
+                    {item.limitationsOrRoadmap}
+                  </p>
+                ) : null}
+              </article>
+            ))}
+          </div>
+        </div>
+      </div>
+
+      {/* Product Position Table */}
       <div className={cn(glassPanelClass, "overflow-hidden p-4")}>
         <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
           <div>
             <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-400">
-              POSISI PRODUK
+              POSISI PRODUK DI EKOSISTEM REKAYASA
             </p>
             <h3 className="text-sm font-bold text-slate-100">
-              Komparasi Ringkas: erzysh-IBDS vs Spreadsheet Manual vs CAE Desktop Berat
+              Komparasi: erzysh-IBDS vs Spreadsheet Manual vs Software CAE Desktop
             </h3>
           </div>
+          <Link
+            href="/simulator?mode=MODE_B_DIRECT_INTERNAL_FORCES"
+            prefetch={false}
+            className="no-print inline-flex items-center gap-1 font-mono text-[11px] font-semibold text-cyan-300 hover:text-cyan-200"
+          >
+            <span>Buka Mode B Baja</span>
+            <ArrowRightIcon className="size-3.5" aria-hidden="true" />
+          </Link>
         </div>
+
         <div
           className="erzysh-table-wrapper"
           tabIndex={0}

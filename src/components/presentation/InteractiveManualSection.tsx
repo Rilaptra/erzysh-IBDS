@@ -11,7 +11,7 @@ import {
   MicIcon,
 } from "lucide-react";
 import Link from "next/link";
-import { type ReactElement, useState } from "react";
+import { type KeyboardEvent, type ReactElement, useRef, useState } from "react";
 
 import { glassPanelClass } from "@/components/landing/ErzyshPageShell";
 import { Badge } from "@/components/ui/badge";
@@ -29,7 +29,7 @@ const STEP_SCREENSHOT_MAP: Readonly<Record<number, string>> = {
   6: "/presentation/manual/screenshots/06-steel-results.png",
   7: "/presentation/manual/screenshots/10-ai-assistant.png",
   8: "/presentation/manual/screenshots/12-export-modal.png",
-  9: "/presentation/manual/screenshots/12-export-modal.png",
+  9: "/presentation/manual/screenshots/04-mode-b-direct.png",
 };
 
 const HAND_GESTURES = [
@@ -44,31 +44,43 @@ const EXPORT_MATRIX = [
   {
     format: ".dxf / .lsp",
     target: "AutoCAD / Civil 3D",
-    note: "4 Layer AC1009 (Outline, Stirrup, Main, Dims) + AutoLISP",
+    isBeta: false,
+    note: "4 Layer AC1009 (Outline, Stirrup, Main, Dims) + skrip AutoLISP",
   },
   {
     format: ".s2k",
     target: "CSI SAP2000 & ETABS",
-    note: "Import via File → Import → SAP2000 .s2k Text File",
+    isBeta: false,
+    note: "Import via File → Import → SAP2000 .s2k Text File (teruji Civec UNJ)",
   },
   {
-    format: ".ifc / .txt",
-    target: "Revit & Tekla [Beta]",
-    note: "IFC4 IfcBeam + IfcReinforcingBar & Type Catalog",
+    format: ".ifc",
+    target: "Revit / Tekla (IFC4)",
+    isBeta: false,
+    note: "Entitas IFC4 IfcBeam + properti penampang baja & beton",
+  },
+  {
+    format: ".txt Catalog",
+    target: "Revit Type Catalog",
+    isBeta: true,
+    note: "Katalog tipe keluarga profil baja/beton eksperimental",
   },
   {
     format: ".iom.xml",
-    target: "IDEA StatiCa [Beta]",
+    target: "IDEA StatiCa",
+    isBeta: true,
     note: "IDEA Open Model XML lengkap gaya dalam ekstrem",
   },
   {
     format: ".step / .stl",
-    target: "SolidWorks / ANSYS [Beta]",
+    target: "SolidWorks / ANSYS",
+    isBeta: true,
     note: "AP214 B-Rep Solid & 3D mesh balok terdefleksi",
   },
   {
     format: "Nota .PDF",
     target: "Laporan Teknik A4",
+    isBeta: false,
     note: "Lembar hitungan SNI berformat rumus KaTeX siap cetak",
   },
 ] as const;
@@ -79,17 +91,39 @@ export function InteractiveManualSection(): ReactElement {
   const [activeStepIndex, setActiveStepIndex] = useState(0);
   const [activeRefTab, setActiveRefTab] = useState<ReferenceTab>("MODES");
   const [failedImages, setFailedImages] = useState<ReadonlySet<string>>(() => new Set());
+  const stepTabRefs = useRef<Array<HTMLButtonElement | null>>([]);
 
   const activeStep = TUTORIAL_QUEST_STEPS[activeStepIndex] ?? TUTORIAL_QUEST_STEPS[0]!;
   const screenshotSrc = STEP_SCREENSHOT_MAP[activeStep.stepNumber];
   const isImageMissing = !screenshotSrc || failedImages.has(screenshotSrc);
 
+  const handleStepKeyDown = (event: KeyboardEvent<HTMLButtonElement>, index: number): void => {
+    const total = TUTORIAL_QUEST_STEPS.length;
+    let nextIdx: number | null = null;
+    if (event.key === "ArrowDown" || event.key === "ArrowRight") {
+      nextIdx = (index + 1) % total;
+    } else if (event.key === "ArrowUp" || event.key === "ArrowLeft") {
+      nextIdx = (index - 1 + total) % total;
+    } else if (event.key === "Home") {
+      nextIdx = 0;
+    } else if (event.key === "End") {
+      nextIdx = total - 1;
+    }
+
+    if (nextIdx !== null) {
+      event.preventDefault();
+      setActiveStepIndex(nextIdx);
+      stepTabRefs.current[nextIdx]?.focus();
+    }
+  };
+
   return (
-    <div className="flex flex-col gap-6">
+    <div className="flex flex-col gap-5">
       <div className="grid gap-4 lg:grid-cols-[290px_minmax(0,1fr)]">
         <div
           className={cn(glassPanelClass, "flex flex-col gap-1.5 p-3")}
           role="tablist"
+          aria-orientation="vertical"
           aria-label="9 Langkah Panduan IBDS Engineer Quest"
         >
           <div className="flex items-center justify-between px-1 pb-1.5">
@@ -103,12 +137,19 @@ export function InteractiveManualSection(): ReactElement {
             return (
               <button
                 key={step.id}
+                ref={(node) => {
+                  stepTabRefs.current[index] = node;
+                }}
+                id={`quest-tab-${step.stepNumber}`}
                 type="button"
                 role="tab"
+                tabIndex={isActive ? 0 : -1}
                 aria-selected={isActive}
+                aria-controls="quest-step-panel"
                 onClick={() => setActiveStepIndex(index)}
+                onKeyDown={(e) => handleStepKeyDown(e, index)}
                 className={cn(
-                  "flex items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors",
+                  "flex items-center gap-2.5 rounded-md border px-2.5 py-2 text-left transition-colors focus-visible:ring-2 focus-visible:ring-cyan-400 focus-visible:outline-none",
                   isActive
                     ? "border-cyan-400/60 bg-cyan-500/15 text-cyan-100"
                     : "border-transparent bg-[#060d19]/60 text-slate-300 hover:border-cyan-500/25 hover:bg-cyan-500/5",
@@ -116,7 +157,7 @@ export function InteractiveManualSection(): ReactElement {
               >
                 <span
                   className={cn(
-                    "flex size-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-bold",
+                    "flex size-5 shrink-0 items-center justify-center rounded font-mono text-[10px] font-bold tabular-nums",
                     isActive ? "bg-cyan-400 text-slate-950" : "bg-slate-800 text-slate-300",
                   )}
                 >
@@ -128,7 +169,12 @@ export function InteractiveManualSection(): ReactElement {
           })}
         </div>
 
-        <article className={cn(glassPanelClass, "flex flex-col justify-between gap-4 p-4 sm:p-5")}>
+        <article
+          id="quest-step-panel"
+          role="tabpanel"
+          aria-labelledby={`quest-tab-${activeStep.stepNumber}`}
+          className={cn(glassPanelClass, "flex flex-col justify-between gap-4 p-4 sm:p-5")}
+        >
           <div>
             <div className="flex flex-wrap items-center justify-between gap-2">
               <Badge
@@ -151,18 +197,42 @@ export function InteractiveManualSection(): ReactElement {
             <div className="mt-3 overflow-hidden rounded-lg border border-cyan-500/20 bg-[#050b16]">
               <div className="relative aspect-video w-full">
                 {!isImageMissing && screenshotSrc ? (
-                  <img
-                    src={screenshotSrc}
-                    alt={`Pratinjau langkah ${activeStep.stepNumber}: ${activeStep.title}`}
-                    width={1280}
-                    height={720}
-                    loading="lazy"
-                    decoding="async"
-                    onError={() => {
-                      setFailedImages((prev) => new Set(prev).add(screenshotSrc));
-                    }}
-                    className="h-full w-full object-cover"
-                  />
+                  <>
+                    <img
+                      src={screenshotSrc}
+                      alt={`Pratinjau langkah ${activeStep.stepNumber}: ${activeStep.title}`}
+                      width={1280}
+                      height={720}
+                      loading="lazy"
+                      decoding="async"
+                      onError={() => {
+                        setFailedImages((prev) => new Set(prev).add(screenshotSrc));
+                      }}
+                      className="h-full w-full object-cover"
+                    />
+                    {activeStep.stepNumber === 9 ? (
+                      <div className="absolute inset-x-3 bottom-3 rounded-lg border border-cyan-400/40 bg-[#050a14]/92 p-3 backdrop-blur-xs">
+                        <p className="font-mono text-[10px] font-bold tracking-wider text-cyan-300">
+                          WORKFLOW 3 LANGKAH AUTOCAD DXF (AC1009)
+                        </p>
+                        <ol className="mt-1.5 grid gap-1.5 text-[11px] text-slate-200 sm:grid-cols-3">
+                          <li>
+                            <strong className="text-cyan-300">1. OPEN:</strong> Buka berkas{" "}
+                            <code className="font-mono">.dxf</code> hasil IBDS.
+                          </li>
+                          <li>
+                            <strong className="text-cyan-300">2. ZOOM → E:</strong> Ketik{" "}
+                            <code className="font-mono">Z</code> lalu{" "}
+                            <code className="font-mono">E</code> (Extents) satuan mm.
+                          </li>
+                          <li>
+                            <strong className="text-cyan-300">3. 4 LAYERS:</strong> Cek layer
+                            Outline, Main, Stirrup, &amp; Dims.
+                          </li>
+                        </ol>
+                      </div>
+                    ) : null}
+                  </>
                 ) : (
                   <div className="flex h-full w-full flex-col items-center justify-center gap-2 p-4 text-center">
                     <ImageIcon className="size-8 text-cyan-400/50" aria-hidden="true" />
@@ -259,19 +329,24 @@ export function InteractiveManualSection(): ReactElement {
       </div>
 
       <div className={cn(glassPanelClass, "p-4 sm:p-5")}>
-        <div className="no-print flex flex-wrap items-center gap-2 border-b border-cyan-500/15 pb-3">
+        <div
+          role="tablist"
+          aria-label="Referensi cepat panduan IBDS"
+          className="no-print flex flex-wrap items-center gap-2 border-b border-cyan-500/15 pb-3"
+        >
           {(
             [
-              { id: "MODES", label: "Mode A vs Mode B" },
+              { id: "MODES", label: "Mode A vs Mode B & Android PWA" },
               { id: "MULTIMODAL", label: "Cheat Sheet Suara & 5 Gestur" },
-              { id: "EXPORT_PDF", label: "9 Format Ekspor & Manual PDF" },
+              { id: "EXPORT_PDF", label: "Matriks Ekspor & Manual PDF 24-Slide" },
             ] as const
           ).map((tab) => (
             <button
               key={tab.id}
               type="button"
+              role="tab"
+              aria-selected={activeRefTab === tab.id}
               onClick={() => setActiveRefTab(tab.id)}
-              aria-pressed={activeRefTab === tab.id}
               className={cn(
                 "rounded-md border px-3 py-1.5 text-xs font-semibold transition-colors",
                 activeRefTab === tab.id
@@ -285,16 +360,15 @@ export function InteractiveManualSection(): ReactElement {
         </div>
 
         {activeRefTab === "MODES" ? (
-          <div className="mt-4 grid gap-3 sm:grid-cols-2">
+          <div className="mt-4 grid gap-3 lg:grid-cols-[1fr_1fr_0.75fr]">
             <div className="rounded-lg border border-cyan-500/20 bg-[#060d19]/80 p-4">
               <p className="font-mono text-[10px] font-bold text-cyan-300">
                 MODE A · EXTERNAL LOADS (DESKTOP)
               </p>
               <p className="mt-1 text-sm font-bold text-slate-100">Pemodelan Beban Eksternal</p>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                Cocok untuk studi mekanika &amp; simulasi penuh: atur bentang L, pilih dari 9
-                orientasi tumpuan, tambahkan beban titik P, beban merata q, momen M, serta hitung
-                otomatis berat sendiri balok.
+                Atur bentang L, pilih dari 9 orientasi tumpuan, tambahkan beban titik P, beban
+                merata q, momen M, serta hitung otomatis reaksi, SFD/BMD, dan lendutan negatif.
               </p>
               <Link
                 href="/simulator?mode=MODE_A_EXTERNAL_LOADS"
@@ -309,11 +383,10 @@ export function InteractiveManualSection(): ReactElement {
               <p className="font-mono text-[10px] font-bold text-violet-300">
                 MODE B · DIRECT FORCES (DESKTOP &amp; ANDROID)
               </p>
-              <p className="mt-1 text-sm font-bold text-slate-100">Input Gaya Dalam Langsung</p>
+              <p className="mt-1 text-sm font-bold text-slate-100">Input Gaya Dalam SAP2000</p>
               <p className="mt-1.5 text-xs leading-relaxed text-slate-300">
-                Cocok untuk preliminary design &amp; cek cepat lapangan: langsung masukkan gaya
-                terfaktor Pu, Mux, Muy, Tu, Vu dari analisis portal global untuk mencari profil
-                paling efisien (DCR 90–100%).
+                Masukkan gaya terfaktor Pu, Mux, Muy, Tu, Vu langsung dari SAP2000 (seperti Tied
+                Beam Padmadhara) untuk mencari profil IWF/BOX/Custom BOX DCR 90–100%.
               </p>
               <Link
                 href="/simulator?mode=MODE_B_DIRECT_INTERNAL_FORCES"
@@ -323,6 +396,19 @@ export function InteractiveManualSection(): ReactElement {
                 <span>Buka Mode B</span>
                 <ArrowRightIcon className="size-3.5" aria-hidden="true" />
               </Link>
+            </div>
+            <div className="overflow-hidden rounded-lg border border-emerald-500/20 bg-[#060d19]/80 p-2.5">
+              <p className="mb-1.5 font-mono text-[10px] font-bold text-emerald-300">
+                ANDROID FIELD COMPANION
+              </p>
+              <img
+                src="/presentation/manual/screenshots/11-android-companion.png"
+                alt="Tampilan ringan Android Companion PWA Mode B"
+                width={390}
+                height={240}
+                loading="lazy"
+                className="h-28 w-full rounded border border-slate-800 object-cover object-top"
+              />
             </div>
           </div>
         ) : null}
@@ -350,12 +436,17 @@ export function InteractiveManualSection(): ReactElement {
                 <li>• Mendukung rotasi multi-key Gemini + fallback offline deterministik.</li>
               </ul>
             </div>
-            <div className="rounded-lg border border-cyan-500/15 bg-[#060d19]/80 p-3.5">
-              <p className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
-                <HandIcon className="size-3.5" aria-hidden="true" />5 Gestur Tangan MediaPipe
-                (Eco-Mode 15–16 FPS)
-              </p>
-              <ul className="mt-2 space-y-1 text-xs text-slate-300">
+            <div className="rounded-lg border border-amber-400/20 bg-[#060d19]/80 p-3.5">
+              <div className="flex items-center justify-between gap-2">
+                <p className="flex items-center gap-1.5 text-xs font-bold text-cyan-300">
+                  <HandIcon className="size-3.5" aria-hidden="true" />5 Gestur Tangan MediaPipe
+                  (Eco-Mode 15–16 FPS)
+                </p>
+                <span className="rounded border border-amber-400/45 bg-amber-500/15 px-1.5 py-0.5 font-mono text-[9px] font-bold text-amber-300">
+                  BETA
+                </span>
+              </div>
+              <ul className="mt-2 space-y-1.5 text-xs text-slate-300">
                 {HAND_GESTURES.map((g) => (
                   <li key={g.code} className="flex items-center gap-2">
                     <span className="w-12 shrink-0 font-mono text-cyan-300">{g.symbol}</span>
@@ -369,14 +460,29 @@ export function InteractiveManualSection(): ReactElement {
 
         {activeRefTab === "EXPORT_PDF" ? (
           <div className="mt-4 flex flex-col gap-3">
-            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-3">
+            <div className="grid gap-2 sm:grid-cols-2 lg:grid-cols-4">
               {EXPORT_MATRIX.map((item) => (
                 <div
                   key={item.format}
-                  className="rounded-md border border-cyan-500/15 bg-[#060d19]/80 p-3"
+                  className={cn(
+                    "rounded-md border bg-[#060d19]/80 p-3",
+                    item.isBeta ? "border-amber-400/25" : "border-cyan-500/15",
+                  )}
                 >
-                  <p className="font-mono text-xs font-bold text-cyan-300">{item.format}</p>
-                  <p className="text-[11px] font-semibold text-slate-200">{item.target}</p>
+                  <div className="flex items-center justify-between gap-1">
+                    <p className="font-mono text-xs font-bold text-cyan-300">{item.format}</p>
+                    <span
+                      className={cn(
+                        "rounded border px-1.5 py-0.5 font-mono text-[9px] font-bold",
+                        item.isBeta
+                          ? "border-amber-400/45 bg-amber-500/15 text-amber-300"
+                          : "border-emerald-400/35 bg-emerald-500/10 text-emerald-300",
+                      )}
+                    >
+                      {item.isBeta ? "BETA" : "STABIL"}
+                    </span>
+                  </div>
+                  <p className="mt-0.5 text-[11px] font-semibold text-slate-200">{item.target}</p>
                   <p className="mt-1 text-[11px] text-slate-400">{item.note}</p>
                 </div>
               ))}

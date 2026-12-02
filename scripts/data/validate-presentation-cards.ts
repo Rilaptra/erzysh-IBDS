@@ -1,6 +1,12 @@
 import { existsSync } from "node:fs";
 import path from "node:path";
 
+import { PRESENTATION_CHAPTERS } from "../../src/data/presentation/chapters";
+import {
+  CIVEC_ARCH_PARAMETRIC_MODELS,
+  CIVEC_SEED_EVIDENCE_ITEMS,
+  LIVE_DEMO_PRESETS,
+} from "../../src/data/presentation/civec-case-study";
 import { VALIDATION_CASE_CARDS } from "../../src/data/presentation/validation-cases";
 import { evaluateValidationCard } from "../../src/lib/presentation/validation-metrics";
 
@@ -67,6 +73,44 @@ function validatePresentationCards(): void {
     }
   }
 
+  // Validate 12-slide chapter sequencing
+  if (PRESENTATION_CHAPTERS.length !== 12) {
+    errors.push(`Expected 12 PRESENTATION_CHAPTERS, found ${PRESENTATION_CHAPTERS.length}.`);
+  }
+  const seenChapterIds = new Set<string>();
+  PRESENTATION_CHAPTERS.forEach((chapter, idx) => {
+    if (seenChapterIds.has(chapter.id)) {
+      errors.push(`Duplicate chapter id: "${chapter.id}"`);
+    }
+    seenChapterIds.add(chapter.id);
+    if (chapter.slideNumber !== idx + 1) {
+      errors.push(
+        `Chapter "${chapter.id}" slideNumber is ${chapter.slideNumber}, expected ${idx + 1}.`,
+      );
+    }
+  });
+
+  // Validate Civec seed evidence image paths on disk
+  for (const item of CIVEC_SEED_EVIDENCE_ITEMS) {
+    if (item.dataUrl?.startsWith("/")) {
+      const diskPath = path.join(publicDir, item.dataUrl.replace(/^\/+/, ""));
+      if (!existsSync(diskPath)) {
+        errors.push(`Civec seed evidence "${item.id}" image missing at public${item.dataUrl}`);
+      }
+    }
+  }
+
+  // Validate Civec parametric arch models & live demo presets
+  const selectedModels = CIVEC_ARCH_PARAMETRIC_MODELS.filter((m) => m.isSelected);
+  if (selectedModels.length !== 1) {
+    errors.push(
+      `Expected exactly 1 selected arch parametric model, found ${selectedModels.length}.`,
+    );
+  }
+  if (LIVE_DEMO_PRESETS.length < 3) {
+    errors.push(`Expected at least 3 LIVE_DEMO_PRESETS, found ${LIVE_DEMO_PRESETS.length}.`);
+  }
+
   if (warnings.length > 0) {
     console.log(
       `[validate-presentation-cards] ${warnings.length} placeholder media slot(s) pending screenshots.`,
@@ -82,7 +126,7 @@ function validatePresentationCards(): void {
   }
 
   console.log(
-    `[validate-presentation-cards] OK: ${VALIDATION_CASE_CARDS.length} validation cards verified.`,
+    `[validate-presentation-cards] OK: ${VALIDATION_CASE_CARDS.length} validation cards, ${PRESENTATION_CHAPTERS.length} slides, and ${CIVEC_SEED_EVIDENCE_ITEMS.length} Civec proof assets verified.`,
   );
 }
 
