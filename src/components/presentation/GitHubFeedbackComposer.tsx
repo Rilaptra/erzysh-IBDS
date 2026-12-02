@@ -1,5 +1,6 @@
 "use client";
 
+import gsap from "gsap";
 import {
   AlertTriangleIcon,
   ArrowLeftIcon,
@@ -7,11 +8,11 @@ import {
   BugIcon,
   CheckIcon,
   CopyIcon,
+  CpuIcon,
   DownloadIcon,
   ExternalLinkIcon,
   GitBranchIcon,
   HelpCircleIcon,
-  InfoIcon,
   LightbulbIcon,
   MessageSquarePlusIcon,
   RocketIcon,
@@ -103,8 +104,11 @@ const DEFAULT_DIAGNOSTICS: FeedbackClientDiagnostics = {
 const fieldClass =
   "w-full rounded-md border border-cyan-500/25 bg-[#050b16]/90 px-3 py-2 text-xs text-slate-100 placeholder:text-slate-500 focus-visible:border-cyan-400/70 focus-visible:ring-2 focus-visible:ring-cyan-400/40 focus-visible:outline-none";
 
+const TECH_STACK_TAGS = ["Next.js 16", "Rust WASM", "WebGL2", "SNI 1729:2020"] as const;
+
 export function GitHubFeedbackComposer({
   validationCases = [],
+  motionPaused = false,
   isDeckSingleStage = false,
   onNavigateToSlide,
   className,
@@ -112,12 +116,30 @@ export function GitHubFeedbackComposer({
   const [category, setCategory] = useState<FeedbackIssueCategory>("ux_question");
   const [title, setTitle] = useState("");
   const [description, setDescription] = useState("");
-  const [copiedUrl, setCopiedUrl] = useState(false);
   const [copiedMarkdown, setCopiedMarkdown] = useState(false);
   const [isFeedbackOpen, setIsFeedbackOpen] = useState(false);
   const [clientDiagnostics, setClientDiagnostics] =
     useState<FeedbackClientDiagnostics>(DEFAULT_DIAGNOSTICS);
   const feedbackDialogRef = useRef<HTMLDialogElement | null>(null);
+  const brandShowcaseRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = brandShowcaseRef.current;
+    if (!el || motionPaused || typeof window === "undefined") return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+
+    const ctx = gsap.context(() => {
+      gsap.to("[data-brand-float]", {
+        y: -4,
+        duration: 2.8,
+        repeat: -1,
+        yoyo: true,
+        ease: "sine.inOut",
+      });
+    }, el);
+
+    return () => ctx.revert();
+  }, [motionPaused]);
 
   useEffect(() => {
     const viewport = `${window.innerWidth}x${window.innerHeight}`;
@@ -183,16 +205,6 @@ export function GitHubFeedbackComposer({
     window.open(issuePayload.url, "_blank", "noopener,noreferrer");
   };
 
-  const handleCopyRepoUrl = async (): Promise<void> => {
-    try {
-      await navigator.clipboard.writeText(DIRECT_GITHUB_REPO_URL);
-      setCopiedUrl(true);
-      window.setTimeout(() => setCopiedUrl(false), 2000);
-    } catch {
-      setCopiedUrl(false);
-    }
-  };
-
   const handleCopyMarkdown = async (): Promise<void> => {
     try {
       await navigator.clipboard.writeText(
@@ -207,7 +219,7 @@ export function GitHubFeedbackComposer({
 
   return (
     <div className={cn("w-full", className)}>
-      {/* 1-Viewport Closing Climax (46%) + Direct GitHub Repository Iframe (54%) */}
+      {/* 1-Viewport Closing Climax (46%) + IBDS Brand Showcase Card (54%) */}
       <div className="grid items-stretch gap-5 lg:grid-cols-[0.92fr_1.08fr]">
         {/* LEFT (46%): Positive Unambiguous Closing + Live Demo Climax */}
         <div
@@ -309,86 +321,148 @@ export function GitHubFeedbackComposer({
           </div>
         </div>
 
-        {/* RIGHT (54%): Direct GitHub Repository Iframe */}
+        {/* RIGHT (54%): Dark-Architectural IBDS Brand Showcase Card */}
         <div
+          ref={brandShowcaseRef}
           data-slide-anim
           className={cn(
             glassPanelClass,
-            "flex flex-col overflow-hidden border-cyan-500/25 shadow-2xl shadow-black/40",
+            "relative flex flex-col justify-between overflow-hidden border-cyan-400/30 bg-linear-to-br from-[#071324]/97 via-[#060f1d]/96 to-[#110c26]/96 shadow-2xl shadow-black/45",
           )}
         >
-          {/* Sleek 1-Line Browser Chrome Bar */}
-          <div className="no-print flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#081224]/95 px-3 py-2">
-            <div className="flex min-w-0 flex-1 items-center gap-2">
-              <div className="hidden items-center gap-1 sm:flex" aria-hidden="true">
-                <span className="size-2.5 rounded-full bg-red-500/70" />
-                <span className="size-2.5 rounded-full bg-amber-400/70" />
-                <span className="size-2.5 rounded-full bg-emerald-400/70" />
-              </div>
+          {/* Ambient Blueprint Grid + Cyan/Sky Radial Aura */}
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 opacity-35"
+            style={{
+              backgroundImage:
+                "linear-gradient(to right, rgba(34, 211, 238, 0.08) 1px, transparent 1px), linear-gradient(to bottom, rgba(34, 211, 238, 0.08) 1px, transparent 1px)",
+              backgroundSize: "28px 28px",
+            }}
+          />
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0"
+            style={{
+              background:
+                "radial-gradient(circle at 50% 34%, rgba(34, 211, 238, 0.16) 0%, transparent 58%), radial-gradient(circle at 82% 84%, rgba(139, 92, 246, 0.14) 0%, transparent 52%)",
+            }}
+          />
 
-              <div className="flex min-w-0 flex-1 items-center gap-1.5 rounded-md border border-cyan-500/20 bg-[#050b16] px-2.5 py-1">
-                <GitBranchIcon className="size-3 shrink-0 text-cyan-400" aria-hidden="true" />
-                <span className="truncate font-mono text-[11px] text-slate-200">
-                  {DIRECT_GITHUB_REPO_URL}
-                </span>
-              </div>
+          {/* Top Architectural Status Header */}
+          <div className="relative z-10 flex flex-wrap items-center justify-between gap-2 border-b border-cyan-500/20 bg-[#060f1e]/90 px-4 py-2.5">
+            <div className="flex items-center gap-2">
+              <span className="relative flex size-2" aria-hidden="true">
+                <span className="erzysh-beacon-ping absolute inline-flex h-full w-full rounded-full bg-cyan-400 opacity-75" />
+                <span className="relative inline-flex size-2 rounded-full bg-cyan-400" />
+              </span>
+              <span className="font-mono text-[10px] font-bold tracking-widest text-cyan-200 uppercase">
+                erzysh-IBDS · Brand &amp; Arsitektur
+              </span>
             </div>
 
-            <div className="flex shrink-0 items-center gap-1.5">
-              <Button
-                type="button"
-                variant="outline"
-                size="sm"
-                onClick={() => void handleCopyRepoUrl()}
-                className="h-7 cursor-pointer border-cyan-500/25 bg-[#060d19] px-2 text-[11px] text-slate-200 hover:border-cyan-400/60"
-              >
-                {copiedUrl ? (
-                  <CheckIcon className="size-3 text-emerald-400" aria-hidden="true" />
-                ) : (
-                  <CopyIcon className="size-3 text-cyan-400" aria-hidden="true" />
+            <Badge
+              variant="outline"
+              className="h-auto border-emerald-400/35 bg-emerald-500/10 px-2 py-0.5 font-mono text-[10px] font-semibold text-emerald-200"
+            >
+              MIT Open-Source
+            </Badge>
+          </div>
+
+          {/* Centerpiece Stage: Framed IBDS Logo + Wide Banner */}
+          <div
+            className={cn(
+              "relative z-10 flex flex-1 flex-col items-center justify-center gap-3.5 px-4 sm:px-5",
+              isDeckSingleStage ? "py-3.5 sm:py-4" : "py-5 sm:py-6",
+            )}
+          >
+            {/* Glowing Architectural Logo Frame with Gentle GSAP Idle Float */}
+            <div
+              data-brand-float
+              className="relative w-full max-w-[330px] rounded-xl border border-cyan-400/35 bg-[#0d131a]/95 p-2.5 shadow-[0_0_36px_rgba(34,211,238,0.16)] ring-1 ring-sky-400/15"
+            >
+              {/* Precision CAD Corner Brackets */}
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-px -left-px size-3 rounded-tl-xl border-t-2 border-l-2 border-cyan-300/80"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -top-px -right-px size-3 rounded-tr-xl border-t-2 border-r-2 border-sky-300/80"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -bottom-px -left-px size-3 rounded-bl-xl border-b-2 border-l-2 border-sky-300/80"
+              />
+              <span
+                aria-hidden="true"
+                className="pointer-events-none absolute -right-px -bottom-px size-3 rounded-br-xl border-r-2 border-b-2 border-violet-400/80"
+              />
+
+              <img
+                src="/webp/logo.webp"
+                alt="Logo erzysh-IBDS — 3D Beam Simulator"
+                decoding="async"
+                className={cn(
+                  "mx-auto w-full rounded-lg object-contain",
+                  isDeckSingleStage ? "max-h-[148px] sm:max-h-[164px]" : "max-h-[172px]",
                 )}
-                <span>{copiedUrl ? "Disalin!" : "Salin URL"}</span>
-              </Button>
+              />
+            </div>
+
+            {/* Wide Architectural Banner Frame */}
+            <div className="relative w-full overflow-hidden rounded-lg border border-cyan-400/25 bg-[#070d16] shadow-lg ring-1 shadow-black/50 ring-cyan-500/10">
+              <img
+                src="/webp/banner-wide-1200x288.webp"
+                width={1200}
+                height={288}
+                alt="Banner erzysh-IBDS — Interactive 3D Beam Deflection & SNI Structural Design Optimizer"
+                decoding="async"
+                className="block h-auto w-full object-cover"
+              />
+            </div>
+          </div>
+
+          {/* Technical Identity Strip + Quiet GitHub Repo Action */}
+          <div className="relative z-10 space-y-2.5 border-t border-cyan-500/20 bg-[#050c18]/92 px-4 py-3">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <div className="flex flex-wrap items-center gap-1.5 font-mono text-[10px]">
+                <span className="font-bold text-white">erzysh-IBDS</span>
+                <span className="text-slate-600" aria-hidden="true">
+                  ·
+                </span>
+                <span className="rounded border border-cyan-400/30 bg-cyan-500/10 px-1.5 py-0.5 font-semibold text-cyan-200 tabular-nums">
+                  v{APP_VERSION}
+                </span>
+                <span className="inline-flex items-center gap-1 rounded border border-violet-400/30 bg-violet-500/10 px-1.5 py-0.5 font-semibold text-violet-200 tabular-nums">
+                  <CpuIcon className="size-2.5 text-violet-300" aria-hidden="true" />
+                  WASM v{WASM_VERSION}
+                </span>
+              </div>
 
               <Button
                 asChild
+                variant="outline"
                 size="sm"
-                className="h-7 cursor-pointer bg-linear-to-r from-cyan-400 via-sky-400 to-violet-500 px-2.5 text-[11px] font-bold text-slate-950 hover:brightness-110"
+                className="no-print h-7 cursor-pointer border-cyan-500/30 bg-[#071122]/90 px-2.5 text-[11px] font-medium text-slate-200 transition-colors hover:border-cyan-400/65 hover:bg-cyan-500/12 hover:text-cyan-100"
               >
                 <a href={DIRECT_GITHUB_REPO_URL} target="_blank" rel="noopener noreferrer">
-                  <span>Buka di Tab Baru ↗</span>
+                  <GitBranchIcon className="size-3 text-cyan-400" aria-hidden="true" />
+                  <span>Repositori GitHub ↗</span>
                 </a>
               </Button>
             </div>
-          </div>
 
-          {/* Direct GitHub Iframe */}
-          <div
-            className={cn(
-              "no-print relative flex-1 bg-[#0d1117]",
-              isDeckSingleStage
-                ? "min-h-[340px] lg:min-h-[375px]"
-                : "min-h-[400px] sm:min-h-[430px]",
-            )}
-          >
-            <iframe
-              src={DIRECT_GITHUB_REPO_URL}
-              title="GitHub Repository Rilaptra/erzysh-IBDS"
-              className="h-full w-full border-0 bg-[#0d1117]"
-              loading="lazy"
-              referrerPolicy="no-referrer"
-            />
-          </div>
-
-          {/* Polite 1-Line X-Frame-Options Notice */}
-          <div className="no-print flex items-start gap-2 border-t border-cyan-500/15 bg-[#060d19]/95 px-3 py-2 text-[11px] leading-snug text-slate-400">
-            <InfoIcon className="mt-0.5 size-3.5 shrink-0 text-cyan-400" aria-hidden="true" />
-            <p>
-              Catatan: GitHub menerapkan kebijakan keamanan{" "}
-              <code className="font-mono text-cyan-300">X-Frame-Options: DENY</code> pada sebagian
-              browser — klik <strong className="text-slate-200">Buka di Tab Baru ↗</strong> apabila
-              pratinjau langsung diblokir browser.
-            </p>
+            <div className="flex flex-wrap items-center gap-1.5">
+              {TECH_STACK_TAGS.map((tag) => (
+                <span
+                  key={tag}
+                  className="rounded border border-cyan-500/20 bg-[#081326]/85 px-2 py-0.5 font-mono text-[10px] font-medium text-slate-300"
+                >
+                  {tag}
+                </span>
+              ))}
+            </div>
           </div>
 
           {/* Print Summary */}

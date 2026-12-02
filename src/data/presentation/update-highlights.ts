@@ -1,11 +1,17 @@
 import type { UpdateHighlightMeta } from "@/types/presentation-types";
 
 export const UPDATE_HIGHLIGHT_MAP: Readonly<Record<string, UpdateHighlightMeta>> = {
+  "0.7.0": {
+    badge: "3D Diagrams, NFD/TFD & Deck 5-Slide",
+    accentClass: "border-cyan-400/45 bg-cyan-500/15 text-cyan-200",
+    highlightNote:
+      "Diagram gaya dalam Mode-2 3D 360°, beban miring/eksentrik Mode A (NFD & TFD Rust WASM v0.6.0), workstation CAD presisi, & deck presentasi 5-slide.",
+  },
   "0.6.22": {
-    badge: "Validasi 3-Arah & Deck 5-Slide",
+    badge: "Validasi 3-Arah & Bukti",
     accentClass: "border-emerald-400/40 bg-emerald-500/15 text-emerald-200",
     highlightNote:
-      "Validasi 3-arah Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m), Live Sandbox Rust WASM, & Evidence Studio IndexedDB.",
+      "Validasi 3-arah Studi Kasus Jembatan Pelengkung Baja (L = 100 m, f = 20 m) dan modul komparasi SAP2000 & Excel.",
   },
   "0.6.21": {
     badge: "3D Loads & Collision",

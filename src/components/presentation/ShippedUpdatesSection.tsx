@@ -41,7 +41,7 @@ const CATEGORY_FILTERS: ReadonlyArray<{ readonly key: FilterCategory; readonly l
   { key: "maintenance", label: "Maintenance" },
 ];
 
-const PREFERRED_HIGHLIGHT_VERSIONS = ["0.6.22", "0.6.11", "0.5.0"] as const;
+const PREFERRED_HIGHLIGHT_VERSIONS = [APP_VERSION, "0.6.11", "0.5.0"] as const;
 
 function RenderInlineTokens({ text }: { readonly text: string }): ReactElement {
   const tokens = parseInlineMarkdown(text);
@@ -87,7 +87,7 @@ export function ShippedUpdatesSection({
     [releases],
   );
 
-  // Pick 3 iconic highlight releases (v0.6.22, v0.6.11, v0.5.0 or fallback to top releases)
+  // Pick 3 iconic highlight releases (latest APP_VERSION, v0.6.11, v0.5.0 or fallback to top releases)
   const highlightReleases = useMemo(() => {
     const picked: ChangelogRelease[] = [];
     for (const ver of PREFERRED_HIGHLIGHT_VERSIONS) {

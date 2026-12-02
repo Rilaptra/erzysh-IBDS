@@ -49,11 +49,11 @@ export const PRESENTATION_CHAPTERS: readonly PresentationChapterMeta[] = [
     id: "slide-05-closing-demo",
     slideNumber: 5,
     code: "05",
-    title: "Repositori, Masukan & Live Demo",
-    shortTitle: "GitHub & Penutup",
+    title: "Penutup, Identitas & Live Demo",
+    shortTitle: "Penutup & Demo",
     subtitle:
-      "Pratinjau repositori open-source MIT, kanal masukan terstruktur GitHub Issues, dan transisi langsung menuju demonstrasi aplikasi utama",
-    focusBadge: "GITHUB · PENUTUP & DEMO",
+      "Identitas platform open-source MIT erzysh-IBDS, kanal masukan terstruktur GitHub Issues, dan transisi langsung menuju demonstrasi aplikasi utama",
+    focusBadge: "PENUTUP · LIVE DEMO",
     maturityStatus: "validated",
   },
 ];
