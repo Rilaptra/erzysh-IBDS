@@ -210,6 +210,10 @@ export class SolverWorkspace {
    */
   push_applied_moment(magnitude_knm: number, position_m: number): void;
   /**
+   * Pushes a uniform downward distributed load (`q` in kN/m on `[start_m, end_m]` in meters).
+   */
+  push_distributed_load(magnitude_kn_per_m: number, start_m: number, end_m: number): void;
+  /**
    * Pushes a 3D uniform distributed load with perpendicular (`q_perp_kn_per_m`), axial (`q_axial_kn_per_m` along `+x`),
    * and torsional (`t_ext_knm_per_m` about `+x`) intensities on `[start_m, end_m]` in meters.
    */
@@ -221,9 +225,9 @@ export class SolverWorkspace {
     end_m: number,
   ): void;
   /**
-   * Pushes a uniform downward distributed load (`q` in kN/m on `[start_m, end_m]` in meters).
+   * Pushes a concentrated downward point load (`P` in kN at `position_m` in meters).
    */
-  push_distributed_load(magnitude_kn_per_m: number, start_m: number, end_m: number): void;
+  push_point_load(magnitude_kn: number, position_m: number): void;
   /**
    * Pushes a 3D concentrated point load with perpendicular (`p_perp_kn`), axial (`p_axial_kn` along `+x`),
    * and torsional (`t_ext_knm` about `+x`) components at `position_m` in meters.
@@ -234,10 +238,6 @@ export class SolverWorkspace {
     t_ext_knm: number,
     position_m: number,
   ): void;
-  /**
-   * Pushes a concentrated downward point load (`P` in kN at `position_m` in meters).
-   */
-  push_point_load(magnitude_kn: number, position_m: number): void;
   /**
    * Axial horizontal reaction at left support A (`s = 0`) in kN.
    */

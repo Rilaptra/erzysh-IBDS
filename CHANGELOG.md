@@ -1,5 +1,18 @@
 # Changelog
 
+## [0.7.0] - 2026-12-02
+
+### ✨ Added
+
+- 🎯 Interactive 5-slide `/presentation` keynote deck featuring dual Scroll & Canva/PPTX Slide Deck modes, 3D Twin-Rib Steel Arch Bridge WebGL stage, 64-vertex CAD-accurate IWF/BOX/Arch SVG morph, Live Rust WASM mini-sandbox with friendly recovery UX, 3-Way Validation (`IBDS × SAP2000 × Excel`) + IndexedDB Screenshot Studio, and dark-architectural IBDS Brand Showcase closing with GitHub Issues composer modal
+- 📊 True 3D 360°-rotating Mode 2 (`STACKED_VERTICAL`) internal force diagrams (`SFD`, `NFD`, `BMD`, `TFD`) suspended cleanly beneath the 3D beam viewport
+- 🦀 Mode A external load inclination angle (`α`) and eccentricity (`e`) with Rust WASM `v0.6.0` 3D equilibrium (`push_point_load_3d`, `push_distributed_load_3d`) for Axial (`NFD`) & Torsion (`TFD`) diagrams, tilted 3D load vectors, and SNI 1729:2020 steel optimizer integration
+- 🎨 Precision CAD/CAE dark workstation UI/UX overhaul across all 6 simulator floating parameter windows
+
+### 🛠️ Maintenance
+
+- Bump Web application to `v0.7.0` and Rust WASM mechanics engine (`mechanics_3d_wasm`) to `v0.6.0`, syncing `src/config/version.ts` and release badges
+
 ## [0.6.22] - 2026-11-25
 
 ### ✨ Added

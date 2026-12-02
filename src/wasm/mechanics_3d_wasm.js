@@ -429,6 +429,15 @@ export class SolverWorkspace {
     wasm.solverworkspace_push_applied_moment(this.__wbg_ptr, magnitude_knm, position_m);
   }
   /**
+   * Pushes a uniform downward distributed load (`q` in kN/m on `[start_m, end_m]` in meters).
+   * @param {number} magnitude_kn_per_m
+   * @param {number} start_m
+   * @param {number} end_m
+   */
+  push_distributed_load(magnitude_kn_per_m, start_m, end_m) {
+    wasm.solverworkspace_push_distributed_load(this.__wbg_ptr, magnitude_kn_per_m, start_m, end_m);
+  }
+  /**
    * Pushes a 3D uniform distributed load with perpendicular (`q_perp_kn_per_m`), axial (`q_axial_kn_per_m` along `+x`),
    * and torsional (`t_ext_knm_per_m` about `+x`) intensities on `[start_m, end_m]` in meters.
    * @param {number} q_perp_kn_per_m
@@ -448,13 +457,12 @@ export class SolverWorkspace {
     );
   }
   /**
-   * Pushes a uniform downward distributed load (`q` in kN/m on `[start_m, end_m]` in meters).
-   * @param {number} magnitude_kn_per_m
-   * @param {number} start_m
-   * @param {number} end_m
+   * Pushes a concentrated downward point load (`P` in kN at `position_m` in meters).
+   * @param {number} magnitude_kn
+   * @param {number} position_m
    */
-  push_distributed_load(magnitude_kn_per_m, start_m, end_m) {
-    wasm.solverworkspace_push_distributed_load(this.__wbg_ptr, magnitude_kn_per_m, start_m, end_m);
+  push_point_load(magnitude_kn, position_m) {
+    wasm.solverworkspace_push_point_load(this.__wbg_ptr, magnitude_kn, position_m);
   }
   /**
    * Pushes a 3D concentrated point load with perpendicular (`p_perp_kn`), axial (`p_axial_kn` along `+x`),
@@ -472,14 +480,6 @@ export class SolverWorkspace {
       t_ext_knm,
       position_m,
     );
-  }
-  /**
-   * Pushes a concentrated downward point load (`P` in kN at `position_m` in meters).
-   * @param {number} magnitude_kn
-   * @param {number} position_m
-   */
-  push_point_load(magnitude_kn, position_m) {
-    wasm.solverworkspace_push_point_load(this.__wbg_ptr, magnitude_kn, position_m);
   }
   /**
    * Axial horizontal reaction at left support A (`s = 0`) in kN.

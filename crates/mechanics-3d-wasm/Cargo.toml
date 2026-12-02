@@ -1,6 +1,6 @@
 [package]
 name = "mechanics_3d_wasm"
-version = "0.5.0"
+version = "0.6.0"
 edition = "2021"
 description = "High-frequency 3D Euler-Bernoulli structural mechanics, 5-support indeterminate solver, and zero-copy WebGL mesh extruder"
 license = "MIT"
