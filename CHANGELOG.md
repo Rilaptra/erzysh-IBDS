@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.2] - 2026-12-06
+
+### 🐛 Fixed
+
+- Guard audio playback checks against non-running AudioContext states.
+- Improve STT recovery logic after voice command playback completion by polling active audio status.
+
 ## [0.7.1] - 2026-12-06
 
 ### 🛠️ Maintenance

@@ -143,7 +143,7 @@ export function playPcmChunk(base64Data: string): void {
  * Returns true if scheduled 24kHz PCM audio from Gemini Live is still playing or in its 350ms tail.
  */
 export function isGeminiAudioCurrentlyPlaying(): boolean {
-  if (!playbackContext) return false;
+  if (!playbackContext || playbackContext.state !== "running") return false;
   return playbackContext.currentTime < nextPlayTime + 0.35;
 }
 
@@ -151,7 +151,7 @@ export function isGeminiAudioCurrentlyPlaying(): boolean {
  * Waits until all scheduled 24kHz PCM chunks in playbackContext have finished playing out of speakers.
  */
 export async function waitForGeminiPlaybackCompletion(): Promise<void> {
-  if (!playbackContext) return;
+  if (!playbackContext || playbackContext.state !== "running") return;
   const remainingSec = nextPlayTime - playbackContext.currentTime;
   if (remainingSec > 0) {
     await new Promise<void>((resolve) => {
@@ -2683,7 +2683,9 @@ export function useWebSpeechCommand(
     if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
     if (retryStartTimerRef.current) clearTimeout(retryStartTimerRef.current);
     const rec = recognitionRef.current as { abort?: () => void; stop?: () => void } | null;
-    if (rec && isRunningRef.current) {
+    if (rec && (isRunningRef.current || isStartingRef.current)) {
+      isRunningRef.current = false;
+      isStartingRef.current = false;
       try {
         if (typeof rec.abort === "function") {
           rec.abort();
@@ -2700,14 +2702,21 @@ export function useWebSpeechCommand(
   const resumeSttAfterPlayback = useCallback((): void => {
     isAcousticOutputActiveRef.current = false;
     lastAcousticOutputEndTimeRef.current = Date.now();
-    if (isMountedRef.current) {
-      if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
-      restartTimerRef.current = setTimeout(() => {
-        if (!isAcousticOutputActiveRef.current && isMountedRef.current) {
-          safeStart();
-        }
-      }, 350);
-    }
+    if (!isMountedRef.current) return;
+
+    let attempts = 0;
+    const tryResume = (): void => {
+      if (!isMountedRef.current || isAcousticOutputActiveRef.current) return;
+      if (isGeminiAudioCurrentlyPlaying() && attempts < 20) {
+        attempts += 1;
+        restartTimerRef.current = setTimeout(tryResume, 250);
+        return;
+      }
+      safeStart();
+    };
+
+    if (restartTimerRef.current) clearTimeout(restartTimerRef.current);
+    restartTimerRef.current = setTimeout(tryResume, 350);
   }, [safeStart]);
 
   // Shared async fallback to /api/ai/intent-router for natural language questions & complex intents
