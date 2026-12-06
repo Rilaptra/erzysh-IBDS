@@ -17,7 +17,7 @@ _Dikembangkan oleh **Rizqi Lasheva Purnama Putra** — Dikendalikan secara real-
 <img src="https://img.shields.io/badge/%F0%9F%9A%80_LIVE_DEMO-ERZYSH--IBDS.VERCEL.APP-000000?style=for-the-badge&amp;logo=vercel&amp;logoColor=06B6D4" alt="Vercel Live Deployment" />
 </a>
 <a href="https://github.com/Rilaptra/erzysh-IBDS/releases">
-<img src="https://img.shields.io/badge/RELEASE-v0.7.0--alpha_(AI_AUTO--TAG)-8B5CF6?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub Release" />
+<img src="https://img.shields.io/badge/RELEASE-v0.7.0--(WASM_v0.6.0)-8B5CF6?style=for-the-badge&amp;logo=github&amp;logoColor=white" alt="GitHub Release" />
 </a>
 <a href="https://erzysh-ibds.vercel.app">
 <img src="https://img.shields.io/badge/AUTHOR-RIZQI_LASHEVA_(ERZY.SH)-06B6D4?style=for-the-badge&amp;logo=opsgenie&amp;logoColor=white" alt="Author Erzy.sh" />
@@ -55,8 +55,12 @@ _Dikembangkan oleh **Rizqi Lasheva Purnama Putra** — Dikendalikan secara real-
 > 🌐 **Akses Aplikasi & Portofolio:**
 >
 > - **Live Deployment (Vercel):** [https://erzysh-ibds.vercel.app](https://erzysh-ibds.vercel.app) _(Aktif & Siap Diakses)_
+> - **Keynote Deck `/presentation` (5 Slide, Mode Scroll & Deck):** [https://erzysh-ibds.vercel.app/presentation](https://erzysh-ibds.vercel.app/presentation)
+> - **Penjelajah Rilis `/changelog`:** [https://erzysh-ibds.vercel.app/changelog](https://erzysh-ibds.vercel.app/changelog)
+> - **Buku Panduan Pengguna:** [USER_MANUAL.md](USER_MANUAL.md) · [docs/Panduan_01_IBDS.pdf](docs/Panduan_01_IBDS.pdf) (24 Slide, tersaji juga di `/presentation/manual/Panduan_01_IBDS.pdf`)
+> - **Repositori GitHub:** [https://github.com/Rilaptra/erzysh-IBDS](https://github.com/Rilaptra/erzysh-IBDS)
 
-## ✨ 8 Kapabilitas Rekayasa Utama
+## ✨ 9 Kapabilitas Rekayasa Utama
 
 ### `01` · Panggung Visual Hybrid: Balok 3D Ekstrusi + Tumpuan & Grafik 2D (`#0A0A0A` Theme)
 
@@ -81,7 +85,7 @@ Dirancang di atas kanvas gelap presisi tinggi (**Erzysh Dark Void `#0A0A0A`** de
 
 ### `03` · Dual-Mode Pembebanan (Mode A: Gaya Eksternal vs Mode B: Gaya Dalam Langsung)
 
-- **Mode A — Gaya Eksternal Interaktif _(Desktop)_:** Input panjang bentang ($L$), beban terpusat ($P$), beban merata ($q$), momen eksternal, serta kalkulasi otomatis berat sendiri (_self-weight_ dari $\gamma_{\text{material}} \cdot A$).
+- **Mode A — Gaya Eksternal Interaktif _(Desktop)_:** Input panjang bentang ($L$, slider 1–24 m), beban terpusat ($P$), beban merata ($q$), momen eksternal, **sudut kemiringan beban $\alpha$ (−75° s/d +75°)** dan **eksentrisitas lateral $e$ (−300 s/d +300 mm)** yang membangkitkan diagram aksial (NFD) & momen torsi (TFD) via kesetimbangan 3D WASM v0.6.0, serta kalkulasi otomatis berat sendiri (_self-weight_ dari $\gamma_{\text{material}} \cdot A$).
 - **Mode B — Gaya Dalam Langsung _(Desktop & Android PWA)_:** Input langsung hasil analisis struktur terfaktor ($P_u, M_{ux}, M_{uy}, T_u, V_u, L$) tanpa harus memodelkan beban eksternal dari awal.
 
 ### `04` · Tiga Mode Visualisasi Diagram Gaya Dalam 2D (`SFD · NFD · BMD · TFD`)
@@ -89,7 +93,7 @@ Dirancang di atas kanvas gelap presisi tinggi (**Erzysh Dark Void `#0A0A0A`** de
 Pengguna bebas memilih cara menampilkan diagram Gaya Geser (**SFD**), Gaya Aksial (**NFD**), Momen Lentur (**BMD**), dan Momen Torsi (**TFD**):
 
 1. **Mode 1 — Bertumpuk Sejajar di As Balok (_In-Place Beam Axis Overlay_):** Digambar langsung menempel pada sumbu balok dengan _toggle_ aktif/nonaktif per diagram.
-2. **Mode 2 — Sejajar Menurun secara Vertikal (_Stacked Vertical Charts_):** Disusun berurutan dari atas ke bawah tepat sejajar panjang bentang balok $L$.
+2. **Mode 2 — Sejajar Menurun secara Vertikal (_Stacked Vertical Charts_):** Disusun berurutan dari atas ke bawah tepat sejajar panjang bentang balok $L$ — sejak v0.7.0 terproyeksi penuh secara 3D dan dapat dirotasi 360° mengikuti kamera.
 3. **Mode 3 — Jendela Mengambang Khusus (_Dedicated Floating Window_):** Ditampilkan di dalam _Floating Window_ tersendiri yang dapat digeser bebas.
 
 ### `05` · Optimasi Penampang Beton (SNI 2847:2019) & Baja IWF/BOX (SNI 1729:2020)
@@ -97,7 +101,7 @@ Pengguna bebas memilih cara menampilkan diagram Gaya Geser (**SFD**), Gaya Aksia
 | Modul Material                           | Fokus Optimasi & Standar Acuan                                                                                                                                                                                                                                                                                                                                      | Kompleksitas & Keunggulan Arsitektur                                                                                                                                                                                    |
 | :--------------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
 | 🧱 **Beton Bertulang (`SNI 2847:2019`)** | • Fokus murni menghitung **jumlah & diameter tulangan tarik ($A_s$) serta tekan ($A'\_s$) yang efisien** (Blok Whitney, cek $A_{s,\min}$, $\epsilon_t \ge 0,005$, & spasi bersih antar tulangan).<br>• Menghitung **diameter & jarak spasi sengkang geser ($s$)** berdasarkan gaya geser $V_u$ dan kuat geser beton standar $V_c = 0,17 \lambda \sqrt{f'_c} b_w d$. | Evaluasi langsung $O(D \cdot R)$ terhadap katalog tulangan BJTP 24/30 & BJTS 40/50/60 serta mutu beton $f'_c$ / $K\text{-xxx}$.                                                                                         |
-| 🔩 **Profil Baja (`SNI 1729:2020`)**     | • Evaluasi 89 profil **IWF** & 23 profil **BOX (PSR)** pada mutu **BJ 34 s/d BJ 55**.<br>• Cek kelangsingan (Tabel B4.1b), Tekuk Torsi-Lateral / LTB (Bab F), interaksi biaxial (Pasal H1), dan torsi (Pasal H3) dengan target efisiensi **$0,90 \le M_u / \phi M_n \le 1,00$** serta filter $H_{\max} / W_{\max}$.                                                 | Katalog JSON hanya menyimpan **5 dimensi primer ($H, B, t_w, t_f, r$)**; seluruh properti ($A, I, S, Z, h_o, J, C_w, r_{ts}$) dihitung saat _build-time_ oleh **Bun Macro** & dicari via **Binary Search $O(\log N)$**. |
+| 🔩 **Profil Baja (`SNI 1729:2020`)**     | • Evaluasi 90 profil **IWF** & 23 profil **BOX (PSR)** pada mutu **BJ 34 s/d BJ 55**.<br>• Cek kelangsingan (Tabel B4.1b), Tekuk Torsi-Lateral / LTB (Bab F), interaksi biaxial (Pasal H1), dan torsi (Pasal H3) dengan target efisiensi **$0,90 \le M_u / \phi M_n \le 1,00$** serta filter $H_{\max} / W_{\max}$.                                                 | Katalog JSON hanya menyimpan **5 dimensi primer ($H, B, t_w, t_f, r$)**; seluruh properti ($A, I, S, Z, h_o, J, C_w, r_{ts}$) dihitung saat _build-time_ oleh **Bun Macro** & dicari via **Binary Search $O(\log N)$**. |
 
 ### `06` · Ekspor Multi-Format ke Software CAD, BIM, & CAE Industri
 
@@ -111,13 +115,20 @@ Profil dan balok yang dihasilkan dapat langsung diekspor mengikuti orientasi sum
 
 ### `07` · Sistem Interaksi Multimodal (Gestur Tangan, Mouse, & Suara AI)
 
-- **Motion Capture Kursor Tangan (MediaPipe Hands):** Menggantikan mouse dengan 5 simbol kursor dinamis — ✋ `◎` (_Pointer_), 🤏 `⌖` (_Pinch Klik_), ✊ `▼` (_Tekan Beban Real-Time_), ☝️ `▸` (_Pointing Presisi_), dan ✌️ `▣` (_Geser Floating Window_).
-- **Kontrol Suara Diskrit & AI Engineering Consultant:** Perintah suara bahasa natural yang diterjemahkan ke _Command Registry_ serta panel diskusi teknis bersama AI mengenai rasionalitas hasil optimasi SNI.
+- **Motion Capture Kursor Tangan (MediaPipe Hands):** Menggantikan mouse dengan 5 simbol kursor dinamis — ✋ `◎` (_Pointer & Orbit Kamera_), 🤏 `⌖` (_Pinch Klik Tanpa Dip_), ✊ `▼` (_Atur Besaran & Posisi Beban_), ☝️ `▸` (_Snap Presisi Titik Balok_), dan ✌️ `▣` (_Geser Floating Window_), dengan _eco-mode_ termal 16 FPS.
+- **Kontrol Suara Diskrit & AI Engineering Consultant:** 48 perintah pada _Command Registry_ (11 kategori) dengan parsing majemuk (`"ganti ke beton dan buka jendela beban"`), _wake word_ **"halo/oi/hey/woi (u)cuy"**, aktivasi **tepuk tangan ganda** saat mikrofon di-_mute_, saran tindakan kontekstual 3–4 tombol, serta panel diskusi teknis bersama AI mengenai rasionalitas hasil optimasi SNI.
 
 ### `08` · Adaptive PWA Split & GA4 Custom Epoch Visitor Counter
 
 - **Desktop Workstation vs Android Field Companion:** Mode Desktop memuat fitur penuh (3D Canvas, Mode A & B, 6 Floating Windows, Hand Tracking), sedangkan Mode Android PWA otomatis memisahkan bundle berat (_code-splitting_) menjadi kalkulator lapangan **Mode B + Optimasi SNI + AI Chat** yang ringan dan hemat baterai.
 - **GA4 Visitor Flex Badge:** Menampilkan jumlah kunjungan sejak tanggal peluncuran yang dikonfigurasi (`HARDCODED_START_DATE`) menggunakan tanda tangan JWT `crypto.subtle` dan cache `Bun.hash` tanpa SDK berat.
+
+### `09` · Onboarding, Dokumentasi & Halaman Pendukung
+
+- **Tutorial Interaktif "IBDS Engineer Quest" (9 Misi):** Tur _onboarding_ dipandu maskot AI **Ucuy** dengan _spotlight HUD_, narasi suara TTS, dukungan perintah suara per misi, tab pendamping Android, kartu khusus ekspor AutoCAD `.dxf`, dan panduan 3 langkah membuka file DXF di AutoCAD. Dipicu dari Landing, tombol **Tutorial** di _workstation_, atau _deep-link_ `/simulator?tutorial=1` s/d `?tutorial=9`.
+- **Halaman `/changelog`:** Penjelajah rilis berbasis `CHANGELOG.md` dengan pencarian instan, filter kategori, indeks versi, dan kartu statistik; dilengkapi modal **What's New** di landing yang otomatis menyorot rilis yang belum dilihat (`localStorage: ibds:last-visit`).
+- **Halaman `/presentation` (5 Slide):** _Keynote deck_ formal dengan mode **Scroll** & **Slide Deck** (`?view=deck&slide=N`), pintasan keyboard (`F` fullscreen, `D` ganti mode, `G` lompat slide, `?` bantuan), _live sandbox_ Rust WASM, matriks validasi 3-arah **IBDS × SAP2000 × Excel**, _Screenshot Studio_ IndexedDB, dan komposer isu GitHub.
+- **Dokumen Panduan:** [USER_MANUAL.md](USER_MANUAL.md) (7 BAB lengkap), [docs/Panduan_01_IBDS.pdf](docs/Panduan_01_IBDS.pdf) (24 slide 16:9, tersaji di [`public/presentation/manual/`](public/presentation/manual/)), serta [docs/manual.html](docs/manual.html) — dapat diregenerasi via `bun run scripts/docs/generate-manual.ts` (Bun.WebView + CDP `Page.printToPDF`) lalu `bun run presentation:sync-assets`.
 
 ## 🏛️ Arsitektur Sistem (Hybrid Rust WASM Opsi B + Bun v1.4.4)
 
@@ -160,19 +171,20 @@ flowchart TB
 
 ## 📂 Struktur Repositori & Indeks Dokumentasi (`mdfiles/`)
 
-Seluruh spesifikasi rekayasa di dalam folder [./mdfiles/](https://www.google.com/search?q=./mdfiles/) disusun secara modular dan diorkestrasi oleh skrip CLI [scripts/ai/step-context-bundler.ts](https://www.google.com/search?q=./scripts/ai/step-context-bundler.ts):
+Seluruh spesifikasi rekayasa di dalam folder [./mdfiles/](./mdfiles/) disusun secara modular (termasuk arsip iterasi di `mdfiles/archive/`) dan dirangkum untuk konteks AI oleh skrip CLI [scripts/ai/bundle-presentation-context.ts](scripts/ai/bundle-presentation-context.ts) ke folder kerja `.tmp-presentation-context/`:
 
-| File Spesifikasi di `mdfiles/`                                                                                                                             | Domain & Cakupan Bahasan                                                                                                                                                            |
-| :--------------------------------------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| 📄 [bun\_v1\_4\_4\_architecture\_and\_context.md](https://www.google.com/search?q=./mdfiles/bun_v1_4_4_architecture_and_context.md)                        | Arsitektur Hybrid **Next.js + Bun v1.4.4 + Rust WASM (Opsi B)**, 20 Pilar Kualitas, _Branded Units_, _Strict Comment Policy_, & GA4 Counter.                                        |
-| 📄 [final\_project\_file\_structure\_and\_preparation.md](https://www.google.com/search?q=./mdfiles/final_project_file_structure_and_preparation.md)       | Pohon struktur file produksi final (`IBDS/`), kontrak fungsi per modul, _environment variables_, dan automasi Git Hooks / AI Commit & Auto-Release.                                 |
-| 📄 [step\_by\_step\_build\_roadmap.md](https://www.google.com/search?q=./mdfiles/step_by_step_build_roadmap.md)                                            | Pembagian **7 Tahap Pembangunan (Step 1–7)** beserta cara kerja generator otomatis `.tmp-step-context/step-0X/PROMPT.md`.                                                           |
-| 📄 [structural\_mechanics\_and\_deflection\_solver\_spec.md](https://www.google.com/search?q=./mdfiles/structural_mechanics_and_deflection_solver_spec.md) | Rumus 5 jenis tumpuan (8 variasi), fungsi Macaulay & Integral Mohr, solver Euler-Bernoulli (**lendutan negatif $\Delta < 0$**), sumbu dinamis $X\text{-}Y\text{-}Z$, & ekstrusi 3D. |
-| 📄 [steel\_wf\_box\_section\_geometry\_spec.md](https://www.google.com/search?q=./mdfiles/steel_wf_box_section_geometry_spec.md)                           | Rumus matematika resmi perhitungan properti penampang **IWF & BOX** ($A, W, I_x, I_y, r_x, r_y, S_x, S_y, Z_x, Z_y, h_o, J, C_w, r_{ts}, C$) dari dimensi primer.                   |
-| 📄 [sni\_1729\_steel\_design\_specification.md](https://www.google.com/search?q=./mdfiles/sni_1729_steel_design_specification.md)                          | Spesifikasi LRFD **SNI 1729:2020** (Tabel B4.1b, LTB Bab F, Biaxial H1, Torsi H3) serta tabel dimensi primer 89 profil IWF & 23 profil BOX.                                         |
-| 📄 [sni\_2847\_concrete\_design\_specification.md](https://www.google.com/search?q=./mdfiles/sni_2847_concrete_design_specification.md)                    | Spesifikasi **SNI 2847:2019** untuk optimasi jumlah & diameter tulangan lentur ($A_s, A'_s$) metode Whitney serta diameter & spasi sengkang geser ($V_c, V_s$).                     |
-| 📄 [ui\_ux\_visual\_layout\_and\_interaction\_spec.md](https://www.google.com/search?q=./mdfiles/ui_ux_visual_layout_and_interaction_spec.md)              | Spesifikasi visual kanvas `#0A0A0A`, balok 3D (Baja & 2 Mode Beton), simbol tumpuan 2D, 3 mode diagram 2D, _Colorbar Legend_, & 6 _Floating Windows_.                               |
-| 📄 [cad\_bim\_cae\_export\_specification.md](https://www.google.com/search?q=./mdfiles/cad_bim_cae_export_specification.md)                                | Spesifikasi generator file ekspor ke **AutoCAD (`.dxf`/`.lsp`)**, **SAP2000 (`.s2k`)**, **Revit (`.ifc`)**, **IDEA StatiCa (`.iom.xml`)**, dan **SolidWorks (`.step`/`.stl`)**.     |
+| File Spesifikasi di `mdfiles/`                                                                                             | Domain & Cakupan Bahasan                                                                                                                                                            |
+| :------------------------------------------------------------------------------------------------------------------------- | :---------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| 📄 [bun\_v1\_4\_4\_architecture\_and\_context.md](./mdfiles/bun_v1_4_4_architecture_and_context.md)                        | Arsitektur Hybrid **Next.js + Bun v1.4.4 + Rust WASM (Opsi B)**, 20 Pilar Kualitas, _Branded Units_, _Strict Comment Policy_, & GA4 Counter.                                        |
+| 📄 [final\_project\_file\_structure\_and\_preparation.md](./mdfiles/final_project_file_structure_and_preparation.md)       | Pohon struktur file produksi final (`IBDS/`), kontrak fungsi per modul, _environment variables_, dan automasi Git Hooks / AI Commit & Auto-Release.                                 |
+| 📄 [step\_by\_step\_build\_roadmap.md](./mdfiles/step_by_step_build_roadmap.md)                                            | Pembagian **7 Tahap Pembangunan (Step 1–7)** beserta cara kerja generator otomatis `.tmp-step-context/step-0X/PROMPT.md`.                                                           |
+| 📄 [structural\_mechanics\_and\_deflection\_solver\_spec.md](./mdfiles/structural_mechanics_and_deflection_solver_spec.md) | Rumus 5 jenis tumpuan (8 variasi), fungsi Macaulay & Integral Mohr, solver Euler-Bernoulli (**lendutan negatif $\Delta < 0$**), sumbu dinamis $X\text{-}Y\text{-}Z$, & ekstrusi 3D. |
+| 📄 [steel\_wf\_box\_section\_geometry\_spec.md](./mdfiles/steel_wf_box_section_geometry_spec.md)                           | Rumus matematika resmi perhitungan properti penampang **IWF & BOX** ($A, W, I_x, I_y, r_x, r_y, S_x, S_y, Z_x, Z_y, h_o, J, C_w, r_{ts}, C$) dari dimensi primer.                   |
+| 📄 [sni\_1729\_steel\_design\_specification.md](./mdfiles/sni_1729_steel_design_specification.md)                          | Spesifikasi LRFD **SNI 1729:2020** (Tabel B4.1b, LTB Bab F, Biaxial H1, Torsi H3) serta tabel dimensi primer 90 profil IWF & 23 profil BOX.                                         |
+| 📄 [sni\_2847\_concrete\_design\_specification.md](./mdfiles/sni_2847_concrete_design_specification.md)                    | Spesifikasi **SNI 2847:2019** untuk optimasi jumlah & diameter tulangan lentur ($A_s, A'_s$) metode Whitney serta diameter & spasi sengkang geser ($V_c, V_s$).                     |
+| 📄 [ui\_ux\_visual\_layout\_and\_interaction\_spec.md](./mdfiles/ui_ux_visual_layout_and_interaction_spec.md)              | Spesifikasi visual kanvas `#0A0A0A`, balok 3D (Baja & 2 Mode Beton), simbol tumpuan 2D, 3 mode diagram 2D, _Colorbar Legend_, & 6 _Floating Windows_.                               |
+| 📄 [cad\_bim\_cae\_export\_specification.md](./mdfiles/cad_bim_cae_export_specification.md)                                | Spesifikasi generator file ekspor ke **AutoCAD (`.dxf`/`.lsp`)**, **SAP2000 (`.s2k`)**, **Revit (`.ifc`)**, **IDEA StatiCa (`.iom.xml`)**, dan **SolidWorks (`.step`/`.stl`)**.     |
+| 📄 [presentation\_page\_specification\_and\_plan.md](./mdfiles/presentation_page_specification_and_plan.md)                | Spesifikasi & rencana halaman `/presentation`: bab slide, komponen seksi, visual 3D, kartu validasi, & bundling konteks AI.                                                         |
 
 <details>
 <summary><b>🔽 Klik untuk melihat Pohon Direktori Repositori <code>IBDS/</code></b></summary>
@@ -180,61 +192,64 @@ Seluruh spesifikasi rekayasa di dalam folder [./mdfiles/](https://www.google.com
 
 ```text
 erzysh-IBDS/
-├── .github/workflows/                  # CI Quality Gate & Automated AI GitHub Release
-├── .githooks/                          # Native Bun pre-commit (bun fmt & bun check -b)
+├── .github/workflows/                  # CI Quality Gate (fmt, typecheck, katalog, test, build) & Auto Release (tag web-v*)
+├── .githooks/                          # Native Bun pre-commit (bun fmt & bun check -b) + commit-msg
 ├── crates/
-│   └── mechanics-3d-wasm/              # 🦀 Rust WASM: 5 Tumpuan, Euler-Bernoulli, & 3D Extruded Mesh
-├── mdfiles/                            # 📚 Dokumen Spesifikasi Inti & Arsip Iterasi (iterate/)
+│   └── mechanics-3d-wasm/              # 🦀 Rust WASM v0.6.0: 5 Tumpuan, Euler-Bernoulli, NFD/TFD 3D, & 3D Extruded Mesh
+├── docs/                               # 📕 manual.html + Panduan_01_IBDS.pdf (24 slide) + screenshots/
+├── mdfiles/                            # 📚 Dokumen Spesifikasi Inti & Arsip Iterasi (archive/)
 ├── prototype/                          # 🧪 Prototipe Multimodal (hand-tracking & voice-command)
 ├── public/
 │   ├── icons/                          # Ikon PWA & Apple Touch Icon
-│   ├── png/                            # Aset PNG (logo, pwa-icon, banner-wide)
-│   └── webp/                           # Aset WebP terkompresi (banner-wide-1200x288, logo)
+│   ├── png/ & webp/                    # Aset logo & banner (PNG + WebP terkompresi)
+│   └── presentation/                   # Manual PDF + screenshots tersaji + slot bukti validasi (val-01..04)
 ├── scripts/
-│   ├── ai/
-│   │   ├── ai-commit-helper.ts         # 🤖 Generator Conventional Commit + Auto Tag
-│   │   └── ai-pr-summary.ts            # 📝 Ringkasan PR otomatis berbasis AI
-│   ├── ci/
-│   │   └── install-git-hooks.ts        # 🪝 Installer native .githooks/
-│   ├── data/
-│   │   └── validate-sni-catalogs.ts    # ✅ Validator katalog profil baja & tulangan SNI
-│   ├── pwa/
-│   │   └── generate-pwa-icons.ts       # 📱 Generator ikon PWA multi-resolusi
-│   ├── wasm/
-│   │   └── build-mechanics-wasm.ts     # ⚙️ Builder Rust -> src/wasm/ via Bun.$
-│   ├── release.ts                      # 🚀 Semantic release & version tagging
+│   ├── ai/                             # 🤖 ai-commit-helper.ts & bundle-presentation-context.ts
+│   ├── ci/install-git-hooks.ts         # 🪝 Installer native .githooks/
+│   ├── data/                           # ✅ validate-sni-catalogs.ts & validate-presentation-cards.ts
+│   ├── docs/                           # 📕 generate-manual.ts (Bun.WebView -> PDF) & sync-presentation-assets.ts
+│   ├── lib/release-cancellation.ts     # 🛟 Transaksi rilis yang dapat dibatalkan (Ctrl+C safe)
+│   ├── pwa/generate-pwa-icons.ts       # 📱 Generator ikon PWA multi-resolusi
+│   ├── wasm/build-mechanics-wasm.ts    # ⚙️ Builder Rust -> src/wasm/ via Bun.$
+│   ├── diffReplacer.ts                 # 🩹 Aplikator patch SEARCH/REPLACE (.ai/patch.md) via `bun run diff`
+│   ├── release.ts                      # 🚀 Pipeline rilis 8 tahap (`bun run commit`)
 │   ├── sync-version.ts                 # 🔄 Sinkronisasi APP_VERSION & WASM_VERSION
-│   └── verify.ts                       # 🛡️ Quality gate runner (format, typecheck, test, build)
+│   └── verify.ts                       # 🛡️ Quality gate 7 tahap (fmt, typecheck, cargo test, katalog, test, build)
 ├── src/
-│   ├── app/                            # Next.js App Router (Landing /, /simulator, PWA, API)
-│   │   ├── api/                        # Bun API Routes (ai, analytics, report)
-│   │   ├── simulator/                  # Rute Simulator (?mode=MODE_A / MODE_B)
-│   │   ├── layout.tsx & page.tsx       # Root layout & Landing Page (GSAP + SVG Morph)
+│   ├── app/                            # Next.js App Router: /, /simulator, /changelog, /presentation, /embed/github-repo
+│   │   ├── api/                        # Route Handlers: ai (intent-router, live-speech, structural-consultant),
+│   │   │                               #   analytics/visitors, github/repo, report/calculation-sheet (HTML A4)
+│   │   ├── changelog/                  # Penjelajah rilis + modal What's New (localStorage ibds:last-visit)
+│   │   ├── presentation/               # Keynote deck 5 slide (Scroll/Deck, sandbox WASM, validasi 3-arah)
+│   │   ├── simulator/                  # Rute Simulator (?mode=MODE_A|MODE_B, ?tutorial=1..9)
 │   │   └── manifest.ts & robots.ts     # PWA Web Manifest & SEO robots
 │   ├── components/
-│   │   ├── adaptive/                   # AdaptiveApplicationShell, Desktop & Android Companion
-│   │   ├── assistant/                  # Voice Assistant & AI Structural Consultant UI
-│   │   ├── canvas/                     # Viewport 3D WebGL, Diagram 2D, & Dark Grid
-│   │   ├── forms/                      # Form Material, Mode A/B, & Parameter SNI
-│   │   ├── landing/                    # ErzyshPageShell, HeroAnimatedSection, HeroBeamMorphVisual
-│   │   ├── results/                    # Kartu Hasil Optimasi Beton, Baja, & Modal Ekspor
-│   │   ├── telemetry/                  # Custom Epoch Visitor Counter Badge
+│   │   ├── adaptive/                   # AdaptiveApplicationShell, Desktop Workstation & Android Companion
+│   │   ├── assistant/                  # Voice Assistant (toast status) & AI Structural Consultant UI
+│   │   ├── canvas/                     # Viewport 3D WebGL, Overlay Diagram 2D multi-mode, HUD & Colorbar
+│   │   ├── changelog/ & landing/       # ChangelogExplorer, What's New, Hero GSAP, Hero Beam Morph
+│   │   ├── forms/                      # Form Material, Mode A (α & e), Mode B, & Parameter SNI
+│   │   ├── presentation/               # Seksi deck + visuals (Steel Arch 3D, Morph SVG, Screenshot Studio)
+│   │   ├── results/                    # Peringkat profil baja, hasil beton, & Modal Ekspor 9 format
+│   │   ├── telemetry/                  # Custom Epoch Visitor Counter Badge (GA4)
+│   │   ├── tutorial/                   # Overlay tutorial "IBDS Engineer Quest" (9 misi, maskot Ucuy)
 │   │   ├── ui/                         # Komponen primitif shadcn/ui & Radix
-│   │   └── windows/                    # 6 Floating Windows interaktif
-│   ├── config/                         # Gate PWA Desktop/Android, Faktor Φ SNI, & Epoch GA4
+│   │   └── windows/                    # 6 Floating Windows, kursor gestur, & preview kamera
+│   ├── config/                         # Gate PWA Desktop/Android, Faktor Φ SNI, batas lendutan L/180–480, & Epoch GA4
 │   ├── core/
-│   │   ├── mechanics/                  # Bridge TS <-> Rust WASM
-│   │   ├── concrete/                   # Engine Optimasi Beton SNI 2847:2019
-│   │   ├── steel/                      # Engine Optimasi Baja SNI 1729:2020
-│   │   └── exporters/                  # Generator .dxf, .lsp, .s2k, .ifc, .iom.xml, .step, .stl
-│   ├── data/                           # Katalog JSON 5 Dimensi Primer IWF, BOX, & Tulangan Beton
-│   ├── hooks/                          # Solver Engine, Web Speech, MediaPipe Hand Tracking
-│   ├── lib/                            # Utilitas umum (cn, helpers)
+│   │   ├── audio/                      # Detektor tepuk tangan ganda (clap-detector.ts)
+│   │   ├── mechanics/                  # Bridge TS <-> Rust WASM + solver gaya dalam & interpolator Mode B
+│   │   ├── concrete/                   # Engine Optimasi Beton SNI 2847:2019 (Whitney + sengkang)
+│   │   ├── steel/                      # Engine Optimasi Baja SNI 1729:2020 (LTB, biaxial, torsi, Custom BOX)
+│   │   └── exporters/                  # Generator .dxf/.lsp, .s2k, .ifc4/.txt, .iom.xml, .step/.stl
+│   ├── data/                           # Katalog JSON: 90 IWF, 23 BOX, 5 mutu baja, 5 mutu tulangan + data/presentation/
+│   ├── hooks/                          # Solver Engine, Web Speech (id-ID/en-US), MediaPipe Hand Tracking, GA4
+│   ├── lib/                            # command-matcher (48 perintah), failover Gemini, changelog, github/, presentation/
 │   ├── macros/                         # Bun Compile-Time Pre-Sorting O(log N)
-│   ├── state/                          # Central Store (useSyncExternalStore)
-│   ├── types/                          # Branded Units (kN, kNm, MPa, mm) & Koordinat Z-Up/Y-Up
-│   └── wasm/                           # Output Binding WebAssembly Zero-Copy
-├── tests/                              # Unit Tests & Benchmark Validasi SAP2000 (13 modul)
+│   ├── state/                          # Central Store (useSyncExternalStore): simulator, windows, tutorial
+│   ├── types/                          # Branded Units (kN, kNm, MPa, mm) & kontrak tipe SNI/presentasi
+│   └── wasm/                           # Output Binding WebAssembly Zero-Copy (mechanics_3d_wasm v0.6.0)
+├── tests/                              # 27 suite unit & validasi lintas 17 domain (ai, mechanics, steel, concrete, exporters, ui, ...)
 ├── LICENSE
 ├── next.config.ts
 ├── package.json
@@ -282,14 +297,18 @@ Buka **`http://localhost:3000`** di browser Desktop untuk mengakses **Full 3D Wo
 
 ### 4. Perintah Utilitas, Pengujian, & AI Commit / Auto-Release
 
-| Perintah CLI                                                            | Fungsi Eksekusi                                                                                                            |
-| :---------------------------------------------------------------------- | :------------------------------------------------------------------------------------------------------------------------- |
-| `bun run step:bundle` _(atau `bun scripts/ai/step-context-bundler.ts`)_ | Membuka menu interaktif `[1-7]` untuk menyalin `mdfiles` terkait & membuat `PROMPT.md` di `.tmp-step-context/`.            |
-| `bun run wasm:build`                                                    | Mengompilasi `crates/mechanics-3d-wasm` ke `src/wasm/` secara otomatis.                                                    |
-| `bun run typecheck` (`bun check -b`)                                    | Menjalankan pengecekan tipe TypeScript native berkecepatan tinggi.                                                         |
-| `bun run format` (`bun fmt`)                                            | Memformat seluruh kode `.ts`, `.tsx`, `.css`, `.json`, dan `.md` secara instan.                                            |
-| `bun test --parallel --check`                                           | Menjalankan seluruh pengujian unit SNI 2847, SNI 1729, dan benchmark SAP2000 secara paralel.                               |
-| `bun run commit:ai`                                                     | Membaca `git diff --staged`, menyusun _Conventional Commit_ via AI, dan mendukung _auto-bump_ tag rilis GitHub (`vX.Y.Z`). |
+| Perintah CLI                         | Fungsi Eksekusi                                                                                                                             |
+| :----------------------------------- | :------------------------------------------------------------------------------------------------------------------------------------------ |
+| `bun run lint`                       | Quality gate 7 tahap (`scripts/verify.ts`): fmt, typecheck, cargo test, validasi katalog SNI, unit test, & opsional Next build (`--build`). |
+| `bun run wasm:build`                 | Mengompilasi `crates/mechanics-3d-wasm` ke `src/wasm/` secara otomatis.                                                                     |
+| `bun run typecheck` (`bun check -b`) | Menjalankan pengecekan tipe TypeScript native berkecepatan tinggi.                                                                          |
+| `bun run format` (`bun fmt`)         | Memformat seluruh kode `.ts`, `.tsx`, `.css`, `.json`, dan `.md` secara instan.                                                             |
+| `bun test --parallel --check`        | Menjalankan 27 suite pengujian unit SNI 2847, SNI 1729, mekanika, & exporter secara paralel.                                                |
+| `bun run commit`                     | Pipeline rilis 8 tahap: verifikasi penuh, bump versi, changelog, commit, tag `web-vX.Y.Z`, & push (dapat dibatalkan Ctrl+C).                |
+| `bun run commit:ai`                  | Membaca `git diff --staged`, menyusun _Conventional Commit_ via AI, dan mendukung _auto-bump_ tag rilis GitHub (`vX.Y.Z`).                  |
+| `bun run presentation:sync-assets`   | Menyalin manual PDF & screenshot terkurasi ke `public/presentation/manual/` untuk disajikan live.                                           |
+| `bun run pwa:icons`                  | Meregenerasi ikon PWA multi-resolusi (`public/icons/`).                                                                                     |
+| `bun run diff`                       | Mengaplikasikan patch SEARCH/REPLACE dari `.ai/patch.md` (alat bantu review AI, `scripts/diffReplacer.ts`).                                 |
 
 ### 5. Konfigurasi Google Gemini API & Sistem Failover Kunci Cadangan
 
@@ -310,7 +329,7 @@ GEMINI_API_KEY_1=AIzaSy_Kunci1
 GEMINI_API_KEY_2=AIzaSy_Kunci2
 ```
 
-Sistem mengirim token via header `x-goog-api-key` (bukan query string URL) untuk mencegah kebocoran kredensial, menerapkan _progressive backoff cooldown_, dan otomatis beralih ke kunci sehat berikutnya tanpa jeda. Uji sistem rotasi dengan:
+Sistem mengirim token via header `x-goog-api-key` (bukan query string URL) untuk mencegah kebocoran kredensial, menerapkan _progressive backoff cooldown_, dan otomatis beralih ke kunci sehat berikutnya tanpa jeda. Seluruh variabel model AI (intent/konsultan/Live), GA4, gestur tangan, dan default simulasi terdokumentasi lengkap di [.env.example](.env.example). Uji sistem rotasi dengan:
 
 ```bash
 bun test tests/config/app-config.test.ts tests/ai/gemini-api-failover.test.ts
@@ -318,10 +337,10 @@ bun test tests/config/app-config.test.ts tests/ai/gemini-api-failover.test.ts
 
 ## 👤 Identitas Pengembang (Author)
 
-| **Rizqi Lasheva Purnama Putra (`Erzy.sh`)**                                       |
-| :-------------------------------------------------------------------------------- |
-| 🎓 **Program Studi Teknik Sipil — Mata Kuliah Aplikasi Komputer**                 |
-| 💻 GitHub: [@erzysh](https://www.google.com/search?q=https://github.com/Rilaptra) |
+| **Rizqi Lasheva Purnama Putra (`Erzy.sh`)**                                   |
+| :---------------------------------------------------------------------------- |
+| 🎓 **Program Studi Teknik Sipil — Mata Kuliah Aplikasi Komputer**             |
+| 💻 GitHub: [@Rilaptra](https://github.com/Rilaptra) — Portofolio: **Erzy.sh** |
 
 ## 📄 Lisensi (License)
 

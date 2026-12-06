@@ -1,6 +1,6 @@
 {
   "name": "interactive-beam-simulator",
-  "version": "0.7.0",
+  "version": "0.7.1",
   "private": true,
   "description": "Interactive 3D Beam Deflection & Structural Design Simulator (SNI 2847:2019 & SNI 1729:2020)",
   "license": "MIT",
@@ -21,7 +21,6 @@
     "format:staged": "bun fmt --staged",
     "test": "bun test --parallel --check",
     "commit:ai": "bun run scripts/ai/ai-commit-helper.ts",
-    "pr:ai": "bun run scripts/ai/ai-pr-summary.ts",
     "hooks:install": "bun run scripts/ci/install-git-hooks.ts",
     "data:validate": "bun run scripts/data/validate-sni-catalogs.ts && bun run scripts/data/validate-presentation-cards.ts",
     "presentation:sync-assets": "bun run scripts/docs/sync-presentation-assets.ts",

@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.7.1] - 2026-12-06
+
+### 🛠️ Maintenance
+
+- Cleaned up deprecated validation card and proof section presentation components
+- Fixed markdown formatting inconsistencies in README.md
+
 ## [0.7.0] - 2026-12-02
 
 ### ✨ Added

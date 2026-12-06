@@ -8,9 +8,11 @@
 
 > **Mata Kuliah:** Aplikasi Komputer Teknik Sipil  
 > **Aplikasi:** Interactive 3D Beam Deflection & Structural Design Simulator (IBDS)  
-> **Versi Aplikasi:** v0.6.1-alpha (Build 2026)  
+> **Versi Aplikasi:** v0.7.0 — Rust WASM Engine v0.6.0 (Build 2026)  
 > **Pengembang:** Rizqi Lasheva Purnama Putra (Erzy.sh)  
 > **Akses Live Demo (Web / PWA):** [https://erzysh-ibds.vercel.app](https://erzysh-ibds.vercel.app)  
+> **Keynote Deck (5 Slide):** [/presentation](https://erzysh-ibds.vercel.app/presentation)  
+> **Penjelajah Rilis:** [/changelog](https://erzysh-ibds.vercel.app/changelog)  
 > **Repositori Sumber (GitHub):** [https://github.com/Rilaptra/erzysh-IBDS](https://github.com/Rilaptra/erzysh-IBDS)
 
 ---
@@ -33,6 +35,7 @@
    - 3.3 Sistem Jendela Mengambang (Floating Windows)
    - 3.4 Pengalih Sumbu Koordinat Dinamis (Z-Up vs Y-Up)
    - 3.5 HUD Defleksi & Colorbar Kontur Gaya Dalam
+   - 3.6 Toolbar Kamera, Tombol Tutorial & Badge Pengunjung
 4. [BAB 4: PANDUAN PENGOPERASIAN LANGKAH DEMI LANGKAH](#bab-4-panduan-pengoperasian-langkah-demi-langkah)
    - 4.1 Langkah 1: Memilih Material & Mode Pembebanan
    - 4.2 Langkah 2: Mengatur Bentang & 5 Kategori Tumpuan
@@ -41,6 +44,7 @@
    - 4.5 Langkah 5: Optimasi Penampang Beton Bertulang (SNI 2847:2019)
    - 4.6 Langkah 6: Optimasi Penampang Profil Baja IWF & BOX (SNI 1729:2020)
    - 4.7 Langkah 7: Ekspor Hasil Desain ke Software CAD, BIM, & CAE Industri
+   - 4.8 Tutorial Interaktif "IBDS Engineer Quest" (9 Misi) & Halaman Pendukung
 5. [BAB 5: PANDUAN FITUR KONTROL MULTIMODAL & ASISTEN AI](#bab-5-panduan-fitur-kontrol-multimodal--asisten-ai)
    - 5.1 Kontrol Gerakan Tangan Tanpa Sentuh (MediaPipe Hand Tracking)
    - 5.2 Kontrol Perintah Suara (Voice Commands) & Daftar Perintah
@@ -165,12 +169,12 @@ Pusat layar menyajikan model balok 3D interaktif yang diekstrusi mengikuti garis
 
 Terletak di bagian atas layar (`z-index: 40`), palang ini selalu dapat diakses untuk membuka atau menutup 6 jendela kerja secara instan:
 
-1. `1. Material`: Memilih antara Beton Bertulang atau Baja Struktural & Mode Pembebanan.
-2. `2. Beban`: Mengatur bentang balok, jenis tumpuan, serta beban terpusat/merata.
-3. `3. Parameter`: Mengatur mutu material ($f'_c, f_y, E$) dan selimut beton.
-4. `4. Optimasi`: Menampilkan hasil perhitungan tulangan beton atau profil baja terbaik.
-5. `5. Diagram`: Mengontrol tampilan diagram 2D (SFD, BMD, NFD, TFD).
-6. `6. AI & Gestur`: Mengaktifkan pelacakan tangan webcam dan perintah suara.
+1. `1. Material & Mode Pembebanan`: Memilih Beton Bertulang / Baja Struktural & paradigma Mode A / Mode B (default terbuka).
+2. `2. Beban & Tumpuan Balok (Mode A / B)`: Bentang, tumpuan, beban P/q, sudut kemiringan $\alpha$ & eksentrisitas $e$ (default terbuka).
+3. `3. Parameter Desain SNI & Filter`: Mutu material, dimensi penampang, $L_b$, Custom BOX Parametrik, & batas lendutan L/n.
+4. `4. Hasil Optimasi & Ekspor CAD/CAE`: Peringkat profil baja / kebutuhan tulangan beton & tombol Ekspor (default terbuka).
+5. `5. Diagram Gaya Dalam (SFD / BMD / NFD)`: Kontrol 4 diagram (SFD, BMD, NFD, TFD) & 3 mode tata letak.
+6. `6. Gestur Tangan & Asisten Rekayasa AI`: Hand tracking webcam, perintah suara, & chat AI Ucuy.
 
 ### 3.3 Sistem Jendela Mengambang (Floating Windows)
 
@@ -193,6 +197,17 @@ Di sudut kanan bawah viewport, terdapat tombol **3D Axis Switcher**:
 - **Kartu HUD Defleksi Maksimum (Kiri Bawah):** Menampilkan nilai lendutan terbesar balok dengan konvensi tanda negatif gravitasi ($\Delta_{\max} < 0$, misal `-14.20 mm`), rasio bentang izin (misal $\Delta = L/422$), serta status kelayakan lendutan terhadap batas izin $\Delta_{\text{izin}} = L/360$ atau $L/240$.
 - **Colorbar Kontur Vertikal (Kanan Layar):** Indikator spektrum warna kontur dari nilai deformasi minimum (Biru Cyan) hingga deformasi maksimum (Merah Terang).
 
+### 3.6 Toolbar Kamera, Tombol Tutorial & Badge Pengunjung
+
+Di atas kanvas terdapat toolbar kontrol kamera bersama:
+
+- **`3D Isometrik`** (tombol pintas `3`): kamera perspektif isometrik.
+- **`Tampak Depan 2D`** (tombol pintas `1`): proyeksi ortografis sejajar overlay diagram 2D.
+- **`Fit`** (tombol pintas `F` / klik-ganda): memusatkan balok ke tengah layar.
+- Saat material Beton aktif, muncul pula **`Solid + Potongan`** dan **`Wireframe Tulangan`** untuk berganti sub-mode visual 3D beton.
+- Di kanan atas header terdapat tombol **Tutorial** (memulai/melanjutkan tur 9 misi) dan **Badge Pengunjung** (counter GA4 sejak 1 Nov 2026, cache 15 menit).
+- Di sudut kanan bawah terdapat **3D Axis Switcher** mini gizmo untuk berganti Z-Up / Y-Up (lihat 3.4).
+
 ---
 
 # BAB 4: PANDUAN PENGOPERASIAN LANGKAH DEMI LANGKAH
@@ -212,13 +227,13 @@ Berikut adalah alur operasional standar dari awal pemodelan hingga keluaran doku
 ### 4.2 Langkah 2: Mengatur Bentang & 5 Kategori Tumpuan
 
 1. Buka jendela **2. Beban**.
-2. Masukkan panjang bentang balok ($L$) dalam satuan meter (misal `6.00 m`). Rentang bentang yang didukung adalah $0{,}5\text{ m}$ hingga $30\text{ m}$.
-3. Pilih salah satu dari **5 Kategori Tumpuan (8 Variasi Orientasi)**:
-   - **Sendi–Rol / Rol–Sendi (`PINNED_ROLLER`):** Tumpuan statis tertentu balok sederhana (_simply supported beam_).
-   - **Kantilever (`CANTILEVER`):** Jepit di ujung kiri dan bebas di ujung kanan, atau sebaliknya.
-   - **Jepit–Jepit (`FIXED_FIXED`):** Kedua ujung balok terjepit sempurna (statis tak tentu derajat 3).
-   - **Jepit–Rol / Rol–Jepit (`FIXED_ROLLER`):** Satu ujung jepit dan satu ujung rol (statis tak tentu derajat 1).
-   - **Jepit–Sendi / Sendi–Jepit (`FIXED_PINNED`):** Satu ujung jepit dan satu ujung sendi.
+2. Masukkan panjang bentang balok ($L$) dalam satuan meter (misal `6.00 m`). Rentang slider yang didukung adalah $1{,}00\text{ m}$ hingga $24\text{ m}$ dengan langkah $0{,}25\text{ m}$.
+3. Pilih salah satu dari **5 Kategori Tumpuan (9 Variasi Orientasi)** pada dropdown:
+   - **Sendi — Rol (Simply Supported)** & **Rol — Sendi** (statis tertentu)
+   - **Kantilever (Jepit Kiri — Bebas)** & **Kantilever (Bebas — Jepit Kanan)**
+   - **Jepit — Jepit (Fixed End)** (statis tak tentu derajat 3)
+   - **Jepit — Rol** & **Rol — Jepit** (statis tak tentu derajat 1)
+   - **Jepit — Sendi** & **Sendi — Jepit**
 4. **Berat Sendiri Balok (_Include Self-Weight_):** Aktifkan opsi centang jika ingin beban berat sendiri penampang balok dihitung secara otomatis oleh sistem berdasarkan kerapatan massa material ($\gamma_{\text{beton}} = 24\text{ kN/m}^3$ atau $\gamma_{\text{baja}} = 78{,}5\text{ kN/m}^3$).
 
 ### 4.3 Langkah 3: Menginput Beban Balok (Mode A vs Mode B)
@@ -233,7 +248,8 @@ Jika Anda menggunakan **Mode A (Gaya Eksternal)**:
    - Klik **Tambah Beban Merata**.
    - Masukkan intensitas beban $q$ dalam $\text{kN/m}$.
    - Tentukan posisi awal ($x_{\text{start}}$) dan posisi akhir ($x_{\text{end}}$) beban merata.
-3. Perhatikan kanvas 3D: Balok akan langsung melengkung secara _real-time_ seketika slider atau angka beban diubah!
+3. **Sudut Kemiringan ($\alpha$) & Eksentrisitas Lateral ($e$)** _(baru v0.7.0)_: Setiap beban titik/merata memiliki slider **$\alpha$ (−75° s/d +75°, langkah 5°)** dan **$e$ (−300 s/d +300 mm, langkah 10 mm)**. Beban miring/eksentrik membangkitkan gaya aksial (NFD) & momen torsi (TFD) melalui kesetimbangan 3D Rust WASM v0.6.0.
+4. Perhatikan kanvas 3D: Balok akan langsung melengkung secara _real-time_ seketika slider atau angka beban diubah!
 
 ### 4.4 Langkah 4: Membaca & Menavigasi Diagram Gaya Dalam 2D (SFD, BMD, NFD, TFD)
 
@@ -244,18 +260,19 @@ Jika Anda menggunakan **Mode A (Gaya Eksternal)**:
    - 🟢 **NFD (Normal Force Diagram):** Diagram bidang gaya aksial $N(x)$.
    - 🟡 **TFD (Torsional Force Diagram):** Diagram bidang momen torsi $T(x)$.
 3. Pilih **Mode Tampilan Diagram**:
-   - **Mode 1 (As Balok / In-Place):** Diagram menempel tepat pada sumbu balok 3D.
-   - **Mode 2 (Bertumpuk Vertikal / Stacked):** Setiap diagram disusun berjajar dari atas ke bawah secara rapi.
-   - **Mode 3 (Jendela Khusus / Window):** Diagram ditampilkan di panel 2D tersendiri untuk inspeksi presisi tinggi.
+   - **Mode 1 (`IN_PLACE_BEAM_AXIS` — As Balok):** Diagram terproyeksi 3D menempel tepat pada sumbu balok.
+   - **Mode 2 (`STACKED_VERTICAL` — Bertumpuk Vertikal):** Diagram terproyeksi 3D disusun berjajar di bawah balok dan dapat dirotasi 360° mengikuti kamera (v0.7.0).
+   - **Mode 3 (`FLOATING_WINDOW` — Jendela Khusus):** Diagram tampil di Jendela 5 untuk inspeksi presisi tinggi.
+   - Setiap diagram memiliki tema warna terpisah untuk nilai **positif (+)** dan **negatif (−)**.
 
 ### 4.5 Langkah 5: Optimasi Penampang Beton Bertulang (SNI 2847:2019)
 
 Jika Anda memilih material **Beton Bertulang**:
 
 1. Buka jendela **3. Parameter** dan atur properti material:
-   - Mutu kuat tekan beton $f'_c$ (misal $25\text{ MPa}$ atau $30\text{ MPa}$).
-   - Mutu kuat leleh baja tulangan lentur $f_y$ (misal $420\text{ MPa}$ standar BJTS 420).
-   - Mutu tulangan sengkang geser $f_{yt}$ (misal $280\text{ MPa}$ atau $420\text{ MPa}$).
+   - Mutu kuat tekan beton $f'_c$ (misal $25\text{ MPa}$) atau langsung memilih mutu kubus **K-xxx** (dengan opsi _Manual fc'_).
+   - Mutu baja tulangan lentur $f_y$: **BJTP 24 / BJTP 30** (polos, fy 240/300 MPa) atau **BJTS 40 / 50 / 60** (ulir, fy 400/500/600 MPa).
+   - Mutu tulangan sengkang geser $f_{yt}$: BJTP 24/30 (polos D6–D16) atau BJTS 40/50/60 (ulir D10–D36).
    - Tebal selimut beton bersih $c_c$ (misal $40\text{ mm}$ untuk balok eksterior/interior).
    - Dimensi awal balok: Lebar $b_w$ (misal $300\text{ mm}$) dan Tinggi total $h$ (misal $500\text{ mm}$).
 2. Buka jendela **4. Optimasi**. Sistem akan otomatis menghitung:
@@ -272,8 +289,10 @@ Jika Anda memilih material **Beton Bertulang**:
 Jika Anda memilih material **Baja Struktural**:
 
 1. Buka jendela **3. Parameter** dan pilih mutu baja:
-   - Pilihan standar: **BJ 37** ($f_y = 240\text{ MPa}$), **BJ 41** ($f_y = 250\text{ MPa}$), atau **BJ 55** ($f_y = 410\text{ MPa}$).
+   - Pilihan mutu lengkap: **BJ 34** (fy 210), **BJ 37** (240), **BJ 41** (250), **BJ 50** (290), **BJ 55** (410 MPa) — dengan $f_u$ 340/370/410/500/550 MPa.
    - Panjang bentang tak tertumpu lateral ($L_b$) untuk evaluasi Tekuk Torsi Lateral (LTB).
+   - **Custom BOX Parametrik** (saat tipe BOX): atur rentang H & B, langkah dimensi, tebal dinding, dan aturan sudut (tajam $r=0$ / fillet) untuk menghasilkan katalog HSS buatan.
+   - **Batas Lendutan ($L/n$):** pilih L/180, L/240, L/360 (default), atau L/480 sesuai Tabel 24.2.2 SNI 2847 & kaidah SNI 1729; untuk kantilever, bentang efektif dihitung $2L$.
 2. Buka jendela **4. Optimasi**. Sistem akan mengevaluasi katalog profil baja secara otomatis dan menampilkan **Tabel Pemeringkatan Efisiensi Profil**:
    - Menghitung kapasitas momen nominal $\phi M_n$ berdasarkan kelangsingan sayap/badan dan panjang tak tertumpu $L_b$ terhadap batas plastis $L_p$ dan batas inelastis $L_r$.
    - Menghitung **Rasio Kapasitas (Demand-to-Capacity Ratio / DCR)**:
@@ -286,17 +305,33 @@ Jika Anda memilih material **Baja Struktural**:
 
 Setelah pemodelan dan optimasi selesai, Anda dapat mengekspor model ke software teknik lain:
 
-1. Klik tombol **Ekspor CAD / BIM** di bagian bawah jendela Optimasi atau tekan shortcut keyboard `Ctrl + E`.
+1. Klik tombol **Ekspor** pada Jendela **4. Hasil Optimasi & Ekspor CAD/CAE** untuk membuka dialog modal _Profile & Model Exporter_.
 2. Dialog modal **Profile & Model Exporter** akan terbuka.
 3. Pilih format file yang dibutuhkan:
-   - 📐 **AutoCAD (`.dxf`):** Menghasilkan file gambar kerja 2D universal (format DXF AC1009) yang berisi geometri penampang presisi, dimensi, dan tulangan yang siap dibuka di AutoCAD 2007 s/d 2026.
-   - 🏢 **Autodesk Revit / BIM (`.ifc`):** Menghasilkan model BIM IFC4 (_Design Transfer View_) yang berisi entitas kolom/balok struktural lengkap dengan metadata material dan properti profil.
-   - 📊 **CSI SAP2000 (`.s2k`):** Menghasilkan script input teks SAP2000 lengkap dengan definisi joint koordinat, frame connectivity, material concrete/steel, dan load cases.
-   - ⚙️ **SolidWorks / Fusion 360 (`.step`):** Menghasilkan file B-Rep 3D solid AP214 ISO 10303-21 yang dapat diedit di software mechanical CAD.
-   - ⚡ **IDEA StatiCa (`.iom.xml`):** Menghasilkan file Open Model XML untuk analisis sambungan baja tingkat lanjut.
-   - 🖨️ **3D Printing (`.stl`):** Menghasilkan jaring segitiga 3D balok melengkung untuk dicetak menggunakan printer 3D fisik.
-   - 📄 **Lembar Kalkulasi (.PDF):** Mengunduh lembar laporan perhitungan teknik resmi berformat PDF lengkap dengan rumus, data input, dan diagram hasil.
+   - 📐 **AutoCAD (`.dxf`):** Gambar kerja 2D potongan melintang & 3D wireframe (DXF AC1009 ASCII, kompatibel AutoCAD 2000–2026) dengan 4 layer teknik terpisah.
+   - 🧮 **AutoLISP (`.lsp`):** Skrip parametrik `(c:DRAW_BEAM_SECTION)` yang menggambar ulang profil secara otomatis di dalam AutoCAD / Civil 3D.
+   - 🏢 **Autodesk Revit / BIM (`.ifc`):** Model IFC4 (ISO 16739) dengan entitas `IfcBeam`, profil parametrik, & _property set_ analisis struktural.
+   - 🗂️ **Revit Family Type Catalog (`.txt`, Beta):** Katalog parameter dimensi penampang untuk _family_ Revit.
+   - 📊 **CSI SAP2000 / ETABS (`.s2k`):** Model teks lengkap: material, frame section, 5 jenis restraint tumpuan, & beban.
+   - ⚙️ **SolidWorks / Inventor / Fusion 360 (`.step`, Beta):** Solid B-Rep AP214 (ISO 10303-21) dalam satuan milimeter.
+   - 🖨️ **3D Printing / Meshing (`.stl`, Beta):** Jaring segitiga 3D balok melendut untuk printer 3D & mesher CFD/FEA.
+   - ⚡ **IDEA StatiCa (`.iom.xml`, Beta):** IDEA Open Model XML dengan gaya dalam terfaktor untuk analisis sambungan.
+   - 📄 **Nota Desain Balok (`.html` → A4/PDF):** Lembar perhitungan resmi siap cetak (_Print / Save as PDF_) lengkap rumus KaTeX, diagram SVG, & matriks kepatuhan ULS/SLS — dihasilkan `/api/report/calculation-sheet`.
 4. Klik tombol **Unduh Berkas** pada format yang dipilih. File akan langsung tersimpan di folder _Downloads_ komputer Anda.
+
+### 4.8 Tutorial Interaktif "IBDS Engineer Quest" (9 Misi) & Halaman Pendukung
+
+**IBDS Engineer Quest** adalah tur _onboarding_ dipandu maskot AI **Ucuy** (9 misi) dengan _spotlight HUD_, narasi suara TTS, dan dukungan perintah suara per misi:
+
+1. **Cara memulai:** tombol **Tutorial** di _workstation_ desktop / header Android, tombol tutorial di Landing Page, atau _deep-link_ `https://erzysh-ibds.vercel.app/simulator?tutorial=1` (ganti angka `1`–`9` untuk melompat ke misi tertentu).
+2. **Alur 9 misi:** ① Pilih Material & Mode Beban → ② Atur Bentang, Tumpuan & Beban → ③ Parameter Desain SNI → ④ Eksplorasi Viewport 3D → ⑤ Diagram Gaya Dalam → ⑥ Optimasi Penampang → ⑦ Asisten AI, Suara & Gestur → ⑧ Ekspor AutoCAD `.dxf` → ⑨ Panduan membuka file DXF di AutoCAD (OPEN → `ZOOM` → `EXTENTS`, milimeter).
+3. Setiap misi otomatis membuka jendela mengambang yang relevan dan menyorot targetnya; misi dinyatakan tuntas otomatis saat aksi dilakukan baik via klik maupun perintah suara.
+
+**Halaman pendukung di luar simulator:**
+
+- **`/presentation`** — Keynote deck 5 slide (Pembuka & 3D · Cakupan & Batasan · Demo Interaktif WASM · Validasi 3-arah IBDS × SAP2000 × Excel · Penutup & Demo). Mode **Scroll** default; tekan **F** fullscreen/Mode Deck, **D** ganti mode, **G** lompat slide, **?** daftar pintasan; URL `?view=deck&slide=N` membuka slide tertentu dan `?presenter=clean` menyembunyikan kontrol untuk presentasi formal.
+- **`/changelog`** — penjelajah rilis dengan pencarian instan, filter kategori, indeks versi, & kartu statistik; modal **What's New** di landing muncul otomatis saat ada rilis yang belum dilihat.
+- **PDF panduan** tersedia di `/presentation/manual/Panduan_01_IBDS.pdf` (24 slide).
 
 ---
 
@@ -312,11 +347,13 @@ Fitur ini memanfaatkan kecerdasan buatan visi komputer (MediaPipe) untuk mendete
 2. Geser tombol toggle **Aktifkan Kamera Gestur Tangan** ke posisi **ON**.
 3. Browser akan meminta izin akses kamera. Klik **Izinkan (_Allow_)**.
 4. Jendela pratinjau kamera akan muncul di sudut kanan bawah memperlihatkan titik-titik persendian tangan (21 landmark tangan).
-5. **Daftar Gestur Tangan:**
-   - **Kursor Mengambang (Hover / Point):** Arahkan ujung jari telunjuk ke arah layar untuk menggerakkan kursor virtual berwarna Cyan.
-   - **Mencubit (Pinch Gesture):** Rapatkan ujung jari telunjuk dan ibu jari untuk melakukan klik, memilih tombol, atau menarik (_drag_) posisi beban di atas balok 3D.
-   - **Mengepal (Fist Gesture):** Mengepalkan tangan untuk menahan posisi kamera 3D.
-   - **Buka Telapak Tangan (Open Palm):** Merotasi sudut pandang kamera 3D ke posisi semula.
+5. **Daftar Gestur Tangan (5 Mode Kursor Diskret):**
+   - ✋ **`◎` Open Palm — Pointer & Orbit Kamera:** Telapak terbuka menggerakkan kursor virtual bebas; seret untuk mengorbit kamera 3D.
+   - 🤏 **`⌖` Pinch Click — Klik Tanpa Dip:** Rapatkan ujung telunjuk & ibu jari untuk klik tombol UI; kursor terkunci agar koordinat tidak turun saat mencubit (ambang pra-pinch 0.068, klik 0.052).
+   - ✊ **`▼` Fist Load — Atur Beban:** Kepalkan tangan untuk mengubah besaran & posisi beban titik pada balok.
+   - ☝️ **`▸` Point Precision — Snap Titik Eksak:** Hanya telunjuk terentang untuk _snap_ ke titik kurva balok terdekat (inspeksi presisi).
+   - ✌️ **`▣` Two-Finger Grab — Geser Jendela:** Telunjuk + jari tengah terentang untuk menyeret jendela mengambang.
+6. **Eco-Mode Termal:** Saat tangan tidak terdeteksi atau perangkat panas ($<45°$C), inferensi kamera turun otomatis ke 16 FPS (env `NEXT_PUBLIC_HAND_TRACKING_FPS`, default 15; `NEXT_PUBLIC_HAND_TRACKING_ECO_MODE=true`) untuk menghemat CPU/baterai.
 
 ### 5.2 Kontrol Perintah Suara (Voice Commands) & Daftar Perintah
 
@@ -346,6 +383,21 @@ Aplikasi dilengkapi pengenal suara terus-menerus (_Continuous Web Speech Recogni
 |                 | _"ekspor sap2000"_, _"unduh s2k"_            | _"export sap2000"_              | Mengunduh file script SAP2000 S2K        |
 |                 | _"ekspor bim"_, _"unduh ifc"_                | _"export ifc"_                  | Mengunduh model Revit IFC                |
 
+#### 5.2.1 Wake Word "Ucuy", Tepuk Tangan Ganda & Perintah Majemuk
+
+- **Wake Word (saat mikrofon di-mute):** Ucapkan salah satu dari **"halo cuy"**, **"oi cuy"**, **"hey cuy"**, **"woi cuy"**, **"halo ucuy"**, **"oi ucuy"**, **"hey ucuy"**, **"woi ucuy"**, atau **"ucuy"** untuk mengaktifkan kembali pengenalan suara.
+- **Tepuk Tangan Ganda (Double Clap):** Berdekatan 2× dalam jendela 150–850 ms (puncak energi & _crest factor_ dibedakan dari suara manusia/musik; cooldown 1 detik) juga mengaktifkan mikrofon.
+- **Perintah Majemuk (Compound):** Beberapa aksi dalam satu kalimat — mis. _"ganti ke beton dan buka jendela beban"_ atau _"halo cuy ubah ke baja dan tampilkan BMD"_ — dipecah otomatis menjadi beberapa aksi berurutan.
+- **Saran Kontekstual:** Setelah setiap perintah, muncul 3–4 tombol saran tindakan lanjutan yang disesuaikan konteks.
+- **Dua Bahasa:** Pengenal default `id-ID`, mendukung `en-US`; **48 perintah** pada **11 kategori** registry (material, filter baja, diagram & mode diagram, tumpuan, mode beban, parameter, aksi simulasi, ekspor, jendela UI, kamera/koordinat, AI).
+
+| Kategori tambahan | Contoh Perintah Bahasa Indonesia                               | Contoh Bahasa Inggris            | Aksi                                              |
+| :---------------- | :------------------------------------------------------------- | :------------------------------- | :------------------------------------------------ |
+| **Mode Diagram**  | _"mode diagram vertikal"_, _"diagram bertumpuk"_               | _"stacked diagram mode"_         | Mengubah tata letak (In-Place / Stacked / Window) |
+| **Jendela UI**    | _"buka jendela beban"_, _"tutup semua jendela"_                | _"open load window"_             | Membuka/menutup jendela mengambang                |
+| **Kamera**        | _"tampak depan 2d"_, _"tampilkan isometrik"_, _"fit tampilan"_ | _"front view"_, _"fit camera"_   | Preset kamera 3D/2D & fit                         |
+| **Suara**         | _"bisukan suara"_, _"nyalakan suara"_                          | _"mute voice"_, _"unmute voice"_ | Mute/unmute pengenalan perintah                   |
+
 ### 5.3 Asisten AI Konsultan Rekayasa Struktur
 
 Di dalam jendela **6. AI & Gestur**, terdapat panel percakapan langsung dengan AI Konsultan Struktur:
@@ -355,6 +407,8 @@ Di dalam jendela **6. AI & Gestur**, terdapat panel percakapan langsung dengan A
   - _"Berapa batas lendutan izin untuk balok pemikul dinding bata menurut SNI?"_
   - _"Jelaskan cara kerja blok tegangan ekivalen Whitney pada beton bertulang!"_
 - AI akan menjawab secara ilmiah dengan mencantumkan pasal-pasal standar SNI terkait dan memberikan saran optimasi dimensi penampang.
+- **Persona "Ucuy":** Asisten ramah yang menyapa lewat wake word, menjelaskan rasional hasil optimasi, dan memisahkan pertanyaan percakapan dari perintah aksi diskrit.
+- **Gemini Live Speech:** Respon audio _native streaming_ 24 kHz (model via `GEMINI_LIVE_MODEL`, persona suara via `GEMINI_LIVE_VOICE`, mis. Aoede) untuk keluaran suara langsung; tersedia kontrol mute/unmute pada panel.
 
 ### 5.4 Konfigurasi Kunci API Google Gemini & Sistem Failover Cadangan (Backup Keys)
 
@@ -447,33 +501,40 @@ Jika konfigurasi valid, seluruh 50+ pengujian unit rotasi kunci dan failover aka
 - **Kendala AutoCAD (.dxf):** File `.dxf` dari IBDS menggunakan standar **AutoCAD Release 12 / AC1009 ASCII**, standar paling kompatibel di dunia. File ini dijamin dapat dibuka langsung oleh versi AutoCAD apa pun dari AutoCAD 2000 hingga AutoCAD 2026 tanpa perlu konverter tambahan.
 - **Kendala SolidWorks (.step):** Jika SolidWorks meminta opsi import, pilih opsi **"Default B-Rep Surface/Solid"** dengan unit milimeter.
 - **Kendala SAP2000 (.s2k):** Buka SAP2000, pilih menu **File $\to$ Import $\to$ SAP2000 .s2k Text File**. Jangan gunakan menu _Open_, melainkan menu _Import_.
+- **Kendala Revit (.ifc):** Impor via **File $\to$ Open $\to$ IFC** atau _Link IFC_; profil parametrik terbaca sebagai _Family Type_, opsional disertai Type Catalog `.txt`.
+- **Wake Word Tidak Dikenali:** Pastikan mikrofon aktif dan ucapkan frasa utuh ("halo ucuy"); fitur ini hanya aktif saat pengenalan suara sedang _mute/standby_.
+- **Tutorial Tidak Muncul Lagi:** Buka `https://erzysh-ibds.vercel.app/simulator?tutorial=1` untuk memaksa tur mulai dari Misi 1, atau klik tombol **Tutorial** di header workstation.
 
 ---
 
 # BAB 7: GLOSARIUM ISTILAH & NOTASI STANDAR TEKNIK SIPIL
 
-| Simbol / Istilah     | Nama Besaran & Satuan                             | Penjelasan Fisis & Acuan                                                                       |
-| :------------------- | :------------------------------------------------ | :--------------------------------------------------------------------------------------------- |
-| **$L$**              | Panjang Bentang ($\text{m}$ / $\text{mm}$)        | Jarak horizontal bersih antara dua sumbu tumpuan balok.                                        |
-| **$P$**              | Beban Terpusat ($\text{kN}$)                      | Gaya titik eksternal yang bekerja tegak lurus sumbu batang.                                    |
-| **$q$**              | Beban Merata ($\text{kN/m}$)                      | Intensitas beban terbagi rata di sepanjang bentang balok.                                      |
-| **$M_u$**            | Momen Lentur Terfaktor ($\text{kN}\cdot\text{m}$) | Momen lentur ultimate hasil kombinasi pembebanan struktur.                                     |
-| **$V_u$**            | Gaya Geser Terfaktor ($\text{kN}$)                | Gaya lintang maksimum terfaktor yang harus dipikul sengkang.                                   |
-| **$\Delta\_{\max}$** | Lendutan Maksimum ($\text{mm}$)                   | Deformasi translasi vertikal terbesar balok (konvensi $\Delta < 0$).                           |
-| **$L/\Delta$**       | Rasio Kelayakan Lendutan                          | Perbandingan bentang terhadap defleksi izin (standar: $L/360$ atau $L/240$).                   |
-| **$f'\_c$**          | Kuat Tekan Beton ($\text{MPa}$)                   | Kuat tekan karakteristik silinder beton umur 28 hari (SNI 2847).                               |
-| **$f_y$**            | Kuat Leleh Baja Tulangan ($\text{MPa}$)           | Tegangan leleh baja tulangan memanjang lentur (BJTS).                                          |
-| **$A_s$**            | Luas Tulangan Tarik ($\text{mm}^2$)               | Kebutuhan total luas penampang batang tulangan lentur tarik.                                   |
-| **$A'\_s$**          | Luas Tulangan Tekan ($\text{mm}^2$)               | Kebutuhan tulangan baja pada serat beton yang mengalami tekan.                                 |
-| **$s$**              | Jarak Spasi Sengkang ($\text{mm}$)                | Jarak as-ke-as antar sengkang geser tertutup arah memanjang.                                   |
-| **$\epsilon_t$**     | Regangan Tarik Netto                              | Regangan pada serat tulangan baja tarik terluar (batas $\ge 0{,}005$).                         |
-| **$\phi$**           | Faktor Reduksi Kekuatan                           | Koefisien reduksi keamanan SNI ($\phi = 0{,}90$ lentur, $\phi = 0{,}75$ geser).                |
-| **$E$**              | Modulus Elastisitas ($\text{MPa}$)                | Kekakuan elastis bahan ($E_{\text{baja}} = 200.000\text{ MPa}$, $E_c = 4700\sqrt{f'_c}$).      |
-| **$I_x$**            | Momen Inersia Penampang ($\text{mm}^4$)           | Momen inersia sumbu kuat penampang terhadap sumbu lentur utama.                                |
-| **LTB**              | _Lateral-Torsional Buckling_                      | Fenomena tekuk torsi lateral pada balok profil baja tak terkekang.                             |
-| **$L_b$**            | _Unbraced Length_ ($\text{mm}$)                   | Jarak bebas antar pengekang lateral pada balok baja.                                           |
-| **DCR**              | _Demand-to-Capacity Ratio_                        | Rasio efisiensi kapasitas ($M_u / \phi M_n$). Target aman: $0{,}90 \le \text{DCR} \le 1{,}00$. |
-| **WASM**             | _WebAssembly_                                     | Format instruksi biner komputasi berperforma mendekati native di browser.                      |
+| Simbol / Istilah     | Nama Besaran & Satuan                             | Penjelasan Fisis & Acuan                                                                        |
+| :------------------- | :------------------------------------------------ | :---------------------------------------------------------------------------------------------- |
+| **$L$**              | Panjang Bentang ($\text{m}$ / $\text{mm}$)        | Jarak horizontal bersih antara dua sumbu tumpuan balok.                                         |
+| **$P$**              | Beban Terpusat ($\text{kN}$)                      | Gaya titik eksternal yang bekerja tegak lurus sumbu batang.                                     |
+| **$q$**              | Beban Merata ($\text{kN/m}$)                      | Intensitas beban terbagi rata di sepanjang bentang balok.                                       |
+| **$M_u$**            | Momen Lentur Terfaktor ($\text{kN}\cdot\text{m}$) | Momen lentur ultimate hasil kombinasi pembebanan struktur.                                      |
+| **$V_u$**            | Gaya Geser Terfaktor ($\text{kN}$)                | Gaya lintang maksimum terfaktor yang harus dipikul sengkang.                                    |
+| **$\Delta\_{\max}$** | Lendutan Maksimum ($\text{mm}$)                   | Deformasi translasi vertikal terbesar balok (konvensi $\Delta < 0$).                            |
+| **$L/\Delta$**       | Rasio Kelayakan Lendutan                          | Perbandingan bentang terhadap defleksi izin (standar: $L/360$ atau $L/240$).                    |
+| **$f'\_c$**          | Kuat Tekan Beton ($\text{MPa}$)                   | Kuat tekan karakteristik silinder beton umur 28 hari (SNI 2847).                                |
+| **$f_y$**            | Kuat Leleh Baja Tulangan ($\text{MPa}$)           | Tegangan leleh baja tulangan memanjang lentur (BJTS).                                           |
+| **$A_s$**            | Luas Tulangan Tarik ($\text{mm}^2$)               | Kebutuhan total luas penampang batang tulangan lentur tarik.                                    |
+| **$A'\_s$**          | Luas Tulangan Tekan ($\text{mm}^2$)               | Kebutuhan tulangan baja pada serat beton yang mengalami tekan.                                  |
+| **$s$**              | Jarak Spasi Sengkang ($\text{mm}$)                | Jarak as-ke-as antar sengkang geser tertutup arah memanjang.                                    |
+| **$\epsilon_t$**     | Regangan Tarik Netto                              | Regangan pada serat tulangan baja tarik terluar (batas $\ge 0{,}005$).                          |
+| **$\phi$**           | Faktor Reduksi Kekuatan                           | Koefisien reduksi keamanan SNI ($\phi = 0{,}90$ lentur, $\phi = 0{,}75$ geser).                 |
+| **$E$**              | Modulus Elastisitas ($\text{MPa}$)                | Kekakuan elastis bahan ($E_{\text{baja}} = 200.000\text{ MPa}$, $E_c = 4700\sqrt{f'_c}$).       |
+| **$I_x$**            | Momen Inersia Penampang ($\text{mm}^4$)           | Momen inersia sumbu kuat penampang terhadap sumbu lentur utama.                                 |
+| **LTB**              | _Lateral-Torsional Buckling_                      | Fenomena tekuk torsi lateral pada balok profil baja tak terkekang.                              |
+| **$L_b$**            | _Unbraced Length_ ($\text{mm}$)                   | Jarak bebas antar pengekang lateral pada balok baja.                                            |
+| **DCR**              | _Demand-to-Capacity Ratio_                        | Rasio efisiensi kapasitas ($M_u / \phi M_n$). Target aman: $0{,}90 \le \text{DCR} \le 1{,}00$.  |
+| **WASM**             | _WebAssembly_                                     | Format instruksi biner komputasi berperforma mendekati native di browser.                       |
+| **$\alpha$**         | Sudut Kemiringan Beban ($^\circ$)                 | Inklinasi beban terhadap vertikal (−75° s/d +75°); membangkitkan gaya aksial & torsi.           |
+| **$e$**              | Eksentrisitas Lateral ($\text{mm}$)               | Offset beban terhadap pusat geser (−300 s/d +300 mm); menghasilkan momen torsi $T = V \cdot e$. |
+| **$L/480$**          | Batas Lendutan Ketat                              | Untuk partisi getas / kaca struktural; pilihan lain L/180, L/240, & L/360 (default).            |
+| **Nota Desain**      | Calculation Sheet (HTML A4)                       | Lembar perhitungan resmi siap cetak PDF via `/api/report/calculation-sheet`.                    |
 
 ---
 

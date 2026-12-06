@@ -30,7 +30,7 @@ const PDF_OUT_PATH = resolve(OUT_DIR, "Panduan_01_IBDS.pdf");
 const args = new Set(Bun.argv.slice(2));
 const IS_DARK_THEME = args.has("--dark");
 const SKIP_CAPTURE = args.has("--skip-capture");
-const EDITION_DATE = "13 November 2026";
+const EDITION_DATE = "06 Desember 2026";
 
 // ============================================================================
 // Tipe Data Layout Halaman (Mengikuti Struktur PDF Referensi 16:9)
@@ -116,7 +116,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
       },
       {
         heading: "Dua paradigma pembebanan",
-        body: "Mode A (Beban Eksternal) menghitung reaksi, diagram gaya dalam, dan kurva elastis dari beban titik P serta beban merata q. Mode B (Gaya Dalam) mengoptimasi penampang langsung dari input Mux, Vu, Pu, Muy, dan Tu.",
+        body: "Mode A (Beban Eksternal) menghitung reaksi, diagram gaya dalam, dan kurva elastis dari beban titik P, beban merata q, sudut kemiringan α (−75° s/d +75°), serta eksentrisitas e (−300 s/d +300 mm). Mode B (Gaya Dalam) mengoptimasi penampang langsung dari input Mux, Vu, Pu, Muy, dan Tu.",
       },
       {
         heading: "Tentang tangkapan layar",
@@ -144,7 +144,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
       },
       {
         heading: "Perintah suara & asisten AI Ucuy",
-        body: "Pencocokan perintah cepat berjalan secara deterministik di lokal (0 ms). Jika Anda mengajukan konsultasi terbuka kepada asisten AI Ucuy, transkrip dan ringkasan parameter balok dikirim ke endpoint Gemini API.",
+        body: "Pencocokan 48 perintah cepat (11 kategori) berjalan deterministik di lokal (0 ms). Konsultasi terbuka ke asisten AI Ucuy atau sintesis suara Gemini Live (24 kHz) dikirim ke endpoint Gemini API dengan rotasi multi-kunci otomatis.",
       },
       {
         heading: "Telemetri pengunjung anonim",
@@ -152,7 +152,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
       },
       {
         heading: "Kendali yang dapat Anda lakukan",
-        body: "Gunakan tombol Mute pada panel suara dan tombol Stop Cam pada Window 6 kapan saja untuk mematikan akses mikrofon serta kamera. Simpan berkas ekspor DXF/IFC/S2K/PDF di penyimpanan aman.",
+        body: "Gunakan tombol Mute pada panel suara dan tombol Stop Cam pada Window 6 kapan saja untuk mematikan akses mikrofon serta kamera. Simpan ke-9 format ekspor CAD/BIM/CAE & Nota Desain A4 di penyimpanan aman.",
       },
     ],
   },
@@ -164,7 +164,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
       "Buka erzysh-ibds.vercel.app → klik Mulai Simulasi atau pilih kartu Mode A / Mode B.",
     screenshotFile: "01-landing.png",
     caption:
-      "Halaman beranda menampilkan versi aplikasi, mesin WASM, standar acuan SNI, serta pintasan langsung menuju Mode A (Beban Eksternal) dan Mode B (Gaya Dalam SNI).",
+      "Halaman beranda menampilkan versi aplikasi (v0.7.0), mesin WASM (v0.6.0), standar acuan SNI, modal What's New, tombol Tutorial (IBDS Engineer Quest), serta pintasan ke Mode A/B, /presentation, dan /changelog.",
   },
   {
     pageNumber: 6,
@@ -173,7 +173,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
     breadcrumb: "Simulator → Top Workstation Bar (Tombol 1. Material s/d 6. AI & Gestur).",
     screenshotFile: "02-desktop-steel.png",
     caption:
-      "Layar utama menggabungkan kanvas 3D WebGL2, simbol tumpuan 2D, legenda warna lendutan di kanan, kartu status lendutan di kiri bawah, serta 6 jendela kerja melayang yang dapat digeser bebas.",
+      "Layar utama menggabungkan kanvas 3D WebGL2, simbol tumpuan 2D, legenda warna lendutan di kanan, kartu status lendutan di kiri bawah, tombol Tutorial & Badge Pengunjung GA4 di header, serta 6 jendela kerja melayang.",
   },
   {
     pageNumber: 7,
@@ -216,7 +216,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
     breadcrumb: "Quick Dock → 2. Beban → Mode A: Beban Eksternal.",
     screenshotFile: "03-mode-a-loads.png",
     caption:
-      "Atur panjang bentang L (1–24 m) dengan slider, pilih tumpuan, lalu tambahkan beban titik terpusat P (kN) beserta posisi x (m) dan beban merata q (kN/m). Kurva 3D diperbarui seketika.",
+      "Atur bentang L (1–24 m), pilih 5 kategori tumpuan, lalu tambahkan beban titik P (kN) dan merata q (kN/m) lengkap dengan sudut kemiringan α (−75° s/d +75°) dan eksentrisitas e (−300 s/d +300 mm) untuk membangkitkan NFD & TFD via Rust WASM v0.6.0.",
   },
   {
     pageNumber: 9,
@@ -256,8 +256,8 @@ const MANUAL_PAGES: readonly PageSlide[] = [
         body: "Pilih aturan bentuk: Semua, Persegi (H=B), atau Persegi Panjang. Tentukan rentang tinggi Hmin–Hmax dan lebar Bmin–Bmax (default 200–600 mm dengan langkah 50 mm).",
       },
       {
-        heading: "Variasi tebal pelat dinding",
-        body: "Atur ketebalan dinding t dari 20 mm hingga 35 mm (langkah 5 mm). Aplikasi menampilkan badge jumlah variasi penampang yang diuji secara real-time oleh solver SNI 1729.",
+        heading: "Variasi tebal pelat & sudut (r=0)",
+        body: "Atur ketebalan dinding t dari 20 mm hingga 35 mm (langkah 5 mm) serta opsi sudut tajam (r=0) atau fillet. Aplikasi menampilkan badge jumlah variasi penampang yang diuji real-time oleh solver SNI 1729.",
       },
       {
         heading: "Evaluasi kekompakan & torsi",
@@ -312,7 +312,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
       },
       {
         heading: "Konvensi sumbu Z-Up vs Y-Up",
-        body: "Gunakan kartu gizmo di kanan bawah untuk beralih antara Z-Up (standar teknik sipil SAP2000, ETABS, Revit, AutoCAD) dan Y-Up (standar grafika WebGL & SolidWorks).",
+        body: "Gunakan kartu gizmo di kanan bawah untuk beralih antara Z-Up (standar teknik sipil SAP2000, ETABS, Revit, AutoCAD), Y-Up (standar WebGL & SolidWorks), atau Custom XYZ dengan proyeksi vektor beban 3D presisi.",
       },
       {
         heading: "Membaca HUD & colorbar lendutan",
@@ -327,7 +327,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
     breadcrumb: "Quick Dock → 1. Material (Mode Tampilan Diagram 2D) & 5. Diagram.",
     screenshotFile: "09-diagrams-window.png",
     caption:
-      "Pilih 3 mode penempatan diagram: Mode 1 (Bertumpuk di As Balok), Mode 2 (Sejajar Vertikal di Bawah Balok), atau Mode 3 (Jendela Khusus Window 5). Centang visibilitas SFD, BMD, NFD, dan TFD sesuai kebutuhan.",
+      "Pilih 3 mode diagram: Mode 1 (Bertumpuk di As Balok), Mode 2 (Sejajar Vertikal 3D yang dapat dirotasi 360° mengikuti kamera), atau Mode 3 (Jendela Khusus Window 5). SFD, BMD, NFD, & TFD kini memiliki tema warna terpisah untuk nilai positif (+) dan negatif (−).",
   },
   {
     pageNumber: 17,
@@ -336,7 +336,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
     breadcrumb: "Quick Dock → 6. AI & Gestur → Panel Consultant AI & Toast Mikrofon Bawah.",
     screenshotFile: "10-ai-assistant.png",
     caption:
-      "Klik pil Quick Prompt (seperti 'Bandingkan IWF vs BOX' atau 'Rekomendasi tulangan geser') atau ketik pertanyaan teknis. Untuk perintah suara, ucapkan wake-word 'Halo Ucuy' atau tepuk tangan 2 kali (double-clap).",
+      "Konsultasi dengan AI Ucuy (dilengkapi Gemini Live Speech 24 kHz & 3–4 tombol saran kontekstual) atau gunakan 48 perintah suara (termasuk perintah majemuk). Saat mikrofon di-mute, aktifkan kembali dengan wake-word 'Halo Ucuy' atau tepuk tangan 2× (double-clap).",
   },
   {
     pageNumber: 18,
@@ -345,20 +345,20 @@ const MANUAL_PAGES: readonly PageSlide[] = [
     subtitle: "Interaksi tanpa menyentuh mouse menggunakan pelacakan tangan real-time",
     cards: [
       {
-        heading: "Cara mengaktifkan kamera",
-        body: "Buka Window 6 (AI & Gestur), lalu klik tombol 📷 Cam Tracking. Izinkan akses kamera di browser; pratinjau skeleton tangan dan indikator FPS akan tampil di bagian bawah jendela.",
+        heading: "Cara aktifkan & Gestur Open Palm (◎)",
+        body: "Buka Window 6 (AI & Gestur) lalu klik 📷 Cam Tracking. Gestur Open Palm (✋ ◎) menggerakkan kursor virtual bebas dan menyeret untuk mengorbit kamera 3D; pratinjau 21 landmark & FPS tampil di bawah.",
       },
       {
-        heading: "Gestur 1: Two-Finger Grab (▣)",
-        body: "Rapatkan jari telunjuk dan jari tengah di atas header salah satu jendela melayang untuk menangkap dan menggeser posisi jendela tersebut di layar tanpa mouse.",
+        heading: "Pinch Click (⌖) & Two-Finger Grab (▣)",
+        body: "Pinch Click (🤏 ⌖) merapatkan telunjuk & ibu jari untuk klik UI tanpa cursor dip (ambang 0.068/0.052). Two-Finger Grab (✌️ ▣) merapatkan telunjuk & jari tengah untuk menggeser jendela melayang.",
       },
       {
-        heading: "Gestur 2: Fist Load (▼)",
-        body: "Kepalkan tangan di area balok untuk menempatkan dan mengubah beban titik P1 secara langsung. Geser tangan secara horizontal untuk mengatur posisi x (m) dan vertikal untuk besar beban P (25–250 kN).",
+        heading: "Gestur Fist Load (✊ ▼)",
+        body: "Kepalkan tangan di area balok untuk menempatkan dan mengubah beban titik P1 secara langsung. Geser tangan horizontal untuk mengatur posisi x (m) dan vertikal untuk besar beban P (25–250 kN).",
       },
       {
-        heading: "Gestur 3: Point Precision (▸)",
-        body: "Acungkan satu jari telunjuk ke sepanjang bentang balok untuk memunculkan HUD inspeksi presisi yang menampilkan nilai x, lendutan Δ (mm), momen Mu (kNm), dan geser Vu (kN) di titik tersebut.",
+        heading: "Gestur Point Precision (☝️ ▸)",
+        body: "Acungkan satu jari telunjuk ke sepanjang bentang balok untuk snap ke titik kurva terdekat dan memunculkan HUD inspeksi presisi (x, lendutan Δ, momen Mu, dan geser Vu).",
       },
       {
         heading: "Mode hemat daya (Eco Mode)",
@@ -373,7 +373,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
     breadcrumb: "Buka melalui perangkat Android atau instal sebagai PWA (Add to Home Screen).",
     screenshotFile: "11-android-companion.png",
     caption:
-      "Pada perangkat mobile, aplikasi otomatis melewati kanvas 3D WebGL yang berat dan menyajikan kalkulator lapangan 3 tab (Hasil Desain, Beban & Gaya, Parameter SNI) agar baterai hemat dan bebas panas berlebih.",
+      "Pada perangkat mobile, aplikasi otomatis melewati kanvas 3D WebGL yang berat dan menyajikan kalkulator lapangan 3 tab (Hasil Desain, Beban & Gaya, Parameter SNI) plus tombol Tutorial di header agar baterai hemat dan bebas panas berlebih.",
   },
   {
     pageNumber: 20,
@@ -382,7 +382,7 @@ const MANUAL_PAGES: readonly PageSlide[] = [
     breadcrumb: "Quick Dock → 4. Optimasi → tombol Ekspor Model / Profil.",
     screenshotFile: "12-export-modal.png",
     caption:
-      "Modal ekspor menyediakan unduhan berkas lintas ekosistem teknik sipil dalam satu klik, lengkap dengan ringkasan spesifikasi geometri dan hasil verifikasi SNI.",
+      "Modal ekspor menyediakan unduhan 9 format lintas ekosistem teknik sipil dalam satu klik (.dxf, .lsp, .s2k, .ifc, .txt, .iom.xml, .step, .stl, dan Nota Desain HTML/A4), lengkap dengan ringkasan geometri & verifikasi SNI.",
   },
   {
     pageNumber: 21,
@@ -392,29 +392,29 @@ const MANUAL_PAGES: readonly PageSlide[] = [
     headers: ["Format Berkas", "Perangkat Lunak Tujuan", "Isi & Cakupan Data Teknis"],
     rows: [
       [
-        "AutoCAD DXF (.dxf)",
-        "AutoCAD 2024+, BricsCAD, ZWCAD",
-        "Gambar potongan melintang 2D berskala (mm) lengkap dengan layer dimensi, tulangan/profil, dan teks anotasi.",
+        "AutoCAD (.dxf) & AutoLISP (.lsp)",
+        "AutoCAD 2000–2026, Civil 3D, BricsCAD",
+        "DXF AC1009 ASCII berskala (mm) dengan 4 layer teknik & bulge fillet eksak, serta skrip parametrik (c:DRAW_BEAM_SECTION).",
       ],
       [
         "SAP2000 Text (.s2k)",
-        "CSI SAP2000 & CSiBridge",
-        "Definisi material, frame section properties, koordinat joint, restraint tumpuan, serta kombinasi beban.",
+        "CSI SAP2000, CSiBridge, & ETABS",
+        "Definisi material, frame section properties, koordinat joint, restraint 5 kategori tumpuan, serta frame loads.",
       ],
       [
-        "BIM IFC4 (.ifc)",
+        "BIM IFC4 (.ifc) & Type Catalog (.txt)",
         "Autodesk Revit, Tekla Structures, ArchiCAD",
-        "Entitas IfcBeam 3D, IfcIShapeProfileDef / IfcRectangleProfileDef, dan properti struktural standar ISO 16739.",
+        "Entitas IfcBeam 3D, IfcIShapeProfileDef / IfcRectangleHollowProfileDef (ISO 16739), & katalog parameter Family Revit (Beta).",
       ],
       [
-        "IDEA StatiCa (.xml) & STEP (.stp)",
-        "IDEA StatiCa Connection & SolidWorks",
-        "Gaya dalam ujung batang untuk analisis sambungan baja serta geometri solid B-Rep 3D presisi.",
+        "IDEA (.iom.xml), STEP (.step), & STL (.stl)",
+        "IDEA StatiCa, SolidWorks, ANSYS, 3D Print",
+        "IDEA Open Model XML gaya dalam sambungan, solid B-Rep AP214 (mm), dan jaring segitiga 3D balok terdefleksi (Beta).",
       ],
       [
-        "Calculation Sheet (HTML/PDF A4)",
+        "Nota Desain Balok (HTML/PDF A4)",
         "Browser Cetak A4 (/api/report/calculation-sheet)",
-        "Nota desain resmi berisi tabel geometri, beban rencana ULS, pemeriksaan DCR lentur/geser, SLS lendutan, dan kolom tanda tangan.",
+        "Lembar perhitungan resmi siap cetak PDF dengan rumus KaTeX, diagram SVG, pemeriksaan DCR ULS/SLS, dan kolom tanda tangan.",
       ],
     ],
   },
@@ -441,8 +441,8 @@ const MANUAL_PAGES: readonly PageSlide[] = [
         body: "Pastikan DCR lentur dan geser berada di bawah 1,00. Untuk beton bertulang, periksa apakah jumlah batang tulangan muat terhadap lebar balok bw dan spasi bersih minimum agregat.",
       },
       {
-        heading: "5. Arsipkan Calculation Sheet A4",
-        body: "Unduh berkas CAD/BIM yang diperlukan dan cetak Calculation Sheet A4 melalui tombol cetak PDF sebagai lampiran resmi laporan perhitungan struktur.",
+        heading: "5. Arsipkan Nota Desain & Validasi",
+        body: "Unduh berkas CAD/BIM dan cetak Nota Desain A4 sebagai lampiran resmi. Anda juga dapat menjalankan tur IBDS Engineer Quest (9 Misi) atau meninjau validasi 3-arah di /presentation.",
       },
     ],
   },
@@ -465,8 +465,8 @@ const MANUAL_PAGES: readonly PageSlide[] = [
         body: "Pastikan Anda berada di Mode A (Beban Eksternal) dan kotak centang SFD/BMD pada Window 1 sudah diaktifkan. Pada tampilan Mode 1/Mode 2, pastikan balok berada di dalam area pandang kamera.",
       },
       {
-        heading: "Perintah suara tidak merespons",
-        body: "Pastikan izin mikrofon diizinkan di bilah alamat browser dan status toast bawah bertuliskan 'Mendengarkan...'. Gunakan tombol 🔊 Uji Audio di Window 6 untuk memeriksa keluaran speaker.",
+        heading: "Perintah suara / Wake-word tidak merespons",
+        body: "Pastikan izin mikrofon Allow dan status toast bertuliskan 'Mendengarkan...'. Wake-word 'Halo Ucuy' & double-clap hanya memicu saat mode mute/standby. Gunakan tombol 🔊 Uji Audio di Window 6 untuk tes speaker.",
       },
       {
         heading: "Kamera gestur lambat atau gagal dibuka",
@@ -497,8 +497,8 @@ const MANUAL_PAGES: readonly PageSlide[] = [
         body: "Dikembangkan oleh Rizqi Lasheva Purnama Putra (@Rilaptra / Erzy.sh) — Program Studi S1 Teknik Sipil, Fakultas Teknik, Universitas Tidar.",
       },
       {
-        heading: "Tautan Resmi & Bantuan",
-        body: "Aplikasi web: https://erzysh-ibds.vercel.app | Repositori GitHub & Pelaporan Isu (Issue Tracker): https://github.com/Rilaptra/erzysh-IBDS.",
+        heading: "Tautan Resmi, Keynote & Rilis",
+        body: "Web: https://erzysh-ibds.vercel.app | Keynote: /presentation (5 Slide) | Rilis: /changelog | GitHub & Issues: https://github.com/Rilaptra/erzysh-IBDS.",
       },
     ],
   },
@@ -549,7 +549,7 @@ async function captureApplicationScreenshots(): Promise<void> {
       for (const btn of dockButtons) {
         const text = btn.textContent?.trim() || '';
         const shouldOpen = ${JSON.stringify(openLabels)}.some(lbl => text.includes(lbl));
-        const isCurrentlyActive = btn.className.includes('text-sky-400');
+        const isCurrentlyActive = btn.className.includes('text-sky-300') || btn.className.includes('text-sky-400');
         if (shouldOpen !== isCurrentlyActive) {
           btn.click();
         }
@@ -565,7 +565,15 @@ async function captureApplicationScreenshots(): Promise<void> {
 
   // 2. Desktop Workstation Overview (Mode A - Steel)
   await view.navigate(`${BASE_URL}/simulator?mode=MODE_A_EXTERNAL_LOADS`);
-  await Bun.sleep(1400); // Tunggu solver WASM & WebGL2 selesai inisialisasi
+  await Bun.sleep(2200); // Tunggu solver WASM, WebGL2 & GA4 badge selesai inisialisasi
+  // Tutup banner onboarding tutorial jika muncul agar tidak menutupi area HUD
+  await view.evaluate(`(() => {
+    const closeBtn = Array.from(document.querySelectorAll('button')).find(b =>
+      b.closest('div')?.textContent?.includes('IBDS ENGINEER QUEST') && (b.getAttribute('aria-label')?.includes('Tutup') || b.querySelector('svg'))
+    );
+    if (closeBtn instanceof HTMLElement) closeBtn.click();
+  })()`);
+  await Bun.sleep(250);
   await Bun.write(resolve(SCREENSHOT_DIR, "02-desktop-steel.png"), await view.screenshot());
   console.log("  ✓ 02-desktop-steel.png");
 
@@ -1081,7 +1089,7 @@ async function buildManualHtml(): Promise<string> {
     .screenshot-frame {
       flex: 1;
       min-height: 0;
-      background: #070B0E;
+      background: #0A0A0A;
       border: 1px solid var(--border);
       border-radius: 10px;
       overflow: hidden;
@@ -1093,8 +1101,8 @@ async function buildManualHtml(): Promise<string> {
     .screenshot-frame img {
       width: 100%;
       height: 100%;
-      object-fit: cover;
-      object-position: top center;
+      object-fit: contain;
+      object-position: center;
       display: block;
     }
     .screenshot-caption {
