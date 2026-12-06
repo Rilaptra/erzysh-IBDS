@@ -1,5 +1,14 @@
 # Changelog
 
+## [0.8.0] - 2026-12-06
+
+### ✨ Added
+
+- Introduce `PwaLifecycleManager` component for app installation prompts and lifecycle management
+- Add offline-ready Service Worker (`sw.js`) with static asset caching and fallback handling
+- Configure Web App Manifest (`manifest.ts`) with shortcuts, presentation keynote link, and vector icons
+- Add PWA-specific headers and viewport configuration in Next.js setup
+
 ## [0.7.2] - 2026-12-06
 
 ### 🐛 Fixed

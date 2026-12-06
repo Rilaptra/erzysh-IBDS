@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from "next";
 
+import { PwaLifecycleManager } from "@/components/pwa/PwaLifecycleManager";
 import { GoogleAnalyticsScriptLoader } from "@/components/telemetry/GoogleAnalyticsScriptLoader";
 import { CoreThemeStyle } from "@/components/ui/core";
 import "./globals.css";
@@ -14,6 +15,7 @@ export const viewport: Viewport = {
   width: "device-width",
   initialScale: 1,
   maximumScale: 5,
+  viewportFit: "cover",
 };
 
 export const metadata: Metadata = {
@@ -41,6 +43,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
       </head>
       <body>
         <GoogleAnalyticsScriptLoader />
+        <PwaLifecycleManager />
         {children}
       </body>
     </html>

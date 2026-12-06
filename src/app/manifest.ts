@@ -18,6 +18,7 @@ import type { MetadataRoute } from "next";
  */
 export default function manifest(): MetadataRoute.Manifest {
   return {
+    id: "/simulator",
     name: "IBDS - Interactive Beam Simulator",
     short_name: "IBDS",
     description:
@@ -32,6 +33,12 @@ export default function manifest(): MetadataRoute.Manifest {
     categories: ["education", "engineering", "productivity", "utilities"],
     icons: [
       {
+        src: "/icons/icon.svg",
+        sizes: "any",
+        type: "image/svg+xml",
+        purpose: "any",
+      },
+      {
         src: "/icons/icon-192x192.png",
         sizes: "192x192",
         type: "image/png",
@@ -44,7 +51,7 @@ export default function manifest(): MetadataRoute.Manifest {
         purpose: "any",
       },
       {
-        src: "/icons/icon-512x512.png",
+        src: "/icons/icon-maskable-512x512.png",
         sizes: "512x512",
         type: "image/png",
         purpose: "maskable",
@@ -63,6 +70,13 @@ export default function manifest(): MetadataRoute.Manifest {
         short_name: "Mode B",
         description: "Optimasi penampang beton bertulang dan profil baja SNI",
         url: "/simulator?mode=MODE_B_DIRECT_INTERNAL_FORCES",
+        icons: [{ src: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" }],
+      },
+      {
+        name: "Keynote Presentasi",
+        short_name: "Presentasi",
+        description: "Buka dek presentasi interaktif dan validasi IBDS",
+        url: "/presentation",
         icons: [{ src: "/icons/icon-192x192.png", sizes: "192x192", type: "image/png" }],
       },
     ],
