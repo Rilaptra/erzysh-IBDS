@@ -1,5 +1,12 @@
 # Changelog
 
+## [0.9.0] - 2026-12-08
+
+### ✨ Added
+
+- Zero-dependency OOXML (.xlsx) workbook exporter for SNI 1729:2020 steel optimization candidates with TABEL BAJA 17-column merged headers and Peringkat Optimasi summary sheet
+- Excel export quick action button in the steel optimization ranking table header
+
 ## [0.8.0] - 2026-12-06
 
 ### ✨ Added

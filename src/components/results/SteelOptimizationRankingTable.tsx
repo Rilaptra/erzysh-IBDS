@@ -10,7 +10,13 @@
 
 "use client";
 
-import { AlertTriangle, Download, RotateCcw, SlidersHorizontal } from "lucide-react";
+import {
+  AlertTriangle,
+  Download,
+  FileSpreadsheet,
+  RotateCcw,
+  SlidersHorizontal,
+} from "lucide-react";
 import React, { type ReactElement } from "react";
 
 import { SteelProfileCrossSectionSvg } from "@/components/canvas/SteelProfileCrossSectionSvg";
@@ -27,6 +33,7 @@ import {
   TableHeader,
   TableRow,
 } from "@/components/ui/table";
+import { buildSteelTabelBajaXlsx } from "@/core/exporters/excel-steel-table-exporter";
 import type { SteelOptimizationResult } from "@/core/steel/steel-section-optimizer";
 import { cn } from "@/lib/utils";
 import { beamSimulatorActions, useBeamSimulatorStore } from "@/state/beam-simulator-store";
@@ -130,6 +137,21 @@ export function SteelOptimizationRankingTable({
   const { bestCandidate, compliantCandidates } = result;
   const props = bestCandidate.properties;
   const isSafeDcr = Number(bestCandidate.governingDcr) <= 1.0;
+
+  const handleExportExcel = (): void => {
+    const bytes = buildSteelTabelBajaXlsx(result);
+    const blob = new Blob([bytes.buffer as ArrayBuffer], {
+      type: "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
+    });
+    const url = URL.createObjectURL(blob);
+    const anchor = document.createElement("a");
+    anchor.href = url;
+    anchor.download = `IBDS_Tabel_Baja_${result.profileType}_${bestCandidate.grade.grade}.xlsx`;
+    document.body.appendChild(anchor);
+    anchor.click();
+    document.body.removeChild(anchor);
+    URL.revokeObjectURL(url);
+  };
 
   return (
     <div className="flex min-w-0 flex-col gap-2.5 text-xs">
@@ -265,13 +287,26 @@ export function SteelOptimizationRankingTable({
 
       {/* 4. Tabel Peringkat Kandidat (Klik baris untuk memilih profil) */}
       <div className="flex min-w-0 flex-col gap-1.5">
-        <div className="flex flex-wrap items-baseline justify-between gap-x-2 gap-y-0.5">
+        <div className="flex flex-wrap items-center justify-between gap-x-2 gap-y-1">
           <span className="min-w-0 text-[11px] font-medium tracking-wider text-slate-400 uppercase">
             Peringkat Profil Ekonomis
           </span>
-          <span className="shrink-0 font-mono text-[10px] whitespace-nowrap text-slate-500 tabular-nums">
-            {compliantCandidates.length} / {result.evaluatedCount} lulus
-          </span>
+          <div className="flex shrink-0 items-center gap-2">
+            <span className="font-mono text-[10px] whitespace-nowrap text-slate-500 tabular-nums">
+              {compliantCandidates.length} / {result.evaluatedCount} lulus
+            </span>
+            <Button
+              type="button"
+              size="xs"
+              variant="outline"
+              onClick={handleExportExcel}
+              title="Ekspor semua profil ekonomis ke Excel (.xlsx) format TABEL BAJA"
+              className="h-6 gap-1 border-emerald-500/40 bg-emerald-500/10 px-2 text-[10px] font-medium text-emerald-300 hover:bg-emerald-500/20 hover:text-emerald-200"
+            >
+              <FileSpreadsheet className="size-3" />
+              Excel (.xlsx)
+            </Button>
+          </div>
         </div>
         <ScrollArea className="h-44 w-full min-w-0 rounded-lg border border-slate-800/90 bg-slate-950/50 sm:h-40">
           <Table className="text-[11px]">

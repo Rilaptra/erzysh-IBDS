@@ -1,6 +1,6 @@
 {
   "name": "interactive-beam-simulator",
-  "version": "0.8.0",
+  "version": "0.9.0",
   "private": true,
   "description": "Interactive 3D Beam Deflection & Structural Design Simulator (SNI 2847:2019 & SNI 1729:2020)",
   "license": "MIT",
